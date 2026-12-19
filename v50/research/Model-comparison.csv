@@ -1,0 +1,28 @@
+﻿part,measurement,model_mm,target_mm,model_minus_target_mm,source,caution
+b_bumper_f + b_bumper_r,Bumper span,4533,4514,19,UK p5,Compare with total length
+b_tailgate + b_bumper_f,Maximum longitudinal span,4536,4514,22,UK p5,Locate protruding trim and hatch skin
+b_side_l + b_side_r,Body side outer span,1795.2,1770,25.2,UK p5,Check mouldings separately before resizing metal
+b_roof,Roof top without rails,1452,1452,0,UK p5,
+wh_fr + wh_rr,Axle spacing,2640,2640,0,UK p5,
+wh_fr + wh_fl,Front track,1535,1535,0,UK p5,
+wh_rr + wh_rl,Rear track,1531,1531,0,UK p5,
+br_disc_fr,Front rotor OD,300,300,0,UK p5,
+br_disc_rr,Rear rotor OD,280,280,0,UK p5,
+wh_fr,Tyre OD,632,636.8,-4.8,UK p3 • derived,Only if Sculptor 17s fitted. Model currently uses 16s.
+eng_crank,Crank throw,45,45,0,JAN p1 • calculated,engine.js primitives and constants. Recheck linked geometry and motion.
+eng_crank,Main journal OD,64,65,-1,W193 • engx18,engine.js primitives and constants. Recheck linked geometry and motion.
+eng_crank,Pin OD,50,50,0,W193 • engx17,engine.js primitives and constants. Recheck linked geometry and motion.
+eng_crank,Pin width,26,26,0,W193 • engx17,engine.js primitives and constants. Recheck linked geometry and motion.
+eng_rod1,Rod centres,147,147,0,W193 • engx19,engine.js primitives and constants. Recheck linked geometry and motion.
+eng_piston1,Pin OD,22,21,1,W193 • engx09,engine.js primitives and constants. Recheck linked geometry and motion.
+eng_piston1,Pin length,66,57,9,W193 • engx09,engine.js primitives and constants. Recheck linked geometry and motion.
+eng_piston1,Ring 1 width,1.6,1.2,0.4,W193 • engx08,engine.js primitives and constants. Recheck linked geometry and motion.
+eng_piston1,Ring 2 width,1.6,1.5,0.1,W193 • engx08,engine.js primitives and constants. Recheck linked geometry and motion.
+eng_piston1,Oil ring width,1.6,2,-0.4,W193 • engx08,engine.js primitives and constants. Recheck linked geometry and motion.
+eng_valvesin,Intake stem and crown length,85,102,-17,W193 • engx11,engine.js primitives and constants. Recheck linked geometry and motion.
+eng_valvesex,Exhaust stem and crown length,85,101.05,-16.05,W193 • engx11,engine.js primitives and constants. Recheck linked geometry and motion.
+eng_valvesin,Intake head max diameter,32.2,31,1.2,W193 • engx11,engine.js primitives and constants. Recheck linked geometry and motion.
+eng_valvesex,Exhaust head max diameter,28.2,27,1.2,W193 • engx11,engine.js primitives and constants. Recheck linked geometry and motion.
+eng_valvesin,Tappet diameter,29,32,-3,W193 • engx13,engine.js primitives and constants. Recheck linked geometry and motion.
+eng_camin,Intake lift constant,9.5,8.68,0.82,W193 • engx14,engine.js primitives and constants. Recheck linked geometry and motion.
+eng_camex,Exhaust lift constant,9,9.05,-0.05,W193 • engx14,engine.js primitives and constants. Recheck linked geometry and motion.

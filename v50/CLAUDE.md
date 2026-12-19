@@ -1,0 +1,1 @@
+Read [README.md](README.md) and [HANDOVER.md](HANDOVER.md) before editing this folder. Check the active branch and open V50 pull requests. Keep changes inside v50/. Update the handover with each working checkpoint and push so the next session can resume.

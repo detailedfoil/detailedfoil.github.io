@@ -1,0 +1,312 @@
+﻿part_id,name,system,reference_keys,next_geometry_check,signoff,x_min_mm,y_min_mm,z_min_mm,x_max_mm,y_max_mm,z_max_mm
+eng_block,Cylinder block,engine,P03 W112 W193,83 bore and 90 stroke. Verify 91 pitch independently before locking water jackets.,Pending,1296.2,398.2,-178,1514,625,395
+eng_bedplate,Bedplate and main bearing caps,engine,W183 W184 P03,"Fit journals, bearing caps and bolt pattern to the block.",Pending,1300,326.7,-155,1500,433.5,395
+eng_sump,Oil sump,engine,P49 W183,Select level sensor version before drawing sump step and drain.,Pending,1297.5,191.3,-160,1502.5,374.5,400
+eng_crank,Crankshaft,engine,W193 P00 W184,Match journal diameters and 45 throw. Check each throw against firing phase.,Pending,1323.7,326.4,-158,1476.3,478.5,470
+eng_flywheel,Dual-mass flywheel,trans,P00 W838 W800,Two masses and ring gear. Confirm tooth count and clutch face OD.,Pending,1247.6,247.6,-204.3,1552.4,552.4,-154
+eng_piston1,Piston 1,engine,W193 W184 P01,"Match skirt class, ring widths and 21 × 57 pin, then check crown clearance.",Pending,1358.5,558,260.5,1441.5,623.8,343.5
+eng_rod1,Connecting rod 1,engine,W193 W183 P00,"Hold 147 centres, add recesses, shells and split cap before shaping webs.",Pending,1366,409.2,290.7,1434,608.5,313.3
+eng_piston2,Piston 2,engine,W193 W184 P01,"Match skirt class, ring widths and 21 × 57 pin, then check crown clearance.",Pending,1358.5,474.2,169.5,1441.5,540,252.5
+eng_rod2,Connecting rod 2,engine,W193 W183 P00,"Hold 147 centres, add recesses, shells and split cap before shaping webs.",Pending,1334.8,322.5,199.7,1416.4,524.5,222.3
+eng_piston3,Piston 3,engine,W193 W184 P01,"Match skirt class, ring widths and 21 × 57 pin, then check crown clearance.",Pending,1358.5,474.2,78.5,1441.5,540,161.5
+eng_rod3,Connecting rod 3,engine,W193 W183 P00,"Hold 147 centres, add recesses, shells and split cap before shaping webs.",Pending,1383.6,322.5,108.7,1465.2,524.5,131.3
+eng_piston4,Piston 4,engine,W193 W184 P01,"Match skirt class, ring widths and 21 × 57 pin, then check crown clearance.",Pending,1358.5,520.5,-12.5,1441.5,586.3,70.5
+eng_rod4,Connecting rod 4,engine,W193 W183 P00,"Hold 147 centres, add recesses, shells and split cap before shaping webs.",Pending,1383.5,370.1,17.7,1484.6,571,40.3
+eng_piston5,Piston 5,engine,W193 W184 P01,"Match skirt class, ring widths and 21 × 57 pin, then check crown clearance.",Pending,1358.5,520.5,-103.5,1441.5,586.3,-20.5
+eng_rod5,Connecting rod 5,engine,W193 W183 P00,"Hold 147 centres, add recesses, shells and split cap before shaping webs.",Pending,1315.4,370.1,-73.3,1416.5,571,-50.7
+eng_head,Cylinder head,engine,P04 W119 W193,Check 149.4 head height and port positions separately.,Pending,1273,625,-155,1527.6,772,395
+eng_camcover,Camshaft cover,engine,P04 W120,"Check plug wells, bolt bosses and oil cap position.",Pending,1279,735,-155,1521,797,395
+eng_oilcap,Oil filler cap,engine,P48 P49 P50 W190,"Follow pickup, flange and filter housing. Check level sensor and casting.",Pending,1452,797,-41,1504,818,11
+eng_camin,Inlet camshaft,engine,P07 W193 W120,"Use 8.68 and 9.05 lift. Match pulley and lobe positions, then check timing.",Pending,1440.7,709.8,-158,1489.4,759.1,422
+eng_camex,Exhaust camshaft,engine,P07 W193 W120,"Use 8.68 and 9.05 lift. Match pulley and lobe positions, then check timing.",Pending,1311,710.3,-158,1358.8,758.6,422
+eng_valvesin,"Inlet valves, springs and tappets",engine,P05 W193 W119,"Verify stem, crown, tappet, seat angle, lift and closed height together.",Pending,1408.5,615.2,-96.1,1473.8,725,336.1
+eng_valvesex,"Exhaust valves, springs and tappets",engine,P05 W193 W119,"Verify stem, crown, tappet, seat angle, lift and closed height together.",Pending,1326.2,616.3,-94.5,1389.4,725,334.5
+eng_plugs,Spark plugs,electrical,W193 W190 P02 E04,Cross-check non-turbo fitment and interfaces to the head or block.,Pending,1390.9,627.5,-72.5,1409.1,711.5,312.5
+eng_coils,Ignition coils,electrical,W193 W190 P02 E04,Cross-check non-turbo fitment and interfaces to the head or block.,Pending,1364.2,692.5,-77,1443,811,317
+eng_cover,Engine cover,engine,W193 W190 P02 E04,Cross-check non-turbo fitment and interfaces to the head or block.,Pending,1325,807,-120,1475,835,360
+eng_tbelt,Timing belt,engine,W120 W121 P07,"Find centre points, trace belt tangencies and check cam phase at TDC.",Pending,1272,365,408,1528,797,432
+eng_cvvt,Inlet cam pulley and VVT unit,engine,P07 E04 W120,"Check inlet phaser, oil valve and connector as separate pieces.",Pending,1405,674,401.8,1527,796,456
+eng_campulex,Exhaust cam pulley,engine,P07 W193 W120,"Use 8.68 and 9.05 lift. Match pulley and lobe positions, then check timing.",Pending,1273,674,401.8,1395,796,446.2
+eng_tensioner,Timing belt tensioner,engine,W120 W121,Match tensioner arm and timing-belt wrap angle.,Pending,1472,424.3,392,1533.2,491,435
+eng_idler,Timing belt idler pulley,engine,W120 W121,Check guide radius and standoff from block.,Pending,1282,537,405,1338,593,435
+eng_wpump,Water pump,cooling,W193 W190 P02 E04,Cross-check non-turbo fitment and interfaces to the head or block.,Pending,1442,535,394,1522,615,444.8
+eng_tcover,Timing belt cover,engine,W120 W121,Check cover split and cam pulley clearance.,Pending,1263,355,397,1538,806,460.5
+eng_damper,Crankshaft pulley and vibration damper,engine,W193 W190 P02 E04,Cross-check non-turbo fitment and interfaces to the head or block.,Pending,1324.5,328,456,1475.5,472,498
+eng_auxbelt,Auxiliary drive belt,engine,P28 W1065,Compare two belt loops and tensioner planes with the current single loop.,Pending,1323,265,462,1660,633,482
+eng_alt,Alternator,electrical,P28 W1065 E04,"Locate belt plane, alternator mounts and rear electrical connection.",Pending,1507.7,527.7,323,1672,662,494
+eng_ac,Air conditioning compressor,cooling,P28 P79,Place both pulley paths and hose ports from the actual compressor type.,Pending,1542,267,307,1658,415,494
+eng_auxtens,Auxiliary belt tensioner,engine,P28 W1065,Compare two belt loops and tensioner planes with the current single loop.,Pending,1438.7,536,444,1517,600,485
+eng_mountR,Right engine mount,engine,P35 W128,Anchor right mount to rail and timing side.,Pending,1350,775,355,1450,848,640
+eng_torquerod,Lower torque rod,engine,P35 W129,"Check torque link, two bushes and supporting bracket.",Pending,1143.3,228,65,1332.7,390,145
+eng_oilfilter,Oil filter,engine,P48 P49 P50 W190,"Follow pickup, flange and filter housing. Check level sensor and casting.",Pending,1512.2,347.5,-38,1629.2,451.7,38
+eng_dipstick,Dipstick and tube,engine,P48 W190,Trace guide tube from sump to handle.,Pending,1493.1,428.9,68,1604,810,82
+eng_thermo,Thermostat housing,cooling,W193 W190 P02 E04,Cross-check non-turbo fitment and interfaces to the head or block.,Pending,1465,662,-230,1531,720.7,-155
+eng_pcv,Crankcase ventilation oil trap,engine,W449 P50,Check separator and hose connections on the non-turbo block.,Pending,1503,427.5,55.1,1603.4,575.8,280
+eng_knock,Knock sensors,electrical,W193 W190 P02 E04,Cross-check non-turbo fitment and interfaces to the head or block.,Pending,1473,537,-28,1512.8,641.2,197.7
+eng_sensors,Crank and cam position sensors,electrical,W193 W190 P02 E04,Cross-check non-turbo fitment and interfaces to the head or block.,Pending,1240,277.5,-180,1344,775,400
+eng_cvvtsol,Variable valve timing solenoid,engine,P07 E04 W120,"Check inlet phaser, oil valve and connector as separate pieces.",Pending,1515,743.3,348,1582.5,766.7,372
+eng_loom,Engine wiring loom,electrical,W193 W190 P02 E04,Cross-check non-turbo fitment and interfaces to the head or block.,Pending,1411.9,782,-384,1498,824,400.8
+eng_starter,Starter motor,electrical,W1146 W179 E04,Place at bellhousing and check line to ring gear.,Pending,1233,328,-383.9,1354.2,563.8,-182.5
+int_manifold,Inlet manifold,intake,W499 W449 W189,"Match five curved runners, plenum and hidden throttle location.",Pending,1521.8,450,-140,1708.6,728.7,380
+int_throttle,Electronic throttle body,intake,P60 W179 E04,"Check airbox, snorkel, filter and MAF sequence against non-turbo bay.",Pending,1615,460,-208.8,1745,540,-140
+int_rail,Fuel rail and injectors,intake,W498 W499,Line up injectors and rail tabs with ports.,Pending,1526.1,689.6,-110,1567.9,760,371
+exh_manifold,Exhaust manifold,exhaust,P09 P10 W189,"Trace manifold, catalyst, sensor bosses, bends, silencer and hangers for FWD petrol.",Pending,1133,470,-115,1278,707.5,355
+exh_heatshield,Exhaust manifold heat shield,exhaust,P09 P10 W189,"Trace manifold, catalyst, sensor bosses, bends, silencer and hangers for FWD petrol.",Pending,1109.7,541.3,-110,1272.7,722.5,350
+exh_cat,Catalytic converter,exhaust,P09 P10 W189,"Trace manifold, catalyst, sensor bosses, bends, silencer and hangers for FWD petrol.",Pending,1115,276,60,1235,480,180
+exh_o2,Oxygen sensors,exhaust,P09 P10 W189,"Trace manifold, catalyst, sensor bosses, bends, silencer and hangers for FWD petrol.",Pending,1167.2,301,160,1203.3,621.1,283.2
+eng_oilpump,Oil pump,engine,P48 P49 P50 W190,"Follow pickup, flange and filter housing. Check level sensor and casting.",Pending,1322,337,395,1521.9,450,428.5
+tr_case,M56H gearbox casing,trans,W838 M56 JAN W847,"Verify shaft assignment, both final pinions and selector travel. Teeth and casing remain unmeasured.",Pending,1188.3,189.2,-514.5,1493.3,520.8,-294
+tr_bell,Clutch bellhousing,trans,W838 M56 JAN W847,"Verify shaft assignment, both final pinions and selector travel. Teeth and casing remain unmeasured.",Pending,919.5,132,-335,1576,623.5,291
+tr_disc,Clutch friction disc,trans,P08 W800 W838,"Match RHD M56 clutch disc, hub damping and spline to flywheel.",Pending,1285,285,-216,1515,515,-188
+tr_clutch,Clutch pressure plate,trans,P08 W800 W838,"Verify diaphragm, cover and two-mass interface.",Pending,1270,275,-236.8,1530,525,-183.5
+tr_release,Hydraulic release bearing,trans,P08 W838,Use concentric hydraulic release. Route bleed and feed lines to RHD pedal.,Pending,1361,361,-272.5,1439,439,-235
+tr_input,Gearbox input shaft,trans,W838 M56 JAN W847,"Verify shaft assignment, both final pinions and selector travel. Teeth and casing remain unmeasured.",Pending,1375,375,-494,1425,425,-186
+tr_output,Lower output shaft,trans,W838 M56 JAN W847,"Verify shaft assignment, both final pinions and selector travel. Teeth and casing remain unmeasured.",Pending,1360.5,255.8,-494.5,1425.3,320.6,-279.5
+tr_upper,Upper output shaft,trans,W838 M56 JAN W847,"Verify shaft assignment, both final pinions and selector travel. Teeth and casing remain unmeasured.",Pending,1257.2,386.8,-494.5,1322.1,451.6,-279.5
+tr_diff,Differential and crown wheel,trans,W838 M56 JAN W847,"Verify shaft assignment, both final pinions and selector travel. Teeth and casing remain unmeasured.",Pending,1104,139,-312.1,1366,401,-223.5
+tr_gear_1,Gear 1 pair,trans,W838 M56 JAN W847,"Verify shaft assignment, both final pinions and selector travel. Teeth and casing remain unmeasured.",Pending,1306.1,201.4,-347,1479.7,429.8,-327
+tr_gear_2,Gear 2 pair,trans,W838 M56 JAN W847,"Verify shaft assignment, both final pinions and selector travel. Teeth and casing remain unmeasured.",Pending,1318.9,214.3,-390,1466.7,442.8,-370
+tr_gear_3,Gear 3 pair,trans,W838 M56 JAN W847,"Verify shaft assignment, both final pinions and selector travel. Teeth and casing remain unmeasured.",Pending,1329.7,225.1,-416,1456,453.5,-396
+tr_gear_4,Gear 4 pair,trans,W838 M56 JAN W847,"Verify shaft assignment, both final pinions and selector travel. Teeth and casing remain unmeasured.",Pending,1337.7,233.7,-460,1462.2,462.3,-440
+tr_gear_5,Gear 5 pair,trans,W838 M56 JAN W847,"Verify shaft assignment, both final pinions and selector travel. Teeth and casing remain unmeasured.",Pending,1241.2,331.8,-480,1468.2,468.3,-460
+tr_gear_R,Reverse pair,trans,W838 M56 JAN W847,"Verify shaft assignment, both final pinions and selector travel. Teeth and casing remain unmeasured.",Pending,1205,334.6,-347,1374.3,503.9,-327
+tr_selector,Synchronisers and forks,trans,W838 M56 JAN W847,"Verify shaft assignment, both final pinions and selector travel. Teeth and casing remain unmeasured.",Pending,1207.9,248.2,-468,1440,459.2,-322
+tr_link,Two-cable gear selector,trans,W838 M56 JAN W847,"Verify shaft assignment, both final pinions and selector travel. Teeth and casing remain unmeasured.",Pending,229.7,392.2,-418,1386.7,548.6,37.6
+tr_mount,Left gearbox mount,trans,P35 W129,Check gearbox attachment and rail clearances.,Pending,1360.5,459,-579.5,1490,538,-419
+tr_support,Intermediate shaft support bearing,trans,W838 M56 JAN W847,"Verify shaft assignment, both final pinions and selector travel. Teeth and casing remain unmeasured.",Pending,1197.4,232,198,1321.5,308,244
+tr_extension,Right intermediate shaft,trans,W838 M56 JAN W847,"Verify shaft assignment, both final pinions and selector travel. Teeth and casing remain unmeasured.",Pending,1216,251,-185,1254,289,253
+tr_shaft_fl,Left front driveshaft,trans,W810 W811 P18,Match left and right shaft lengths independently. Check boot travel.,Pending,1195.4,229.9,-710.5,1356.8,355.5,-316.2
+tr_cv_fl,Left outer CV joint,trans,W810 W811 P18,"Check spline, boot folds and shaft articulation at steering lock.",Pending,1274.5,270,-834,1365.5,362,-688
+tr_shaft_fr,Right front driveshaft,trans,W810 W811 P18,Match left and right shaft lengths independently. Check boot travel.,Pending,1195.5,229.8,231.9,1357.6,356.1,709.8
+tr_cv_fr,Right outer CV joint,trans,W810 W811 P18,"Check spline, boot folds and shaft articulation at steering lock.",Pending,1274.5,270,688,1365.5,362,834
+wh_fr,Front right wheel and tyre,wheels,UK SC IPD RIM,"Confirm spoke design, nominal OD, width and offset. Check rim to calliper clearance.",Pending,1004,0,665,1636,632,870
+br_disc_fr,Front right brake disc,brakes,BR UK W1006,"Front 300 × 25 ventilated, rear 280 × 11 solid are candidates. Verify brake package.",Pending,1170,166,762.5,1470,466,820
+fs_hub_fr,Front right hub and wheel bearing,fsusp,P18 P20 W1348 W1369,"Fit strut to knuckle and lower arm, then validate tie rod and spring at full lock.",Pending,1254,250,721,1386,382,829
+br_caliper_fr,Front right brake caliper,brakes,BR P32 P34,"Check axle and handedness, carrier mounting, disc sweep, bleed point and hose run.",Pending,1164.4,330.7,704.5,1286,455.5,805
+br_carrier_fr,Front right caliper carrier,brakes,BR P32 P34,"Check axle and handedness, carrier mounting, disc sweep, bleed point and hose run.",Pending,1149.7,317.5,746.5,1298.5,474.9,802.5
+br_pads_fr,Front right brake pads,brakes,BR P32 P34,"Check axle and handedness, carrier mounting, disc sweep, bleed point and hose run.",Pending,1176.6,344.8,747.5,1275.4,449.6,802.5
+fs_knuckle_fr,Front right steering knuckle,fsusp,P18 P20 W1348 W1369,"Fit strut to knuckle and lower arm, then validate tie rod and spring at full lock.",Pending,1164.2,169.2,601.7,1466.9,510.9,795
+fs_strut_fr,Front right strut (damper),fsusp,P18 P20 W1348 W1369,"Fit strut to knuckle and lower arm, then validate tie rod and spring at full lock.",Pending,1231.9,400.5,500.7,1380.7,847.4,679.8
+fs_spring_fr,Front right coil spring,fsusp,P18 P20 W1348 W1369,"Fit strut to knuckle and lower arm, then validate tie rod and spring at full lock.",Pending,1235.3,647.1,505.8,1378.4,817.7,666.7
+fs_topmount_fr,Front right strut top mount,fsusp,P18 P20 W1348 W1369,"Fit strut to knuckle and lower arm, then validate tie rod and spring at full lock.",Pending,1228.1,820.4,489.8,1372.1,864.3,631
+fs_arm_fr,Front right lower control arm,fsusp,P18 P20 W1348 W1369,"Fit strut to knuckle and lower arm, then validate tie rod and spring at full lock.",Pending,1018,163,424,1423,237.9,770
+br_wss_fr,Front right wheel speed sensor,brakes,P73 P75 E04,Trace sensor harness through full steering or suspension motion.,Pending,1237.8,346.9,568.9,1323.1,725.4,722
+br_hose_fr,Front right brake hose,brakes,BR P32 P34,"Check axle and handedness, carrier mounting, disc sweep, bleed point and hose run.",Pending,1205.2,400.3,593,1284.9,668.4,720
+wh_fl,Front left wheel and tyre,wheels,UK SC IPD RIM,"Confirm spoke design, nominal OD, width and offset. Check rim to calliper clearance.",Pending,1004,0,-870,1636,632,-665
+br_disc_fl,Front left brake disc,brakes,BR UK W1006,"Front 300 × 25 ventilated, rear 280 × 11 solid are candidates. Verify brake package.",Pending,1170,166,-820,1470,466,-762.5
+fs_hub_fl,Front left hub and wheel bearing,fsusp,P18 P20 W1348 W1369,"Fit strut to knuckle and lower arm, then validate tie rod and spring at full lock.",Pending,1254,250,-829,1386,382,-721
+br_caliper_fl,Front left brake caliper,brakes,BR P32 P34,"Check axle and handedness, carrier mounting, disc sweep, bleed point and hose run.",Pending,1164.4,330.7,-805,1286,455.5,-704.5
+br_carrier_fl,Front left caliper carrier,brakes,BR P32 P34,"Check axle and handedness, carrier mounting, disc sweep, bleed point and hose run.",Pending,1149.7,317.5,-802.5,1298.5,474.9,-746.5
+br_pads_fl,Front left brake pads,brakes,BR P32 P34,"Check axle and handedness, carrier mounting, disc sweep, bleed point and hose run.",Pending,1176.6,344.8,-802.5,1275.4,449.6,-747.5
+fs_knuckle_fl,Front left steering knuckle,fsusp,P18 P20 W1348 W1369,"Fit strut to knuckle and lower arm, then validate tie rod and spring at full lock.",Pending,1164.2,169,-795,1466.9,510.9,-601.7
+fs_strut_fl,Front left strut (damper),fsusp,P18 P20 W1348 W1369,"Fit strut to knuckle and lower arm, then validate tie rod and spring at full lock.",Pending,1231.9,400.5,-679.8,1380.7,847.4,-500.7
+fs_spring_fl,Front left coil spring,fsusp,P18 P20 W1348 W1369,"Fit strut to knuckle and lower arm, then validate tie rod and spring at full lock.",Pending,1235.2,640.9,-664.9,1378.4,811.5,-503.9
+fs_topmount_fl,Front left strut top mount,fsusp,P18 P20 W1348 W1369,"Fit strut to knuckle and lower arm, then validate tie rod and spring at full lock.",Pending,1228.1,820.4,-631,1372.1,862.8,-489.8
+fs_arm_fl,Front left lower control arm,fsusp,P18 P20 W1348 W1369,"Fit strut to knuckle and lower arm, then validate tie rod and spring at full lock.",Pending,1018,163,-770,1423,237.9,-424
+br_wss_fl,Front left wheel speed sensor,brakes,P73 P75 E04,Trace sensor harness through full steering or suspension motion.,Pending,1237.8,346.9,-722,1323.1,725.4,-568.9
+br_hose_fl,Front left brake hose,brakes,BR P32 P34,"Check axle and handedness, carrier mounting, disc sweep, bleed point and hose run.",Pending,1205.2,400.3,-720,1284.9,668.4,-593
+fs_rack,Steering rack,fsusp,P41 W1297,"Use 2WD RHD pinion position, verify track rods and boots.",Pending,1060.3,296,-407,1273,504.4,407
+fs_trackrod_fr,Right track rod and track rod end,fsusp,P18 P20 W1348 W1369,"Fit strut to knuckle and lower arm, then validate tie rod and spring at full lock.",Pending,1104.4,303,368.8,1198.4,376,683.4
+fs_trackrod_fl,Left track rod and track rod end,fsusp,P18 P20 W1348 W1369,"Fit strut to knuckle and lower arm, then validate tie rod and spring at full lock.",Pending,1104.4,303,-683.4,1198.4,376,-368.8
+fs_ishaft,Steering intermediate shaft,fsusp,P41 P42 W1295,"Align wheel, intermediate joint and RHD rack through bulkhead.",Pending,892.4,431.1,268.1,1117.7,666.4,419.2
+fs_subframe,Front subframe,fsusp,P19 P23 W1348,Check M56 frame pick-ups and undertray clearance.,Pending,975,170,-555,1649.8,403.2,555
+fs_arb,Front anti-roll bar,fsusp,P18 P20 W1348 W1369,"Fit strut to knuckle and lower arm, then validate tie rod and spring at full lock.",Pending,928,183.3,-616,1215.8,301.4,616
+fs_droplink_fr,Right front anti-roll bar link,fsusp,P18 P20 W1348 W1369,"Fit strut to knuckle and lower arm, then validate tie rod and spring at full lock.",Pending,1188.9,229.8,587.2,1283.8,540.7,635.9
+fs_droplink_fl,Left front anti-roll bar link,fsusp,P18 P20 W1348 W1369,"Fit strut to knuckle and lower arm, then validate tie rod and spring at full lock.",Pending,1188.9,229.8,-635.9,1283.8,540.7,-587.2
+wh_rr,Rear right wheel and tyre,wheels,UK SC IPD RIM,"Confirm spoke design, nominal OD, width and offset. Check rim to calliper clearance.",Pending,-1636,0,663,-1004,632,868
+br_disc_rr,Rear right brake disc,brakes,BR UK W1006,"Front 300 × 25 ventilated, rear 280 × 11 solid are candidates. Verify brake package.",Pending,-1460,176,774.5,-1180,456,818
+rs_hub_rr,Rear right hub and wheel bearing,rsusp,P24 P26 W1349 W1350 W1370,Use FWD rear links and separate spring and damper. Check levelling option.,Pending,-1386,250,719,-1254,382,827.8
+br_caliper_rr,Rear right brake caliper,brakes,BR P32 P34,"Check axle and handedness, carrier mounting, disc sweep, bleed point and hose run.",Pending,-1471.8,312.5,691,-1369.4,422.4,801
+br_carrier_rr,Rear right caliper carrier,brakes,BR P32 P34,"Check axle and handedness, carrier mounting, disc sweep, bleed point and hose run.",Pending,-1481.9,300.9,760.5,-1358,445.4,798.5
+br_pads_rr,Rear right brake pads,brakes,BR P32 P34,"Check axle and handedness, carrier mounting, disc sweep, bleed point and hose run.",Pending,-1457.6,329.2,763,-1376.9,425.2,797
+rs_knuckle_rr,Rear right knuckle,rsusp,P24 P26 W1349 W1350 W1370,Use FWD rear links and separate spring and damper. Check levelling option.,Pending,-1470,150.6,607,-1167.5,491.4,801
+rs_blade_rr,Rear right trailing blade arm,rsusp,P24 P26 W1349 W1350 W1370,Use FWD rear links and separate spring and damper. Check levelling option.,Pending,-1292,252,590,-800,400,693
+rs_upperarm_rr,Rear right upper arm,rsusp,P24 P26 W1349 W1350 W1370,Use FWD rear links and separate spring and damper. Check levelling option.,Pending,-1294.4,346,336,-1218.4,491,721
+rs_lowerarm_rr,Rear right lower arm (spring link),rsusp,P24 P26 W1349 W1350 W1370,Use FWD rear links and separate spring and damper. Check levelling option.,Pending,-1472.8,146.4,282,-1300.8,263,723
+rs_spring_rr,Rear right coil spring,rsusp,P24 P26 W1349 W1350 W1370,Use FWD rear links and separate spring and damper. Check levelling option.,Pending,-1472,204.2,408,-1328,445,552
+rs_toelink_rr,Rear right toe link,rsusp,P24 P26 W1349 W1350 W1370,Use FWD rear links and separate spring and damper. Check levelling option.,Pending,-1221.2,189,340,-1120.5,275,711
+rs_damper_rr,Rear right damper,rsusp,P24 P26 W1349 W1350 W1370,Use FWD rear links and separate spring and damper. Check levelling option.,Pending,-1475,195.2,575,-1385,677.5,653.6
+br_wss_rr,Rear right wheel speed sensor,brakes,P73 P75 E04,Trace sensor harness through full steering or suspension motion.,Pending,-1296.9,333.9,597.6,-867.8,403.3,722
+br_hose_rr,Rear right brake hose,brakes,BR P32 P34,"Check axle and handedness, carrier mounting, disc sweep, bleed point and hose run.",Pending,-1436.9,373,614.9,-1039.2,446.7,730.5
+wh_rl,Rear left wheel and tyre,wheels,UK SC IPD RIM,"Confirm spoke design, nominal OD, width and offset. Check rim to calliper clearance.",Pending,-1636,0,-868,-1004,632,-663
+br_disc_rl,Rear left brake disc,brakes,BR UK W1006,"Front 300 × 25 ventilated, rear 280 × 11 solid are candidates. Verify brake package.",Pending,-1460,176,-818,-1180,456,-774.5
+rs_hub_rl,Rear left hub and wheel bearing,rsusp,P24 P26 W1349 W1350 W1370,Use FWD rear links and separate spring and damper. Check levelling option.,Pending,-1386,250,-827.8,-1254,382,-719
+br_caliper_rl,Rear left brake caliper,brakes,BR P32 P34,"Check axle and handedness, carrier mounting, disc sweep, bleed point and hose run.",Pending,-1471.8,312.5,-801,-1369.4,422.4,-691
+br_carrier_rl,Rear left caliper carrier,brakes,BR P32 P34,"Check axle and handedness, carrier mounting, disc sweep, bleed point and hose run.",Pending,-1481.9,300.9,-798.5,-1358,445.4,-760.5
+br_pads_rl,Rear left brake pads,brakes,BR P32 P34,"Check axle and handedness, carrier mounting, disc sweep, bleed point and hose run.",Pending,-1457.6,329.2,-797,-1376.9,425.2,-763
+rs_knuckle_rl,Rear left knuckle,rsusp,P24 P26 W1349 W1350 W1370,Use FWD rear links and separate spring and damper. Check levelling option.,Pending,-1470,150.6,-801,-1167.5,491.4,-607
+rs_blade_rl,Rear left trailing blade arm,rsusp,P24 P26 W1349 W1350 W1370,Use FWD rear links and separate spring and damper. Check levelling option.,Pending,-1292,252,-693,-800,400,-590
+rs_upperarm_rl,Rear left upper arm,rsusp,P24 P26 W1349 W1350 W1370,Use FWD rear links and separate spring and damper. Check levelling option.,Pending,-1294.4,346,-721,-1218.4,491,-336
+rs_lowerarm_rl,Rear left lower arm (spring link),rsusp,P24 P26 W1349 W1350 W1370,Use FWD rear links and separate spring and damper. Check levelling option.,Pending,-1472.8,146.4,-723,-1300.8,263,-282
+rs_spring_rl,Rear left coil spring,rsusp,P24 P26 W1349 W1350 W1370,Use FWD rear links and separate spring and damper. Check levelling option.,Pending,-1472,204.2,-552,-1328,445,-408
+rs_toelink_rl,Rear left toe link,rsusp,P24 P26 W1349 W1350 W1370,Use FWD rear links and separate spring and damper. Check levelling option.,Pending,-1221.2,189,-711,-1120.5,275,-340
+rs_damper_rl,Rear left damper,rsusp,P24 P26 W1349 W1350 W1370,Use FWD rear links and separate spring and damper. Check levelling option.,Pending,-1475,195.2,-653.6,-1385,677.5,-575
+br_wss_rl,Rear left wheel speed sensor,brakes,P73 P75 E04,Trace sensor harness through full steering or suspension motion.,Pending,-1296.9,333.9,-722,-867.8,403.3,-597.6
+br_hose_rl,Rear left brake hose,brakes,BR P32 P34,"Check axle and handedness, carrier mounting, disc sweep, bleed point and hose run.",Pending,-1436.9,373,-730.5,-1039.2,446.7,-614.9
+rs_subframe,Rear subframe,rsusp,P24 P26 W1349 W1350 W1370,Use FWD rear links and separate spring and damper. Check levelling option.,Pending,-1443.5,234.5,-554,-1106.5,515,554
+rs_arb,Rear anti-roll bar,rsusp,P24 P26 W1349 W1350 W1370,Use FWD rear links and separate spring and damper. Check levelling option.,Pending,-1328,209,-558,-1167,312.5,558
+br_servo,Brake servo and master cylinder,brakes,E04 P44 W2204,Locate RHD bulkhead pass-through independently of LHD illustrations.,Pending,951.5,611,261,1136.5,838.5,469
+br_abs,ABS hydraulic modulator,brakes,E04 E05 W957,"Check hydraulic block, module connectors and pipe order.",Pending,1016.5,572,463.5,1169,684,580.5
+br_lines,Brake pipes,brakes,BR P32 P34,"Check axle and handedness, carrier mounting, disc sweep, bleed point and hose run.",Pending,-1460,178.8,-661.8,1216.3,751.5,661.6
+ch_floor,Passenger compartment floor,chassis,Safety BG PRESS,"Match structural seams and mounting positions, record missing section measurements.",Pending,-821,172,-771,939,310.5,771
+ch_rail_l,"Side member, left",chassis,Safety BG PRESS,"Match structural seams and mounting positions, record missing section measurements.",Pending,-2153,176.5,-839.5,1910,469,-478
+ch_liner_fl,"Front wheel arch liner, left",chassis,Safety BG PRESS,"Match structural seams and mounting positions, record missing section measurements.",Pending,943.1,229.4,-855.5,1696.9,708,-586
+ch_tower_fl,"Front strut tower, left",chassis,Safety BG PRESS,"Match structural seams and mounting positions, record missing section measurements.",Pending,984.6,417,-786.5,2007.5,895.9,-422
+ch_liner_rl,"Rear wheel arch liner, left",chassis,Safety BG PRESS,"Match structural seams and mounting positions, record missing section measurements.",Pending,-1696.9,229.4,-855.5,-943.1,708,-586
+ch_tower_rl,"Rear wheel housing, left",chassis,Safety BG PRESS,"Match structural seams and mounting positions, record missing section measurements.",Pending,-1655.5,423,-697,-984.5,709.5,-541
+ch_rail_r,"Side member, right",chassis,Safety BG PRESS,"Match structural seams and mounting positions, record missing section measurements.",Pending,-2153,176.5,478,1910,469,839.5
+ch_liner_fr,"Front wheel arch liner, right",chassis,Safety BG PRESS,"Match structural seams and mounting positions, record missing section measurements.",Pending,943.1,229.4,586,1696.9,708,855.5
+ch_tower_fr,"Front strut tower, right",chassis,Safety BG PRESS,"Match structural seams and mounting positions, record missing section measurements.",Pending,984.6,417,422,2007.5,895.9,786.5
+ch_liner_rr,"Rear wheel arch liner, right",chassis,Safety BG PRESS,"Match structural seams and mounting positions, record missing section measurements.",Pending,-1696.9,229.4,586,-943.1,708,855.5
+ch_tower_rr,"Rear wheel housing, right",chassis,Safety BG PRESS,"Match structural seams and mounting positions, record missing section measurements.",Pending,-1655.5,423,541,-984.5,709.5,697
+ch_firewall,Bulkhead,chassis,Safety BG PRESS,"Match structural seams and mounting positions, record missing section measurements.",Pending,902,264,-737,1041.5,936.5,737
+ch_slam,Front panel and bumper beam,chassis,Safety BG PRESS,"Match structural seams and mounting positions, record missing section measurements.",Pending,1043.5,136.5,-776,2117.3,740.5,776
+ch_undershield,Engine undertray,chassis,Safety BG PRESS,"Match structural seams and mounting positions, record missing section measurements.",Pending,996,122.5,-638,2066,207.5,638
+ch_rear,Rear floor and spare wheel well,chassis,Safety BG PRESS,"Match structural seams and mounting positions, record missing section measurements.",Pending,-2226,244,-759,-583,560.5,759
+wh_spare,Space-saver spare wheel,wheels,UK P68,"Check whether space saver or repair kit is present, then measure well.",Pending,-2016,411.8,-303,-1410,549,303
+ch_tools,Jack and wheel brace,chassis,Safety BG PRESS,"Match structural seams and mounting positions, record missing section measurements.",Pending,-1880,495.4,393,-1490,558.6,462
+ch_tank,Fuel tank and retaining straps,chassis,P37 P38 W511,Check FWD tank footprint and pump access below rear seat.,Pending,-1030.5,161,-576.5,-543.5,376.5,576.5
+int_pump,In-tank fuel pump,intake,P37 W511 E04,"Locate top flange, wiring and access hatch.",Pending,-908,254.5,191,-754,420,345
+ch_neck,Fuel filler neck and vent,chassis,P39 P38 W2110,Trace filler around right rear arch and tank.,Pending,-1724.9,344.1,422.5,-922.4,823.6,855.6
+int_feed,Fuel supply line,intake,P37 P38 W511,Trace tank to fuel rail and protect line at underfloor joints.,Pending,-831.9,180.2,235.8,1538.6,803.2,371.1
+cool_radiator,Radiator,cooling,P61 W205 W179,Trace every hose endpoint and fan clearance using five-cylinder manual layout.,Pending,1834,269,-414.5,1923,769.5,438.1
+cool_condenser,Air conditioning condenser,cooling,P79 W205,Check stack depth and condenser pipe side.,Pending,1909,306,-383,1973.5,734,421
+cool_fan,Electric cooling fan and shroud,cooling,P61 W205 W179,Trace every hose endpoint and fan clearance using five-cylinder manual layout.,Pending,1739,317,-354,1876,723,354
+cool_exptank,Coolant expansion tank,cooling,P61 W205 W179,Trace every hose endpoint and fan clearance using five-cylinder manual layout.,Pending,1680,578,431.5,1838,790,571.5
+cool_expcap,Expansion tank pressure cap,cooling,P61 W205 W179,Trace every hose endpoint and fan clearance using five-cylinder manual layout.,Pending,1745,790,463.6,1803,819,521.4
+cool_upperhose,Upper radiator hose,cooling,P61 W205 W179,Trace every hose endpoint and fan clearance using five-cylinder manual layout.,Pending,1486.9,633.7,-410.7,1854.8,736.1,-197.4
+cool_lowerhose,Lower radiator hose,cooling,P61 W205 W179,Trace every hose endpoint and fan clearance using five-cylinder manual layout.,Pending,1484,327.5,327,1854.6,492.8,415.1
+cool_exphoses,Expansion tank hoses,cooling,P61 W205 W179,Trace every hose endpoint and fan clearance using five-cylinder manual layout.,Pending,1754.7,421.4,383.5,1913.9,796.3,527
+cool_heaterhoses,Heater hoses,cooling,P61 W205 W179,Trace every hose endpoint and fan clearance using five-cylinder manual layout.,Pending,922,622,-253,1430,729.5,-155
+cool_acpipes,Air conditioning pipes,cooling,P79 W1430,Route compressor lines and avoid moving belt surfaces.,Pending,917,380.2,357,1954.6,750,559
+el_battery,Battery,electrical,E04 E05 W179,"Locate component in wiring plates, then check brackets, loom and access in RHD photos.",Pending,1521,555,-549,1759,745,-365
+el_battray,Battery tray and clamp,electrical,E04 E05 W179,"Locate component in wiring plates, then check brackets, loom and access in RHD photos.",Pending,1515,420,-566.3,1775,588,-360
+el_batcables,Battery cables,electrical,E04 E05 W179,"Locate component in wiring plates, then check brackets, loom and access in RHD photos.",Pending,1325.5,495,-534,1785.7,760,-355.5
+el_fusebox,Engine bay fuse and relay box,electrical,E04 E05 W179,"Locate component in wiring plates, then check brackets, loom and access in RHD photos.",Pending,1419,589,-556.3,1529,769,-389.5
+el_fuselid,Fuse box lid,electrical,E04 E05 W179,"Locate component in wiring plates, then check brackets, loom and access in RHD photos.",Pending,1427,737,-514,1521,780,-386
+el_ecm,Engine control module (ECM),electrical,E04 E05 W179,Check ECM label 4/46 and wiring to non-turbo engine.,Pending,1110.4,615,-288,1339.6,804,-250
+el_harness,Engine bay wiring harness,electrical,E04 E05 W179,"Locate component in wiring plates, then check brackets, loom and access in RHD photos.",Pending,916,280.6,-594.8,1978.8,859,410.1
+el_horns,Horns,electrical,E04 E05 W179,"Locate component in wiring plates, then check brackets, loom and access in RHD photos.",Pending,1945.2,247.2,-395,2025.6,317.4,-202
+int_airbox,Air filter housing,intake,P60 W179 E04,"Check airbox, snorkel, filter and MAF sequence against non-turbo bay.",Pending,1076,578,-565.3,1414,736,-281
+int_airboxlid,Air filter housing lid,intake,P60 W179 E04,"Check airbox, snorkel, filter and MAF sequence against non-turbo bay.",Pending,1070,700,-510,1416,803,-273
+int_filter,Air filter element,intake,P60 W179 E04,"Check airbox, snorkel, filter and MAF sequence against non-turbo bay.",Pending,1078,702,-507,1402,739.5,-283
+int_maf,Mass air flow sensor,intake,P60 W179 E04,"Check airbox, snorkel, filter and MAF sequence against non-turbo bay.",Pending,1413,605,-370,1504,802.6,-225.1
+int_hose,Intake hose,intake,P60 W179 E04,"Check airbox, snorkel, filter and MAF sequence against non-turbo bay.",Pending,1469.4,453,-377,1702,692,-185.6
+int_snorkel,Cold-air intake duct,intake,P60 W179 E04,"Check airbox, snorkel, filter and MAF sequence against non-turbo bay.",Pending,1404.7,731.3,-364.9,1963.7,803,-170.4
+int_resonator,Intake resonator,intake,P60 W179 E04,"Check airbox, snorkel, filter and MAF sequence against non-turbo bay.",Pending,1713.5,725,-229.8,1833.5,793,-105
+exh_frontpipe,Exhaust front pipe,exhaust,P09 P10 W189,"Trace manifold, catalyst, sensor bosses, bends, silencer and hangers for FWD petrol.",Pending,965.3,161,27,1211,301,177
+exh_flex,Exhaust flexible joint,exhaust,P09 P10 W189,"Trace manifold, catalyst, sensor bosses, bends, silencer and hangers for FWD petrol.",Pending,795.6,157.7,6.4,976.4,222.3,85.6
+exh_midpipe,Exhaust intermediate pipe,exhaust,P09 P10 W189,"Trace manifold, catalyst, sensor bosses, bends, silencer and hangers for FWD petrol.",Pending,202.5,165,-24.9,813.3,221,62
+exh_centresil,Centre silencer,exhaust,P09 P10 W189,"Trace manifold, catalyst, sensor bosses, bends, silencer and hangers for FWD petrol.",Pending,-238,149,-89,218,261,89
+exh_rearpipe,Exhaust rear pipe,exhaust,P09 P10 W189,"Trace manifold, catalyst, sensor bosses, bends, silencer and hangers for FWD petrol.",Pending,-1615,163.5,-26.5,-224.2,326.9,85
+exh_rearsil,Rear silencer and tailpipe,exhaust,P09 P10 W189,"Trace manifold, catalyst, sensor bosses, bends, silencer and hangers for FWD petrol.",Pending,-2294.4,205,-578.5,-1589,345,153
+exh_hangers,Exhaust hangers,exhaust,P09 P10 W189,"Trace manifold, catalyst, sensor bosses, bends, silencer and hangers for FWD petrol.",Pending,-2137,188.3,-531.3,513,422,105
+exh_shields,Exhaust heat shields,exhaust,P09 P10 W189,"Trace manifold, catalyst, sensor bosses, bends, silencer and hangers for FWD petrol.",Pending,-1916.5,206.7,-490,986,377,190
+fs_pspump,Electro-hydraulic power steering pump,fsusp,P41 E04 Dynamics,Trace electro-hydraulic assist hardware to the RHD rack.,Pending,1586,395,-555.4,1798,517,-405
+fs_pshoses,Power steering hoses,fsusp,P41 E04 Dynamics,Trace electro-hydraulic assist hardware to the RHD rack.,Pending,1061.4,388.4,-552,1776.4,517.7,372.2
+el_washer,Washer fluid reservoir,electrical,E04 P31,"Verify filler, tank and pump location and optional lamp washer.",Pending,929.2,288,-670,2003,802.9,-460
+el_latch,Bonnet latch,body,E04 E05 W179,"Locate component in wiring plates, then check brackets, loom and access in RHD photos.",Pending,1980.2,655,-46,2039.4,779.7,46
+el_releasecable,Bonnet release cable,body,E04 E05 W179,"Locate component in wiring plates, then check brackets, loom and access in RHD photos.",Pending,922,682.4,34.4,2004.6,878,693
+b_bonnet,Bonnet,body,UK JAN UK0 UK2 INTRO,"Check early outline and panel curvature in side, front, plan and rear views.",Pending,1038.8,703,-776.8,2137.7,971.2,776.8
+b_bumper_f,Front bumper,body,P11 P12 UK0,Correct nose length and fog recess. Use the early trim.,Pending,1587.8,143,-878,2219,667,878
+b_bumper_r,Rear bumper,body,P71 P80 UK2,"Match rear rub strip, hatch lip and exhaust exit.",Pending,-2314,245,-889.4,-1585,671,889.4
+b_roof,Roof panel,body,UK JAN UK0 UK2 INTRO,"Check early outline and panel curvature in side, front, plan and rear views.",Pending,-1983.5,1287.3,-615.1,284.4,1452,615.1
+b_windscreen,Windscreen,body,UK JAN UK0 UK2 INTRO,"Check early outline and panel curvature in side, front, plan and rear views.",Pending,230,977.6,-786.9,951.5,1419.7,786.2
+b_tailgate,Tailgate,body,P53 W2154 UK2,"Find 22 mm overall excess. Check latch, hinge, lip and opening height.",Pending,-2317,616.5,-582.6,-1956.9,1416.9,582.6
+b_wing_r,"Front wing, right",body,UK0 E04 W2876,Check early fender. Remove provisional repeater after confirming mirror assembly.,Pending,897.9,292.7,632.5,1866.4,967.9,891.8
+b_side_r,"Body side, right",body,UK JAN UK0 UK2 INTRO,"Check early outline and panel curvature in side, front, plan and rear views.",Pending,-2192.4,205,537.6,966.4,1411.6,897.6
+b_qglass_r,"Rear quarter window, right",body,UK JAN UK0 UK2 INTRO,"Check early outline and panel curvature in side, front, plan and rear views.",Pending,-1820.3,999.6,648.1,-947,1389.2,861
+b_headlamp_r,"Headlamp, right",body,INTRO W2754 UK0,"Match early lamp outline, reflector layout and washers. P13 only for RHD xenon.",Pending,1720.8,551.3,377.6,2167.8,835.7,825.2
+b_taillamp_r,"Tail lamp, right",body,UK2 INTRO W2875,"Wrap around shoulder and check red, clear and circular lens boundaries.",Pending,-2266.9,620.8,537.6,-1938.7,1360.2,875.6
+b_door_fr,"Front door, right",body,P54 W2093 W2104,"Place hinge and latch axes, compare shut line and swept path.",Pending,0,292.7,623,925,1379.8,889.5
+b_door_rr,"Rear door, right",body,P54 W2093 W2104,"Place hinge and latch axes, compare shut line and swept path.",Pending,-860,292.8,631.9,0,1381.3,892.4
+b_wing_l,"Front wing, left",body,UK0 E04 W2876,Check early fender. Remove provisional repeater after confirming mirror assembly.,Pending,897.9,292.7,-891.8,1866.4,967.9,-632.5
+b_side_l,"Body side, left",body,UK JAN UK0 UK2 INTRO,"Check early outline and panel curvature in side, front, plan and rear views.",Pending,-2192.4,205,-897.6,966.4,1411.6,-537.6
+b_qglass_l,"Rear quarter window, left",body,UK JAN UK0 UK2 INTRO,"Check early outline and panel curvature in side, front, plan and rear views.",Pending,-1820.3,999.6,-861,-947,1389.2,-648.1
+b_headlamp_l,"Headlamp, left",body,INTRO W2754 UK0,"Match early lamp outline, reflector layout and washers. P13 only for RHD xenon.",Pending,1720.8,551.3,-825.2,2167.8,835.7,-377.6
+b_taillamp_l,"Tail lamp, left",body,UK2 INTRO W2875,"Wrap around shoulder and check red, clear and circular lens boundaries.",Pending,-2266.9,620.8,-875.6,-1938.7,1360.2,-537.6
+b_door_fl,"Front door, left",body,P54 W2093 W2104,"Place hinge and latch axes, compare shut line and swept path.",Pending,0,292.7,-889.5,925,1379.8,-623
+b_door_rl,"Rear door, left",body,P54 W2093 W2104,"Place hinge and latch axes, compare shut line and swept path.",Pending,-860,292.8,-892.4,0,1381.3,-631.9
+b_tg_glass,Tailgate window,body,UK JAN UK0 UK2 INTRO,"Check early outline and panel curvature in side, front, plan and rear views.",Pending,-2260,991.9,-502.3,-1997.4,1372.5,501.8
+b_grille,Upper radiator grille,body,UK JAN UK0 UK2 INTRO,"Check early outline and panel curvature in side, front, plan and rear views.",Pending,2063.6,554.7,-412.6,2193,742.6,412.6
+b_window_fl,"Front side glass, left",body,P52 W2089 W2101,"Check glass curvature, overlap at seals and window path.",Pending,40.8,977.7,-816.1,705.2,1357.2,-653.4
+b_handle_fl,"Front door handle, left",body,UK JAN UK0 UK2 INTRO,"Check early outline and panel curvature in side, front, plan and rear views.",Pending,25.4,832.4,-918.4,233.5,889.6,-857.4
+b_card_fl,"Front door trim, left",interior,P59 P54 W2093,"Check trim code, speaker and switch orientation. P59 only for rear 59xx trim.",Pending,17.5,305,-800,882.5,960,-660
+b_window_rl,"Rear side glass, left",body,P52 W2089 W2101,"Check glass curvature, overlap at seals and window path.",Pending,-804.1,993,-817.8,-41,1360,-662.2
+b_handle_rl,"Rear door handle, left",body,UK JAN UK0 UK2 INTRO,"Check early outline and panel curvature in side, front, plan and rear views.",Pending,-833.6,851.4,-919.3,-625.5,908.6,-858.3
+b_card_rl,"Rear door trim, left",interior,P59 P54 W2093,"Check trim code, speaker and switch orientation. P59 only for rear 59xx trim.",Pending,-834.5,305,-800,-19.5,960,-660
+b_mirror_l,"Door mirror, left",body,E04 W2876 W2322 P63 P65,"Resolve indicator in housing, clear lens shape, hinge and wiring.",Pending,654.3,959.8,-1066.3,839.1,1116,-791.9
+b_rail_l,"Roof rail, left",body,UK UK0 UK2,Confirm rails fitted. Separate roof metal height from rail top.,Pending,-1874.4,1380,-585.5,167.1,1504.8,-530.5
+b_window_fr,"Front side glass, right",body,P52 W2089 W2101,"Check glass curvature, overlap at seals and window path.",Pending,40.8,977.7,653.4,705.2,1357.2,816.1
+b_handle_fr,"Front door handle, right",body,UK JAN UK0 UK2 INTRO,"Check early outline and panel curvature in side, front, plan and rear views.",Pending,25.4,832.4,857.4,233.5,889.6,918.4
+b_card_fr,"Front door trim, right",interior,P59 P54 W2093,"Check trim code, speaker and switch orientation. P59 only for rear 59xx trim.",Pending,17.5,305,660,882.5,960,800
+b_window_rr,"Rear side glass, right",body,P52 W2089 W2101,"Check glass curvature, overlap at seals and window path.",Pending,-804.1,993,662.2,-41,1360,817.8
+b_handle_rr,"Rear door handle, right",body,UK JAN UK0 UK2 INTRO,"Check early outline and panel curvature in side, front, plan and rear views.",Pending,-833.6,851.4,858.3,-625.5,908.6,919.3
+b_card_rr,"Rear door trim, right",interior,P59 P54 W2093,"Check trim code, speaker and switch orientation. P59 only for rear 59xx trim.",Pending,-834.5,305,660,-19.5,960,800
+b_mirror_r,"Door mirror, right",body,E04 W2876 W2322 P63 P65,"Resolve indicator in housing, clear lens shape, hinge and wiring.",Pending,654.3,959.8,791.9,839.1,1116,1066.3
+b_rail_r,"Roof rail, right",body,UK UK0 UK2,Confirm rails fitted. Separate roof metal height from rail top.,Pending,-1874.4,1380,530.5,167.1,1504.8,585.5
+b_fuel_flap,Fuel filler flap,body,P39 W2110 UK2,Locate on right flank above and behind rear wheel.,Pending,-1782.2,740,862.4,-1617.8,859.8,884.1
+b_filler,Petrol filler cap,chassis,UK JAN UK0 UK2 INTRO,"Check early outline and panel curvature in side, front, plan and rear views.",Pending,-1743,757,846,-1657,843,872.5
+b_cowl,Scuttle panel,body,UK JAN UK0 UK2 INTRO,"Check early outline and panel curvature in side, front, plan and rear views.",Pending,868.3,932.4,-774.8,1049.7,992.9,774.8
+b_wiper_l,"Windscreen wiper, left",body,E04 UK0,Use RHD park position and verify spindle and sweep.,Pending,820,984.3,-641.6,938,1059,29
+b_wiper_r,"Windscreen wiper, right",body,E04 UK0,Use RHD park position and verify spindle and sweep.,Pending,837.8,988.2,-60.1,888.9,1058.5,648
+b_rear_wiper,Rear wiper,body,UK JAN UK0 UK2 INTRO,"Check early outline and panel curvature in side, front, plan and rear views.",Pending,-2266.7,1008.5,-414.5,-2211.7,1049.5,63
+b_spoiler,Roof spoiler and stop lamp,body,UK JAN UK0 UK2 INTRO,"Check early outline and panel curvature in side, front, plan and rear views.",Pending,-2166.5,1356.6,-573.3,-1977.2,1433,573.3
+b_strut_fl,"Bonnet support, left",body,UK JAN UK0 UK2 INTRO,"Check early outline and panel curvature in side, front, plan and rear views.",Pending,1163.3,816.6,-688,1595.3,860.7,-666
+b_strut_rl,"Tailgate support, left",body,UK JAN UK0 UK2 INTRO,"Check early outline and panel curvature in side, front, plan and rear views.",Pending,-2178.2,1029.9,-527,-2126.3,1213,-505
+b_strut_fr,"Bonnet support, right",body,UK JAN UK0 UK2 INTRO,"Check early outline and panel curvature in side, front, plan and rear views.",Pending,1163.3,816.6,666,1595.3,860.7,688
+b_strut_rr,"Tailgate support, right",body,UK JAN UK0 UK2 INTRO,"Check early outline and panel curvature in side, front, plan and rear views.",Pending,-2178.2,1029.9,505,-2126.3,1213,527
+in_dash,Dashboard,interior,UK P44 W2204 E04,Use RHD geometry and SE trim. Verify placement in a second view.,Pending,566,500,-738,943,1121,738
+in_glovebox,Glovebox,interior,UK P44 W2204 E04,Use RHD geometry and SE trim. Verify placement in a second view.,Pending,563,605,-600,609.2,805,-200
+in_vents,Air vents,interior,UK P44 W2204 E04,Use RHD geometry and SE trim. Verify placement in a second view.,Pending,551,869.1,-714,570,963.3,714
+in_hazard,Hazard warning switch,interior,UK P44 W2204 E04,Use RHD geometry and SE trim. Verify placement in a second view.,Pending,554.4,917.1,-10,567.7,947.4,10
+in_lightswitch,Light switch panel,interior,UK P44 W2204 E04,Use RHD geometry and SE trim. Verify placement in a second view.,Pending,545.6,763,612.5,575.2,837.5,697.5
+in_ignition,Ignition switch and key,interior,UK P44 W2204 E04,Use RHD geometry and SE trim. Verify placement in a second view.,Pending,537.3,828.3,503.1,569.3,864.6,537.6
+in_cluster,Instrument cluster,interior,P45 W2203,"Use UK mph dial and petrol rev range, verify actual face.",Pending,631.6,949.7,212,690.2,1079,528
+in_stack,Floating centre stack,interior,P47 W2206 UK,"Check floating centre panel, rear cavity and trim choice.",Pending,440,477.2,-105,607.9,893,105
+in_audio,Audio unit and keypad,interior,P47 UK W2206,"Verify SE 6-CD fascia and speaker layout, allow optional unit.",Pending,557.8,670.7,-105,585.2,893.1,105
+in_climate,Climate control panel,interior,P47 P79 UK,Check climate controls against actual fascia.,Pending,439.7,497.7,-105,557.8,670.7,105
+in_wheel,Steering wheel,interior,P42 W1295 W1569,"Check RHD wheel hub, rim, spokes and cruise switches.",Pending,305.4,765.9,168.5,494.6,1134.1,571.5
+in_column,Steering column,interior,UK P44 W2204 E04,Use RHD geometry and SE trim. Verify placement in a second view.,Pending,441.7,617.8,314,924.6,951.8,426
+in_stalks,Indicator and wiper stalks,interior,UK P44 W2204 E04,Use RHD geometry and SE trim. Verify placement in a second view.,Pending,456,909.2,178.1,488.9,950.7,561.9
+in_pedalbox,Pedal box and footrest,interior,P08 P44 W2204,"Use three pedals, RHD mounting and hydraulic clutch line.",Pending,664.2,285.4,47.5,920,866,420
+in_pedal_clutch,Clutch pedal,interior,P08 P44 W2204,"Use three pedals, RHD mounting and hydraulic clutch line.",Pending,632.4,366,165,813.6,794,235
+in_pedal_brake,Brake pedal,interior,P08 P44 W2204,"Use three pedals, RHD mounting and hydraulic clutch line.",Pending,632.4,366,305,813.6,794,385
+in_pedal_accel,Accelerator pedal,interior,P08 P44 W2204,"Use three pedals, RHD mounting and hydraulic clutch line.",Pending,656,333.8,460,850,695,510
+in_console,Centre console,interior,UK P44 W2204 E04,Use RHD geometry and SE trim. Verify placement in a second view.,Pending,-486,270,-121.5,735,572,121.5
+in_gearlever,Gear lever,interior,W838 M56 W2206,Match five-speed pattern and gaiter. Verify cable path and lever travel.,Pending,185,489.4,-50,285,727,50
+in_handbrake,Handbrake lever,interior,UK P44 W2204 E04,Use RHD geometry and SE trim. Verify placement in a second view.,Pending,-190.5,491,27,115,564.2,77
+in_cupholders,Cupholders,interior,UK P44 W2204 E04,Use RHD geometry and SE trim. Verify placement in a second view.,Pending,-79,506.5,-84,104,514.5,-6
+in_armrest,Armrest and storage box,interior,UK P44 W2204 E04,Use RHD geometry and SE trim. Verify placement in a second view.,Pending,-475,574,-95,-155,670,95
+in_seat_drv,Driver's seat,interior,W2417 W2431 P67,"Match seat foam and rails, confirm manual or powered adjuster.",Pending,-483.3,275,108,319.9,925.1,658
+in_seatrails_drv,Driver's seat runners,interior,W2417 W2431 P67,"Match seat foam and rails, confirm manual or powered adjuster.",Pending,-372.5,250,160,350,330,580
+in_headrest_drv,Driver's head restraint,interior,UK P44 W2204 E04,Use RHD geometry and SE trim. Verify placement in a second view.,Pending,-527,863.9,235,-406.3,1090.9,505
+in_seat_pas,Front passenger's seat,interior,W2417 W2431 P67,"Match seat foam and rails, confirm manual or powered adjuster.",Pending,-483.3,275,-658,319.9,925.1,-108
+in_seatrails_pas,Front passenger's seat runners,interior,W2417 W2431 P67,"Match seat foam and rails, confirm manual or powered adjuster.",Pending,-372.5,250,-580,350,330,-160
+in_headrest_pas,Front passenger's head restraint,interior,UK P44 W2204 E04,Use RHD geometry and SE trim. Verify placement in a second view.,Pending,-527,863.9,-505,-406.3,1090.9,-235
+in_rear_cushion,Rear seat cushion,interior,W2435 UK,Check split and folded height against cargo envelope.,Pending,-1275,343.9,-620,-484.3,950.4,620
+in_rear_back60,"Rear backrest, wide section",interior,W2435 UK,Check split and folded height against cargo envelope.,Pending,-1330.9,404.1,-620,-971.3,953.9,117
+in_rear_back40,"Rear backrest, narrow section",interior,W2435 UK,Check split and folded height against cargo envelope.,Pending,-1330.9,404.1,123,-971.3,953.9,620
+in_rhr_l,"Rear head restraint, left",interior,UK P44 W2204 E04,Use RHD geometry and SE trim. Verify placement in a second view.,Pending,-1362.9,916.2,-525,-1251.6,1101.4,-275
+in_rhr_c,"Rear head restraint, centre",interior,UK P44 W2204 E04,Use RHD geometry and SE trim. Verify placement in a second view.,Pending,-1352.3,916.2,-85,-1251.6,1078.3,85
+in_rhr_r,"Rear head restraint, right",interior,UK P44 W2204 E04,Use RHD geometry and SE trim. Verify placement in a second view.,Pending,-1362.9,916.2,275,-1251.6,1101.4,525
+in_belt_drv,Driver's seat belt,interior,UK P44 W2204 E04,Use RHD geometry and SE trim. Verify placement in a second view.,Pending,-230,307,106,27.5,1245,743
+in_belt_pas,Front passenger's seat belt,interior,UK P44 W2204 E04,Use RHD geometry and SE trim. Verify placement in a second view.,Pending,-230,307,-743,27.5,1245,-106
+in_belts_rear,Rear seat belts,interior,UK P44 W2204 E04,Use RHD geometry and SE trim. Verify placement in a second view.,Pending,-1260,405.8,-686.8,-917.9,1075,686.8
+in_carpet,Floor carpet,interior,UK P44 W2204 E04,Use RHD geometry and SE trim. Verify placement in a second view.,Pending,-665,247.5,-730,906,724.8,730
+in_mats,Floor mats,interior,UK P44 W2204 E04,Use RHD geometry and SE trim. Verify placement in a second view.,Pending,-530,257,-620,700,310.8,620
+in_sills,Door sill trims,interior,UK P44 W2204 E04,Use RHD geometry and SE trim. Verify placement in a second view.,Pending,-860,270,-862,860,305.5,862
+in_headliner,Headliner,interior,P64 P69 E04,Confirm roof opening and courtesy light option.,Pending,-2000,1313.2,-665.8,335,1406,665.8
+in_visors,Sun visors,interior,UK P44 W2204 E04,Use RHD geometry and SE trim. Verify placement in a second view.,Pending,105.1,1341.2,-630,280,1393,630
+in_mirror,Interior mirror,interior,UK P44 W2204 E04,Use RHD geometry and SE trim. Verify placement in a second view.,Pending,275.2,1235.3,-116,419.2,1344.9,116
+in_courtesy,Courtesy and reading lights,interior,UK P44 W2204 E04,Use RHD geometry and SE trim. Verify placement in a second view.,Pending,-795,1374.5,-100,310,1408.3,100
+in_grabhandles,Grab handles,interior,UK P44 W2204 E04,Use RHD geometry and SE trim. Verify placement in a second view.,Pending,-590,1289.3,-668.7,280,1370.2,668.7
+in_pillar_a,A-pillar trims,interior,UK P44 W2204 E04,Use RHD geometry and SE trim. Verify placement in a second view.,Pending,231,948.7,-809.4,871.5,1384.7,809.4
+in_pillar_b,B-pillar trims,interior,UK P44 W2204 E04,Use RHD geometry and SE trim. Verify placement in a second view.,Pending,-54.9,330,-869,54.9,1355,869
+in_pillar_c,C-pillar trims,interior,UK P44 W2204 E04,Use RHD geometry and SE trim. Verify placement in a second view.,Pending,-980,1000,-794.9,-930,1360,794.9
+in_pillar_d,D-pillar trims,interior,UK P44 W2204 E04,Use RHD geometry and SE trim. Verify placement in a second view.,Pending,-2160,1037.1,-819.5,-1760,1350,819.5
+in_boot_trims,Load area side trims,interior,P68 UK W2154,"Check load lip, arch clearance, tie-down positions and trim seams.",Pending,-2130,564,-812,-950,1031,812
+in_loadfloor,Load floor,interior,P68 UK JAN,Check 989 and 1766 floor lengths and cover travel.,Pending,-2170,556,-796,-1156,584.5,796
+in_boot_sill,Load sill trim,interior,P68 UK W2154,"Check load lip, arch clearance, tie-down positions and trim seams.",Pending,-2243,549,-503,-2147,603,503
+in_loadcover,Load cover,interior,P68 UK JAN,Check 989 and 1766 floor lengths and cover travel.,Pending,-1950,917,-777,-1387.5,983,777
+in_lashing,Lashing eyes,interior,UK P44 W2204 E04,Use RHD geometry and SE trim. Verify placement in a second view.,Pending,-2085,575,-566,-1215,609,566

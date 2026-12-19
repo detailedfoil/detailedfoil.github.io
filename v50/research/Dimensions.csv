@@ -1,0 +1,95 @@
+﻿system,parameter,value,unit,evidence,source,notes
+Body,Overall length,4514,mm,UK specification,UK p5 • FEB p2,
+Body,Body width,1770,mm,UK specification,UK p5 • FEB p2,Excludes mirrors
+Body,Height,1452,mm,UK specification,UK p5 • FEB p2,"Excludes rails, unladen"
+Body,Wheelbase,2640,mm,UK specification,UK p5 • FEB p2,
+Body,Front track,1535,mm,UK specification,UK p5 • FEB p2,
+Body,Rear track,1531,mm,UK specification,UK p5 • FEB p2,
+Body,Ground to cargo floor,628,mm,UK specification,UK p5 • FEB p2,
+Body,Combined overhangs,1874,mm,UK specification,UK p5 • FEB p2,"Derived as 4514 minus 2640, split unknown"
+Body,Ground clearance,135,mm,Launch specification,JAN p1,Nominal curb condition
+Body,Turning diameter,10.6,m,Launch specification,JAN p1,"Kerb to kerb, verify wheels"
+Body,Drag coefficient,0.32,Cd,Launch specification,JAN p1,
+Cabin,Headroom front,988,mm,UK specification,UK p5 • JAN p1,Without sunroof
+Cabin,Headroom rear,968,mm,UK specification,UK p5 • JAN p1,
+Cabin,Shoulder width front,1402,mm,UK specification,UK p5 • JAN p1,
+Cabin,Shoulder width rear,1374,mm,UK specification,UK p5 • JAN p1,
+Cabin,Legroom front,1057,mm,UK specification,UK p5 • JAN p1,
+Cabin,Legroom rear,873,mm,UK specification,UK p5 • JAN p1,
+Cabin,Cargo length seats up,989,mm,UK specification,UK p5 • JAN p1,
+Cabin,Cargo length row two down,1766,mm,UK specification,UK p5 • JAN p1,
+Cabin,Seats up volume,417,L,UK specification,UK p5 • JAN p1,
+Cabin,Rear folded volume to roof,1307,L,UK specification,UK p5 • JAN p1,
+Cabin,Headroom front with sunroof,969,mm,Launch specification,JAN p1,
+Cabin,Load length front passenger folded,3060,mm,Launch specification,JAN p1,
+Cabin,Cargo height H201,785,mm,Launch specification,JAN p1,
+Cabin,Opening height H202,685,mm,Launch specification,JAN p1,
+Cabin,Between wheel housings W201,959,mm,Launch specification,JAN p1,
+Cabin,Opening min at floor W203,1002,mm,Launch specification,JAN p1,
+Cabin,Opening min above belt W205,911,mm,Launch specification,JAN p1,
+Cabin,Opening maximum,1005,mm,Launch specification,JAN p1,
+Chassis,Front disc diameter,300,mm,UK specification,UK p5 • JAN p1,Ventilated
+Chassis,Rear disc diameter,280,mm,UK specification,UK p5 • JAN p1,
+Chassis,Minimum kerb mass,1425,kg,UK specification,UK p5 • JAN p1,Depends on options
+Chassis,Fuel volume,62,L,UK specification,UK p5 • JAN p1,
+Chassis,Front disc thickness,25,mm,Supplier candidate,BR • 09.9468.11 / 08.9975.11,
+Chassis,Rear disc thickness,11,mm,Supplier candidate,BR • 09.9468.11 / 08.9975.11,Solid disc
+Chassis,Front hat total height,49,mm,Supplier candidate,BR • 09.9468.11 / 08.9975.11,
+Chassis,Rear hat total height,41,mm,Supplier candidate,BR • 09.9468.11 / 08.9975.11,
+Chassis,Disc centring diameter,64,mm,Supplier candidate,BR • 09.9468.11 / 08.9975.11,"Disc bore only, not alloy centre bore"
+Chassis,Number of holes,5,count,Supplier candidate,BR • 09.9468.11 / 08.9975.11,
+Wheel,Sculptor rim diameter,17,in,SE baseline,UK pp2–3 • SC • IPD,
+Wheel,Rim width,7,in,SE baseline,UK pp2–3 • SC • IPD,
+Wheel,Offset,52.5,mm,SE baseline,UK pp2–3 • SC • IPD,IPD listing
+Wheel,Tyre designation,205/50 R17 89W,size,SE baseline,UK pp2–3 • SC • IPD,
+Wheel,Alternative,205/55 R16,size,SE baseline,UK pp2–3 • SC • IPD,"Option only, confirm wheel"
+Wheel,17 inch tyre diameter,636.8,mm,"Derived, unloaded",UK p3 • tyre arithmetic,431.8 + 2 × 102.5
+Wheel,17 inch tyre radius,318.4,mm,"Derived, unloaded",UK p3 • tyre arithmetic,
+Wheel,16 inch tyre diameter,631.9,mm,"Derived, unloaded",UK p3 • tyre arithmetic,406.4 + 2 × 112.75
+Engine,Engine code,B5244S4,code,Period data,UK p5 • JAN p1,"Strong match, verify stamping"
+Engine,Cylinders,5,count,Period data,UK p5 • JAN p1,
+Engine,Valves,20,count,Period data,UK p5 • JAN p1,
+Engine,Bore,83,mm,Period data,UK p5 • JAN p1,
+Engine,Stroke,90,mm,Period data,UK p5 • JAN p1,
+Engine,Capacity,2435,cm³,Period data,UK p5 • JAN p1,
+Engine,Compression ratio,10.3,ratio,Period data,UK p5 • JAN p1,
+Engine,Power,125,kW,Period data,UK p5 • JAN p1,170 PS at 6000 rpm
+Engine,Torque,230,Nm,Period data,UK p5 • JAN p1,UK 2.4i at 4400 rpm
+Engine,Idle,720,rpm,Period data,UK p5 • JAN p1,JAN and W193
+Engine,Firing order,1-2-4-5-3,sequence,Period data,UK p5 • JAN p1,
+Engine,Crank radius,45,mm,Derived,JAN p1 • calculation,
+Engine,Four-stroke firing interval,144,degrees,Derived,JAN p1 • calculation,
+Engine,Cam to crank speed,0.5,ratio,Derived,JAN p1 • calculation,
+Engine,Classified bores,83.000 to 83.030,mm,Workshop nominal,W193 • engx04,C through E
+Engine,Piston skirt C,82.950 to 82.960,mm,Workshop nominal,W193 • engx06,12 mm above bottom
+Engine,Piston skirt D,82.960 to 82.970,mm,Workshop nominal,W193 • engx06,12 mm above bottom
+Engine,Piston skirt E,82.970 to 82.980,mm,Workshop nominal,W193 • engx06,12 mm above bottom
+Engine,First ring width,1.2,mm,Workshop nominal,W193 • engx08,
+Engine,Second ring width,1.5,mm,Workshop nominal,W193 • engx08,
+Engine,Oil ring width,2.0,mm,Workshop nominal,W193 • engx08,
+Engine,Pin diameter,21,mm,Workshop nominal,W193 • engx09,
+Engine,Pin length,57,mm,Workshop nominal,W193 • engx09,
+Engine,Intake valve length,102,mm,Workshop nominal,W193 • engx11,
+Engine,Exhaust valve length,101.05,mm,Workshop nominal,W193 • engx11,
+Engine,Intake valve head,31,mm,Workshop nominal,W193 • engx11,
+Engine,Exhaust valve head,27,mm,Workshop nominal,W193 • engx11,
+Engine,Stem diameter,5.94,mm,Workshop nominal,W193 • engx11,
+Engine,Valve face angle,45.5,degrees,Workshop nominal,W193 • engx11,Not the included angle between valves
+Engine,Tappet diameter,32,mm,Workshop nominal,W193 • engx13,
+Engine,Peak intake cam lift,8.68,mm,Workshop nominal,W193 • engx14,
+Engine,Peak exhaust cam lift,9.05,mm,Workshop nominal,W193 • engx14,
+Engine,Head height,149.4,mm,Workshop nominal,W193 • engx15,
+Engine,Crankpin diameter,50,mm,Workshop nominal,W193 • engx17,
+Engine,Crankpin width,26,mm,Workshop nominal,W193 • engx17,
+Engine,Main journal diameter,65,mm,Workshop nominal,W193 • engx18,
+Engine,Axial bearing width,26,mm,Workshop nominal,W193 • engx18,
+Engine,Rod centres,147,mm,Workshop nominal,W193 • engx19,
+Engine,Rod big end recess,53,mm,Workshop nominal,W193 • engx19,
+Engine,Rod small end recess,21,mm,Workshop nominal,W193 • engx19,
+M56H,Gear 1,3.07,ratio,Launch specification,JAN p1 • NOV p1,
+M56H,Gear 2,1.77,ratio,Launch specification,JAN p1 • NOV p1,
+M56H,Gear 3,1.19,ratio,Launch specification,JAN p1 • NOV p1,
+M56H,Gear 4,0.87,ratio,Launch specification,JAN p1 • NOV p1,
+M56H,Gear 5,0.70,ratio,Launch specification,JAN p1 • NOV p1,
+M56H,Reverse magnitude,2.99,ratio,Launch specification,JAN p1 • NOV p1,
+M56H,Final drive,4.25,ratio,Launch specification,JAN p1 • NOV p1,

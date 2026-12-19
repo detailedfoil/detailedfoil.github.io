@@ -1,0 +1,987 @@
+// Exterior body of the V50: one smooth implicit body shape, with every panel cut out of it as its own
+// grid patch (so reflections flow across the panel gaps), plus glass, lamps, bumpers, mirrors, wipers and door cards.
+import {
+  THREE, V, D2R, lerp, clamp, smooth, part, dyn, grp, box, rbox, cyl, sph, lathe, ring, tube, extrude, torus, shape,
+  circlePts, mono, bolt, M, TEX, canvasTex, plateTex, bake, addMesh,
+} from './core.js';
+
+// ============================================================== SHAPE (pure math, car frame, metres)
+// SHAPE-BEGIN
+const sstep = (t) => (t <= 0 ? 0 : t >= 1 ? 1 : t * t * (3 - 2 * t));
+const smax = (a, b, k) => { const h = Math.max(k - Math.abs(a - b), 0) / k; return Math.max(a, b) + h * h * k * 0.25; };
+const smin = (a, b, k) => { const h = Math.max(k - Math.abs(a - b), 0) / k; return Math.min(a, b) - h * h * k * 0.25; };
+const S = {};
+// beltline (bottom of the side windows) and the shoulder crease height
+S.belt = mono([[-2.5, 1.035], [-1.95, 1.035], [-1.6, 1.025], [-0.9, 1.006], [0, 0.99], [0.93, 0.97], [1.3, 0.958]]);
+S.yc = mono([[-2.5, 0.93], [-1.95, 0.918], [-1.4, 0.902], [-0.9, 0.89], [0, 0.877], [0.9, 0.864], [1.5, 0.852], [2.0, 0.842], [2.4, 0.835]]);
+S.wmax = mono([[-2.5, 0.880], [-2.0, 0.884], [-1.4, 0.885], [-0.9, 0.882], [0, 0.879], [0.9, 0.877], [1.6, 0.874], [2.0, 0.870], [2.4, 0.866]]);
+S.dLow = mono([[0.10, 0.16], [0.17, 0.085], [0.195, 0.055], [0.215, 0.036], [0.24, 0.022], [0.28, 0.012], [0.34, 0.006], [0.45, 0.002], [0.58, 0], [2, 0]]);
+S.dUp = mono([[-1, 0], [-0.3, 0], [-0.15, 0.002], [-0.07, 0.0065], [-0.02, 0.0115], [-0.006, 0.0145], [0.0, 0.0165], [0.008, 0.0205], [0.03, 0.029], [0.07, 0.042], [0.12, 0.058], [0.18, 0.080], [0.26, 0.112], [0.40, 0.18]]);
+S.kUp = mono([[-2.5, 0.75], [-2.0, 0.6], [-1.6, 0.55], [-1.2, 0.7], [-0.9, 1.0], [0.9, 1.0], [1.3, 1.15], [2.4, 1.2]]);
+S.wtop = mono([[-2.5, 0.635], [-2.0, 0.648], [-1.5, 0.658], [-0.9, 0.662], [0, 0.658], [0.3, 0.640], [0.6, 0.625], [1.0, 0.61]]);
+// front and rear ends: plan-view superellipse corners. tip x at the centreline, corner depth, exponent (all vs height)
+S.xtf = mono([[0.10, 2.0], [0.17, 2.09], [0.22, 2.135], [0.26, 2.162], [0.32, 2.185], [0.40, 2.198], [0.45, 2.20], [0.50, 2.198], [0.555, 2.186], [0.62, 2.170], [0.70, 2.152], [0.75, 2.140], [0.80, 2.125], [0.90, 2.10], [1.2, 2.10]]);
+S.af = mono([[0.1, 0.30], [0.25, 0.34], [0.45, 0.37], [0.56, 0.41], [0.65, 0.48], [0.75, 0.56], [0.85, 0.62], [1.2, 0.62]]);
+S.nf = mono([[0.1, 2.9], [0.3, 3.1], [0.45, 3.0], [0.60, 2.55], [0.75, 2.25], [0.9, 2.2], [1.2, 2.2]]);
+S.xtr = mono([[0.10, -2.15], [0.18, -2.22], [0.24, -2.275], [0.30, -2.300], [0.40, -2.312], [0.45, -2.314], [0.52, -2.312], [0.58, -2.302], [0.61, -2.290], [0.64, -2.284], [0.80, -2.282], [0.90, -2.279], [0.95, -2.272], [0.99, -2.252], [1.10, -2.206], [1.20, -2.160], [1.30, -2.112], [1.39, -2.064], [1.45, -2.03], [1.6, -1.98]]);
+S.ar = mono([[0.1, 0.28], [0.45, 0.30], [0.62, 0.30], [0.80, 0.31], [1.0, 0.34], [1.2, 0.38], [1.45, 0.40], [1.6, 0.4]]);
+S.nr = mono([[0.1, 3.0], [0.6, 3.2], [1.0, 2.9], [1.4, 2.7], [1.6, 2.7]]);
+// top: bonnet centreline, roof centreline, underside
+S.hb0 = mono([[0.85, 0.99], [0.9, 0.983], [1.05, 0.966], [1.2, 0.953], [1.4, 0.932], [1.6, 0.904], [1.72, 0.882], [1.8, 0.864], [1.9, 0.838], [2.0, 0.805], [2.08, 0.772], [2.12, 0.750], [2.25, 0.69]]);
+S.hr0 = mono([[-2.3, 1.38], [-2.1, 1.405], [-1.95, 1.42], [-1.6, 1.436], [-1.2, 1.446], [-0.8, 1.451], [-0.4, 1.452], [0, 1.448], [0.27, 1.44], [0.5, 1.43], [1.0, 1.42]]);
+S.ybot = mono([[-2.5, 0.30], [-2.32, 0.25], [-2.2, 0.235], [-1.8, 0.215], [-1.0, 0.195], [1.0, 0.195], [1.8, 0.205], [2.1, 0.215], [2.3, 0.24]]);
+S.ktop = (x, az) => (x < 0.5 ? 0.035 : x < 1.0 ? lerp(0.035, 0.05, (x - 0.5) / 0.5) : lerp(0.05, lerp(0.032, 0.066, sstep((az - 0.3) / 0.35)), clamp((x - 1.0) / 0.4, 0, 1)));
+
+function flare(x, y) {
+  const ax = x > 0 ? 1.32 : -1.32;
+  const r = Math.hypot(x - ax, y - 0.33);
+  return 0.0045 * Math.exp(-(((r - 0.415) / 0.04) ** 2)) * clamp((y - 0.15) / 0.1, 0, 1);
+}
+// half width of the lower body side at (x, y)
+function wLow(x, y) { return S.wmax(x) - S.dLow(y) - S.kUp(x) * S.dUp(y - S.yc(x)) + flare(x, y); }
+// half width of the side (lower body, or the glasshouse above the belt)
+function wSide(x, y) {
+  const b = S.belt(x);
+  if (y > b && x < 0.965) {
+    const wb = wLow(x, b), wt = S.wtop(x), t = (y - b) / (1.38 - b);
+    return wb + (wt - wb) * t + 0.024 * t * (1 - t);
+  }
+  return wLow(x, y);
+}
+// windscreen height field
+function hWs(x, az) {
+  const q = (az / 0.78) ** 2, q2 = (az / 0.62) ** 2;
+  const xb = 0.955 - 0.075 * q, yb = 0.978 + 0.008 * q;
+  const xt = 0.275 - 0.06 * q2, yt = 1.418 - 0.012 * q2;
+  const u = (xb - x) / (xb - xt);
+  return yb + (yt - yb) * u + 0.048 * u * (1 - u);
+}
+function hBonnet(x, az) {
+  const zr = lerp(0.36, 0.47, clamp((2.1 - x) / 1.05, 0, 1));
+  const plat = 0.0055 * sstep((zr - az) / 0.063 + 0.5);
+  const fr = clamp((x - 1.4) / 0.7, 0, 1);
+  return S.hb0(x) + plat - (0.030 + 0.025 * fr) * Math.pow(az / 0.74, 3);
+}
+function hRoof(x, az) { const q2 = (az / 0.62) ** 2; return S.hr0(x) - 0.030 * q2 - 0.012 * q2 * q2 * q2; }
+function hTop(x, z) {
+  const az = Math.abs(z);
+  return smin(Math.max(hBonnet(x, az), hWs(x, az)), hRoof(x, az), 0.06);
+}
+// signed field: negative inside the body, roughly metres
+function F(x, y, z) {
+  const az = Math.abs(z);
+  const W = wSide(x, y);
+  let u = 0, n = 2.5, A = 0.3;
+  const xf = S.xtf(y), af = S.af(y), x0f = xf - af;
+  const xr = S.xtr(y), ar = S.ar(y), x0r = xr + ar;
+  if (x > x0f) { u = (x - x0f) / af; n = S.nf(y); A = af; } else if (x < x0r) { u = (x0r - x) / ar; n = S.nr(y); A = ar; }
+  let fp;
+  if (u <= 0) fp = az - W;
+  else {
+    const v = az / W, un = Math.pow(u, n), vn = Math.pow(v, n);
+    const N = Math.pow(un + vn, 1 / n), L = (un * A + vn * W) / (un + vn + 1e-12);
+    fp = (N - 1) * L;
+  }
+  const ft = y - hTop(x, z);
+  const fb = S.ybot(x) - y;
+  return smax(smax(fp, ft, S.ktop(x, az)), fb, 0.03);
+}
+// SHAPE-END
+
+// ============================================================== surface tools
+const _g = V();
+function grad(x, y, z, out = V(), h = 4e-4) {
+  out.set(F(x + h, y, z) - F(x - h, y, z), F(x, y + h, z) - F(x, y - h, z), F(x, y, z + h) - F(x, y, z - h));
+  return out.multiplyScalar(1 / (2 * h));
+}
+function nrm(p, out = V()) { grad(p.x, p.y, p.z, out); return out.normalize(); }
+// Newton projection of p onto the surface along the field gradient
+function proj(p) {
+  for (let i = 0; i < 14; i++) {
+    const f = F(p.x, p.y, p.z);
+    if (Math.abs(f) < 1e-6) break;
+    grad(p.x, p.y, p.z, _g, 2e-4);
+    const g2 = _g.lengthSq();
+    if (g2 < 1e-12) break;
+    let s = -f / g2;
+    if (Math.abs(s) * Math.sqrt(g2) > 0.05) s *= 0.05 / (Math.abs(s) * Math.sqrt(g2));
+    p.addScaledVector(_g, s);
+  }
+  return p;
+}
+// first surface crossing along a ray from an outside point (sphere tracing, then bisection)
+function hit(o, d, maxT = 3) {
+  let t = 0, f = F(o.x, o.y, o.z);
+  if (f <= 0) return null;
+  let tp = 0;
+  while (t < maxT) {
+    tp = t;
+    t += clamp(f * 0.5, 0.0015, 0.04);
+    f = F(o.x + d.x * t, o.y + d.y * t, o.z + d.z * t);
+    if (f <= 0) {
+      let a = tp, b = t;
+      for (let i = 0; i < 28; i++) { const m = (a + b) / 2; if (F(o.x + d.x * m, o.y + d.y * m, o.z + d.z * m) > 0) a = m; else b = m; }
+      return V(o.x + d.x * b, o.y + d.y * b, o.z + d.z * b);
+    }
+  }
+  return null;
+}
+// exit point along a ray from an inside point
+function exitHit(o, d, maxT = 2) {
+  let t = 0, f = F(o.x, o.y, o.z);
+  if (f > 0) return hit(o, d, maxT);
+  let tp = 0;
+  while (t < maxT) {
+    tp = t;
+    t += clamp(-f * 0.5, 0.0015, 0.04);
+    f = F(o.x + d.x * t, o.y + d.y * t, o.z + d.z * t);
+    if (f > 0) {
+      let a = tp, b = t;
+      for (let i = 0; i < 28; i++) { const m = (a + b) / 2; if (F(o.x + d.x * m, o.y + d.y * m, o.z + d.z * m) <= 0) a = m; else b = m; }
+      return V(o.x + d.x * a, o.y + d.y * a, o.z + d.z * a);
+    }
+  }
+  return null;
+}
+const sideHit = (x, y, s = 1) => hit(V(x, y, s * 1.3), V(0, 0, -s), 1.3) || V(x, y, s * 0.6);
+const topHit = (x, z) => hit(V(x, 2.0, z), V(0, -1, 0), 1.9) || V(x, 0.5, z);
+const frontHit = (y, z) => hit(V(2.6, y, z), V(-1, 0, 0), 1.2) || V(1.8, y, z);
+const rearHit = (y, z) => hit(V(-2.7, y, z), V(1, 0, 0), 1.2) || V(-2.0, y, z);
+// radial hit from an interior centre in direction (az, el) (degrees, az from +x towards +z)
+function radHit(c, az, el) {
+  const a = az * D2R, e = el * D2R;
+  return exitHit(c, V(Math.cos(a) * Math.cos(e), Math.sin(e), Math.sin(a) * Math.cos(e)));
+}
+
+// ============================================================== curves and patches
+function polyLen(c) { let L = 0; for (let i = 1; i < c.length; i++) L += c[i].distanceTo(c[i - 1]); return L; }
+function resample(c, n) {
+  const cum = [0];
+  for (let i = 1; i < c.length; i++) cum.push(cum[i - 1] + c[i].distanceTo(c[i - 1]));
+  const L = cum[cum.length - 1], out = [];
+  let k = 0;
+  for (let i = 0; i < n; i++) {
+    const s = (L * i) / (n - 1);
+    while (k < c.length - 2 && cum[k + 1] < s) k++;
+    const seg = cum[k + 1] - cum[k] || 1;
+    out.push(c[k].clone().lerp(c[k + 1], clamp((s - cum[k]) / seg, 0, 1)));
+  }
+  return out;
+}
+const rev = (c) => [...c].reverse();
+function cat(...cs) { const out = []; for (const c of cs) for (const p of c) if (!out.length || out[out.length - 1].distanceToSquared(p) > 1e-10) out.push(p); return out; }
+// sample a curve from a function of t in [0,1]
+function crv(fn, n = 24) { const out = []; for (let i = 0; i <= n; i++) out.push(fn(i / n)); return out; }
+// straight line between two surface points, projected onto the surface
+function sline(a, b, n = 12) { return crv((t) => proj(a.clone().lerp(b, t)), n); }
+
+// Coons patch on the body surface from four boundary curves:
+// B c00->c10, R c10->c11, T c01->c11, L c00->c01
+// o: res (grid spacing), proj (project interior, default true), off (offset along normal),
+//    gap [b,r,t,l], fl [b,r,t,l] flange depths, flDir (fixed flange direction), flMat
+function patch(parent, mat, B, R, T, L, o = {}) {
+  const res = o.res || 0.022;
+  const lenS = (polyLen(B) + polyLen(T)) / 2, lenT = (polyLen(L) + polyLen(R)) / 2;
+  let nu = o.nu || clamp(Math.ceil(lenS / res), 2, 220), nv = o.nv || clamp(Math.ceil(lenT / res), 2, 220);
+  if (o.exactLR) nv = L.length - 1;
+  if (o.exactBT) nu = B.length - 1;
+  const b = o.exactBT ? B : resample(B, nu + 1), t = o.exactBT ? T : resample(T, nu + 1);
+  const l = o.exactLR ? L : resample(L, nv + 1), r = o.exactLR ? R : resample(R, nv + 1);
+  const c00 = b[0], c10 = b[nu], c01 = t[0], c11 = t[nu];
+  const doProj = o.proj !== false;
+  const P = [], N = [];
+  for (let j = 0; j <= nv; j++) {
+    const tt = j / nv;
+    for (let i = 0; i <= nu; i++) {
+      const s = i / nu;
+      let p;
+      if (j === 0) p = b[i].clone(); else if (j === nv) p = t[i].clone(); else if (i === 0) p = l[j].clone(); else if (i === nu) p = r[j].clone();
+      else {
+        p = V(0, 0, 0)
+          .addScaledVector(b[i], 1 - tt).addScaledVector(t[i], tt).addScaledVector(l[j], 1 - s).addScaledVector(r[j], s)
+          .addScaledVector(c00, -(1 - s) * (1 - tt)).addScaledVector(c10, -s * (1 - tt)).addScaledVector(c01, -(1 - s) * tt).addScaledVector(c11, -s * tt);
+        if (doProj) proj(p);
+      }
+      P.push(p);
+    }
+  }
+  const idx = (i, j) => j * (nu + 1) + i;
+  // gaps: move edge vertices inwards along the surface
+  const gap = o.gap || [0, 0, 0, 0];
+  if (doProj && (gap[0] || gap[1] || gap[2] || gap[3])) {
+    const moved = P.map((p) => p.clone());
+    const tang = (p, q, n) => { const d = q.clone().sub(p); d.addScaledVector(n, -d.dot(n)); return d.normalize(); };
+    for (let j = 0; j <= nv; j++) for (let i = 0; i <= nu; i++) {
+      const onB = j === 0 && gap[0], onT = j === nv && gap[2], onL = i === 0 && gap[3], onR = i === nu && gap[1];
+      if (!onB && !onT && !onL && !onR) continue;
+      const p = P[idx(i, j)], n = nrm(p), q = moved[idx(i, j)];
+      if (onB) q.addScaledVector(tang(p, P[idx(i, 1)], n), gap[0]);
+      if (onT) q.addScaledVector(tang(p, P[idx(i, nv - 1)], n), gap[2]);
+      if (onL) q.addScaledVector(tang(p, P[idx(1, j)], n), gap[3]);
+      if (onR) q.addScaledVector(tang(p, P[idx(nu - 1, j)], n), gap[1]);
+      proj(q);
+    }
+    for (let k = 0; k < P.length; k++) P[k].copy(moved[k]);
+  }
+  for (const p of P) N.push(doProj ? nrm(p) : V());
+  if (!doProj) { // normals from the grid itself
+    for (let j = 0; j <= nv; j++) for (let i = 0; i <= nu; i++) {
+      const a = P[idx(Math.min(i + 1, nu), j)].clone().sub(P[idx(Math.max(i - 1, 0), j)]);
+      const c = P[idx(i, Math.min(j + 1, nv))].clone().sub(P[idx(i, Math.max(j - 1, 0))]);
+      N[idx(i, j)].crossVectors(a, c).normalize();
+    }
+    if (o.outward) { const ci = idx(nu >> 1, nv >> 1); if (N[ci].dot(o.outward) < 0) for (const n of N) n.negate(); }
+  }
+  const Po = o.off ? P.map((p, k) => p.clone().addScaledVector(N[k], typeof o.off === 'function' ? o.off(p) : o.off)) : P;
+  // geometry
+  const pos = new Float32Array(P.length * 3), nor = new Float32Array(P.length * 3), uv = new Float32Array(P.length * 2);
+  for (let j = 0; j <= nv; j++) for (let i = 0; i <= nu; i++) {
+    const k = idx(i, j);
+    pos.set([Po[k].x, Po[k].y, Po[k].z], k * 3); nor.set([N[k].x, N[k].y, N[k].z], k * 3); uv.set([(i / nu) * (o.uv ? o.uv[0] : 1), (j / nv) * (o.uv ? o.uv[1] : 1)], k * 2);
+  }
+  const ci = idx(nu >> 1, nv >> 1);
+  const du = P[idx(Math.min((nu >> 1) + 1, nu), nv >> 1)].clone().sub(P[idx(Math.max((nu >> 1) - 1, 0), nv >> 1)]);
+  const dv = P[idx(nu >> 1, Math.min((nv >> 1) + 1, nv))].clone().sub(P[idx(nu >> 1, Math.max((nv >> 1) - 1, 0))]);
+  const flip = du.cross(dv).dot(N[ci]) < 0;
+  const ind = [];
+  for (let j = 0; j < nv; j++) for (let i = 0; i < nu; i++) {
+    const a = idx(i, j), bq = idx(i + 1, j), c = idx(i + 1, j + 1), d = idx(i, j + 1);
+    if (flip) ind.push(a, c, bq, a, d, c); else ind.push(a, bq, c, a, c, d);
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  geo.setAttribute('normal', new THREE.BufferAttribute(nor, 3));
+  geo.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
+  geo.setIndex(ind);
+  const mesh = parent ? addMesh(parent, geo, mat) : null;
+  if (o.inner && parent) { // second skin offset along -normal (bonnet / tailgate inner panels)
+    const p2 = new Float32Array(pos.length), n2 = new Float32Array(nor.length);
+    for (let k = 0; k < P.length; k++) {
+      const d = typeof o.inner.off === 'function' ? o.inner.off(P[k]) : o.inner.off;
+      p2.set([P[k].x - N[k].x * d, P[k].y - N[k].y * d, P[k].z - N[k].z * d], k * 3); n2.set([-N[k].x, -N[k].y, -N[k].z], k * 3);
+    }
+    const ind2 = []; for (let q = 0; q < ind.length; q += 3) ind2.push(ind[q], ind[q + 2], ind[q + 1]);
+    const g2 = new THREE.BufferGeometry();
+    g2.setAttribute('position', new THREE.BufferAttribute(p2, 3)); g2.setAttribute('normal', new THREE.BufferAttribute(n2, 3)); g2.setAttribute('uv', new THREE.BufferAttribute(uv.slice(), 2));
+    g2.setIndex(ind2); addMesh(parent, g2, o.inner.mat);
+  }
+  const edges = {
+    B: Array.from({ length: nu + 1 }, (_, i) => P[idx(i, 0)]),
+    T: Array.from({ length: nu + 1 }, (_, i) => P[idx(i, nv)]),
+    L: Array.from({ length: nv + 1 }, (_, j) => P[idx(0, j)]),
+    R: Array.from({ length: nv + 1 }, (_, j) => P[idx(nu, j)]),
+  };
+  const eo = (k) => Po[k];
+  const ed = { B: [Array.from({ length: nu + 1 }, (_, i) => eo(idx(i, 0))), Array.from({ length: nu + 1 }, (_, i) => N[idx(i, 0)])], T: [Array.from({ length: nu + 1 }, (_, i) => eo(idx(i, nv))), Array.from({ length: nu + 1 }, (_, i) => N[idx(i, nv)])], L: [Array.from({ length: nv + 1 }, (_, j) => eo(idx(0, j))), Array.from({ length: nv + 1 }, (_, j) => N[idx(0, j)])], R: [Array.from({ length: nv + 1 }, (_, j) => eo(idx(nu, j))), Array.from({ length: nv + 1 }, (_, j) => N[idx(nu, j)])] };
+  // flanges
+  const fl = o.fl || [0, 0, 0, 0];
+  ['B', 'R', 'T', 'L'].forEach((k, e) => { if (fl[e] && parent) flange(parent, o.flMat || mat, ed[k][0], ed[k][1], fl[e], o.flDir); });
+  const row = (j, i0 = 0, i1 = nu) => Array.from({ length: i1 - i0 + 1 }, (_, i) => P[idx(i0 + i, j)]);
+  const col = (i, j0 = 0, j1 = nv) => Array.from({ length: j1 - j0 + 1 }, (_, j) => P[idx(i, j0 + j)]);
+  return { mesh, geo, P, Po, N, nu, nv, edges, idx, row, col };
+}
+// strip from an edge polyline inward (along -normal or a fixed direction)
+function flange(parent, mat, pts, nors, depth, dir) {
+  const n = pts.length, pos = [], ind = [];
+  for (let i = 0; i < n; i++) {
+    const p = pts[i], d = dir ? dir : nors ? nors[i].clone().negate() : nrm(p).negate();
+    const q = p.clone().addScaledVector(d, typeof depth === 'function' ? depth(p) : depth);
+    pos.push(p.x, p.y, p.z, q.x, q.y, q.z);
+  }
+  for (let i = 0; i < n - 1; i++) { const a = i * 2; ind.push(a, a + 2, a + 1, a + 1, a + 2, a + 3); }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setIndex(ind); g.computeVertexNormals();
+  return addMesh(parent, g, mat);
+}
+
+
+// ============================================================== curve helpers
+function sp2(pts, step = 0.01, lin = false) {
+  if (lin || pts.length === 2) {
+    const out = [];
+    for (let i = 0; i < pts.length - 1; i++) {
+      const [a0, b0] = pts[i], [a1, b1] = pts[i + 1];
+      const n = Math.max(1, Math.ceil(Math.hypot(a1 - a0, b1 - b0) / step));
+      for (let k = 0; k < n; k++) out.push([lerp(a0, a1, k / n), lerp(b0, b1, k / n)]);
+    }
+    out.push(pts[pts.length - 1]);
+    return out;
+  }
+  const c = new THREE.SplineCurve(pts.map(([a, b]) => new THREE.Vector2(a, b)));
+  const n = Math.max(2, Math.ceil(c.getLength() / step));
+  return c.getSpacedPoints(n).map((v) => [v.x, v.y]);
+}
+function sp3(pts, step = 0.01, lin = false) {
+  if (lin || pts.length === 2) {
+    const out = [];
+    for (let i = 0; i < pts.length - 1; i++) { const n = Math.max(1, Math.ceil(pts[i].distanceTo(pts[i + 1]) / step)); for (let k = 0; k < n; k++) out.push(pts[i].clone().lerp(pts[i + 1], k / n)); }
+    out.push(pts[pts.length - 1].clone());
+    return out;
+  }
+  const c = new THREE.CatmullRomCurve3(pts, false, 'centripetal');
+  const n = Math.max(2, Math.ceil(c.getLength() / step));
+  return c.getSpacedPoints(n);
+}
+// curves drawn in a view and dropped onto the body: side (x,y), top (x,z), front (z,y), rear (z,y)
+const SV = (pts, s = 1, lin = false) => sp2(pts, 0.01, lin).map(([x, y]) => sideHit(x, y, s));
+const TV = (pts, s = 1, lin = false) => sp2(pts, 0.01, lin).map(([x, z]) => topHit(x, z * s));
+const FV = (pts, s = 1, lin = false) => sp2(pts, 0.01, lin).map(([z, y]) => frontHit(y, z * s));
+const RV = (pts, s = 1, lin = false) => sp2(pts, 0.01, lin).map(([z, y]) => rearHit(y, z * s));
+// approximate 3D points pushed radially out from an interior centre (z of centre and points mirrored by s)
+function RP(c, pts, s = 1, lin = false) {
+  const cc = V(c[0], c[1], c[2] * s);
+  return sp3(pts.map((p) => V(p[0], p[1], p[2] * s)), 0.01, lin).map((p) => exitHit(cc, p.clone().sub(cc).normalize()) || p);
+}
+// horizontal radial sweep at height y from (cx, y, 0), azimuth th0..th1 degrees (0 = +x, 90 = towards side s)
+function RH(cx, y, th0, th1, s = 1) {
+  const out = [], n = Math.ceil(Math.abs(th1 - th0) / 0.5), c = V(cx, y, 0);
+  for (let i = 0; i <= n; i++) { const t = lerp(th0, th1, i / n) * D2R; out.push(exitHit(c, V(Math.cos(t), 0, Math.sin(t) * s))); }
+  return out;
+}
+const ARCH = 0.375, AY = 0.33;
+const archXY = (cx, a) => [cx + ARCH * Math.cos(a * D2R), AY + ARCH * Math.sin(a * D2R)];
+const angF = (y) => Math.asin(clamp((y - AY) / ARCH, -1, 1)) / D2R; // arch angle on the +x side of an arch
+const angR = (y) => 180 - angF(y); // arch angle on the -x side of an arch
+function arc(cx, a0, a1, s) { const n = Math.max(2, Math.ceil(Math.abs(a1 - a0) / 1.2)); const pts = []; for (let i = 0; i <= n; i++) pts.push(archXY(cx, lerp(a0, a1, i / n))); return SV(pts, s, true); }
+const archF = (p) => { const ax = p.x > 0 ? 1.32 : -1.32; return (p.x - ax) ** 2 + (p.y - AY) ** 2 - ARCH * ARCH; };
+// keep a curve up to where g changes sign
+function cutAt(c, g) {
+  for (let i = 0; i < c.length - 1; i++) {
+    const a = g(c[i]), b = g(c[i + 1]);
+    if ((a < 0) !== (b < 0)) { const t = a / (a - b); return [...c.slice(0, i + 1), proj(c[i].clone().lerp(c[i + 1], t))]; }
+  }
+  return c;
+}
+function splitAt(c, g) {
+  for (let i = 0; i < c.length - 1; i++) {
+    const a = g(c[i]), b = g(c[i + 1]);
+    if ((a < 0) !== (b < 0)) { const t = a / (a - b); const p = proj(c[i].clone().lerp(c[i + 1], t)); return [[...c.slice(0, i + 1), p], [p, ...c.slice(i + 1)]]; }
+  }
+  console.warn('splitAt: no crossing'); return [c, [c[c.length - 1].clone()]];
+}
+const ends = (c, a, b) => { c = [...c]; if (a) c[0] = a.clone(); if (b) c[c.length - 1] = b.clone(); return c; };
+const last = (c) => c[c.length - 1];
+const beltPts = (x0, x1, dy = 0) => { const n = Math.max(2, Math.ceil(Math.abs(x1 - x0) / 0.05)); const o = []; for (let i = 0; i <= n; i++) { const x = lerp(x0, x1, i / n); o.push([x, S.belt(x) + dy]); } return o; };
+
+// four-sided patch; corners are snapped together
+let DEBUG = false;
+function quad(parent, mat, B, R, T, L, o = {}) {
+  B = [...B]; R = [...R]; T = [...T]; L = [...L];
+  const m = (a, b, tag) => { if (DEBUG && a.distanceTo(b) > 0.012) console.warn('corner gap ' + tag + ' ' + a.distanceTo(b).toFixed(3) + ' ' + (o.tag || '')); return a.clone().lerp(b, 0.5); };
+  const c00 = m(B[0], L[0], '00'), c10 = m(last(B), R[0], '10'), c01 = m(T[0], last(L), '01'), c11 = m(last(T), last(R), '11');
+  B[0] = c00; L[0] = c00; B[B.length - 1] = c10; R[0] = c10; T[0] = c01; L[L.length - 1] = c01; T[T.length - 1] = c11; R[R.length - 1] = c11;
+  return patch(parent, mat, B, R, T, L, o);
+}
+// four-sided region with a four-sided hole: four frame patches.  o applies to the outer edges, ho to the hole edge
+function framed(parent, mat, B, R, T, L, hB, hR, hT, hL, o = {}, ho = {}) {
+  const c00 = B[0], c10 = last(B), c01 = T[0], c11 = last(T);
+  const h00 = hB[0], h10 = last(hB), h01 = hT[0], h11 = last(hT);
+  const d00 = sline(c00, h00), d10 = sline(c10, h10), d01 = sline(c01, h01), d11 = sline(c11, h11);
+  const og = o.gap || [0, 0, 0, 0], of = o.fl || [0, 0, 0, 0], hg = ho.gap || 0, hf = ho.fl || 0;
+  const base = { res: o.res, flMat: o.flMat, flDir: o.flDir, tag: o.tag, inner: o.inner, off: o.off };
+  const hfo = { ...base, flMat: ho.flMat || o.flMat, flDir: ho.flDir };
+  // the hole edge is the top edge (index 2) of each frame patch
+  const mk = (b, r, t, l, e) => {
+    const gp = [og[e], 0, hg, 0], fl = [of[e], 0, 0, 0];
+    const res = quad(parent, mat, b, r, t, l, { ...base, gap: gp, fl });
+    if (hf) flange(parent, ho.flMat || o.flMat || mat, res.edges.T, Array.from({ length: res.nu + 1 }, (_, i) => res.N[res.idx(i, res.nv)]), hf, ho.flDir);
+    return res;
+  };
+  mk(B, d10, hB, d00, 0);
+  mk(R, d11, hR, d10, 1);
+  mk(T, d11, hT, d01, 2);
+  mk(L, d01, hL, d00, 3);
+}
+// rounded rectangle hole in a view, as four arcs (B,R,T,L) for framed(). view: 'side' (x,y), 'rear'/'front' (z,y)
+function roundRect(view, cx, cy, w, h, r, s = 1) {
+  const pts = (a0, a1, ox, oy) => { const o = []; for (let i = 0; i <= 6; i++) { const a = lerp(a0, a1, i / 6) * D2R; o.push([ox + Math.cos(a) * r, oy + Math.sin(a) * r]); } return o; };
+  const x0 = cx - w / 2 + r, x1 = cx + w / 2 - r, y0 = cy - h / 2 + r, y1 = cy + h / 2 - r;
+  // along +a: corners c00 (a0,y0) c10 (a1,y0) c01 (a0,y1) c11 (a1,y1)
+  const Bq = [...pts(225, 270, x0, y0), ...pts(270, 315, x1, y0)];
+  const Rq = [...pts(315, 360, x1, y0), ...pts(0, 45, x1, y1)];
+  const Tq = [...pts(135, 90, x0, y1), ...pts(90, 45, x1, y1)];
+  const Lq = [...pts(225, 180, x0, y0), ...pts(180, 135, x0, y1)];
+  const f = view === 'side' ? (q) => SV(q, s, true) : view === 'rear' ? (q) => RV(q, s, true) : (q) => FV(q, s, true);
+  return [f(Bq), f(Rq), f(Tq), f(Lq)];
+}
+// find a line along a rounded edge between two faces (normals n1, n2) where dot(N,n2)-dot(N,n1) = target
+function edgeLine(pa, pb, n1, n2, target, s, n = 36) {
+  const A = V(pa[0], pa[1], pa[2] * s), Bv = V(pb[0], pb[1], pb[2] * s), a = Bv.clone().sub(A).normalize();
+  const N1 = V(n1[0], n1[1], n1[2] * s).normalize(), N2 = V(n2[0], n2[1], n2[2] * s).normalize();
+  const e1 = N1.clone().addScaledVector(a, -N1.dot(a)).normalize(), e2 = N2.clone().addScaledVector(a, -N2.dot(a)).normalize();
+  const out = [];
+  for (let i = 0; i <= n; i++) {
+    const c = A.clone().lerp(Bv, i / n);
+    const at = (ph) => exitHit(c, e1.clone().multiplyScalar(Math.cos(ph)).addScaledVector(e2, Math.sin(ph)).normalize());
+    const g = (p) => { const q = nrm(p); return q.dot(N2) - q.dot(N1); };
+    let lo = -0.4, hi = Math.PI / 2 + 0.4;
+    for (let k = 0; k < 26; k++) { const m = (lo + hi) / 2; if (g(at(m)) < target) lo = m; else hi = m; }
+    out.push(at((lo + hi) / 2));
+  }
+  return out;
+}
+// sweep a 2D profile [[u,v],...] along a path of Vector3; u along the binormal, v along `up` projected
+function sweep(parent, mat, path, prof, up = V(0, 1, 0), closed = true, caps = false) {
+  const n = path.length, m = prof.length, pos = [], ind = [];
+  const T = V(), Nn = V(), Bn = V();
+  for (let i = 0; i < n; i++) {
+    const a = path[Math.max(i - 1, 0)], b = path[Math.min(i + 1, n - 1)];
+    T.copy(b).sub(a).normalize();
+    const u = typeof up === 'function' ? up(path[i], i) : up;
+    Nn.copy(u).addScaledVector(T, -u.dot(T)).normalize();
+    Bn.crossVectors(T, Nn);
+    for (let j = 0; j < m; j++) { const [pu, pv] = prof[j]; pos.push(path[i].x + Bn.x * pu + Nn.x * pv, path[i].y + Bn.y * pu + Nn.y * pv, path[i].z + Bn.z * pu + Nn.z * pv); }
+  }
+  const mm = closed ? m : m - 1;
+  for (let i = 0; i < n - 1; i++) for (let j = 0; j < mm; j++) { const j2 = (j + 1) % m, a = i * m + j, b = i * m + j2, c = (i + 1) * m + j2, d = (i + 1) * m + j; ind.push(a, b, c, a, c, d); }
+  if (caps && closed) for (const i of [0, n - 1]) { const base = i * m; for (let j = 1; j < m - 1; j++) i === 0 ? ind.push(base, base + j + 1, base + j) : ind.push(base, base + j, base + j + 1); }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(ind); g.computeVertexNormals();
+  return addMesh(parent, g, mat);
+}
+const rectProf = (w, h) => [[-w / 2, -h / 2], [w / 2, -h / 2], [w / 2, h / 2], [-w / 2, h / 2]];
+const ellProf = (w, h, n = 12) => Array.from({ length: n }, (_, i) => { const a = (i / n) * Math.PI * 2; return [Math.cos(a) * w / 2, Math.sin(a) * h / 2]; });
+// pivot for an opening panel: returns { pv (dyn, rotate this), g (add car-frame geometry here) }
+function pivot(parent, x, y, z) { const pv = dyn(grp(parent, x, y, z)); const g = grp(pv, -x, -y, -z); return { pv, g }; }
+
+function trimStart(c, g) { if (g(c[0]) >= 0) return c; const r = splitAt(c, g); return r[1]; }
+function trimEnd(c, g) { return cutAt(c, (p) => -g(p) - 1e-9); }
+const shift = (c, d) => c.map((p) => p.clone().add(d));
+const DLO = mono([[-1.80, 1.366], [-1.5, 1.376], [-1.0, 1.381], [-0.4, 1.383], [0.1, 1.379], [0.35, 1.366]]);
+const dloPts = (x0, x1, dy = 0) => { const n = Math.max(2, Math.ceil(Math.abs(x1 - x0) / 0.05)); const o = []; for (let i = 0; i <= n; i++) { const x = lerp(x0, x1, i / n); o.push([x, DLO(x) + dy]); } return o; };
+const xbW = (az) => 0.955 - 0.075 * (az / 0.78) ** 2; // windscreen base line
+const xhW = (az) => 0.275 - 0.06 * (az / 0.62) ** 2 + 0.012; // header line
+const G = 0.0028, FLD = 0.018;
+
+// ============================================================== build
+export function buildBody(ctx) {
+  const root = ctx.root;
+  const T0 = performance.now();
+  const P = M.paint, GM = M.paintInner;
+  const black = M.trimGloss.clone(); black.side = THREE.DoubleSide;
+  const glassRear = M.glass.clone(); glassRear.color = new THREE.Color(0x0a1012); glassRear.opacity = 0.48;
+  const pf = { gap: [G, G, G, G], fl: [FLD, FLD, FLD, FLD], flMat: GM };
+  const sideName = (s) => (s > 0 ? 'right' : 'left');
+  const sk = (s) => (s > 0 ? 'r' : 'l');
+
+  // ---------------------------------------------------------------- parts and pivots
+  const pBon = part('b_bonnet', 'Bonnet', 'body', 'Steel bonnet with an inner stiffening panel, hinged at the back next to the scuttle. The two raised creases on top line up with the sides of the grille.', root, { explode: V(0.3, 0.7, 0) });
+  const bon = pivot(pBon, 1.07, 0.958, 0);
+  const pBumpF = part('b_bumper_f', 'Front bumper', 'body', 'Painted plastic bumper cover over an impact beam and foam absorber. It carries the lower air intake, the fog lamps and the front number plate.', root, { explode: V(0.6, -0.05, 0) });
+  const pBumpR = part('b_bumper_r', 'Rear bumper', 'body', 'Painted plastic cover over the rear impact beam, with an unpainted black lower section that shrugs off stone chips and parking knocks. Red reflectors sit in the corners.', root, { explode: V(-0.6, -0.05, 0) });
+  const pRoof = part('b_roof', 'Roof panel', 'body', 'Steel roof panel welded to the body sides. The black channels along each edge hide the joints and carry the roof rail mountings.', root, { explode: V(0, 0.7, 0) });
+  const pWs = part('b_windscreen', 'Windscreen', 'body', 'Laminated glass bonded into the body, so it also adds a lot of stiffness to the shell. The black band round the edge protects the adhesive from sunlight and hides it.', root, { explode: V(0.45, 0.5, 0), specs: [['Glass', 'Laminated']] });
+  const pTg = part('b_tailgate', 'Tailgate', 'body', 'Steel tailgate hinged at the roof and lifted by two gas struts. It carries the rear window, the wiper, the number plate and the roof spoiler.', root, { explode: V(-0.7, 0.3, 0) });
+  const tg = pivot(pTg, -1.995, 1.432, 0);
+  const W = {}, D = {}, SD = {}, QG = {}, HL = {}, TL = {};
+  for (const s of [1, -1]) {
+    const nm = sideName(s), k = sk(s);
+    W[s] = part('b_wing_' + k, 'Front wing, ' + nm, 'body', 'Bolt-on steel front wing. It can be replaced without cutting, which keeps minor front-end repairs simple.', root, { explode: V(0.15, 0.1, s * 0.5) });
+    SD[s] = part('b_side_' + k, 'Body side, ' + nm, 'body', 'The body side frame: A-pillar, roof rail, sill and rear quarter in one structure welded to the floor and roof. It carries the door hinges and locks and forms the door openings.', root, { explode: V(0, 0, s * 0.35) });
+    QG[s] = part('b_qglass_' + k, 'Rear quarter window, ' + nm, 'body', 'Fixed side window behind the rear door, bonded into the body side. Its lower edge kicks up at the back in line with the rising waistline.', root, { explode: V(-0.1, 0.15, s * 0.55) });
+    HL[s] = part('b_headlamp_' + k, 'Headlamp, ' + nm, 'body', 'Swept-back headlamp unit with a clear polycarbonate lens. A projector lens gives the dipped beam, a reflector gives main beam, and the indicator sits in the outer corner.', root, { explode: V(0.45, 0.1, s * 0.25) });
+    TL[s] = part('b_taillamp_' + k, 'Tail lamp, ' + nm, 'body', 'Tall rear lamp unit on the body corner beside the tailgate. It holds the tail and brake light, indicator and reversing light' + (s > 0 ? ', plus the rear fog lamp on this side.' : ', plus a reflector.'), root, { explode: V(-0.45, 0.05, s * 0.3) });
+    for (const fr of ['f', 'r']) {
+      const id = 'b_door_' + fr + k;
+      const front = fr === 'f';
+      const pp = part(id, (front ? 'Front' : 'Rear') + ' door, ' + nm, 'body', front
+        ? 'Steel front door with a side impact beam inside. It holds the window regulator, lock, speaker and door mirror' + (s > 0 ? ', and on this car it is the driver\'s door.' : '.')
+        : 'Steel rear door with a side impact beam inside, window regulator and child lock.', root, { explode: V(front ? 0.05 : -0.1, 0, s * 0.65) });
+      D[fr + s] = { part: pp, ...pivot(pp, front ? 0.915 : -0.012, 0.6, s * 0.842) };
+    }
+  }
+
+  // ---------------------------------------------------------------- front-end curves
+  const FC = {};
+  for (const s of [1, -1]) {
+    const C = (FC[s] = {});
+    const cL = [1.80, 0.62, 0.45];
+    C.lampTop = RP(cL, [[2.138, 0.722, 0.40], [2.09, 0.742, 0.53], [2.00, 0.768, 0.645], [1.88, 0.805, 0.725], [1.735, 0.848, 0.778]], s);
+    C.lampBot = RP(cL, [[2.168, 0.572, 0.385], [2.15, 0.585, 0.53], [2.08, 0.605, 0.655], [1.97, 0.638, 0.765], [1.875, 0.672, 0.828]], s);
+    C.LA = C.lampBot[0]; C.LB = C.lampTop[0]; C.LC = last(C.lampTop); C.LD = last(C.lampBot);
+    C.lampRear = ends(RP(cL, [[1.875, 0.672, 0.828], [1.83, 0.73, 0.842], [1.78, 0.80, 0.82], [1.735, 0.848, 0.778]], s), C.LD, C.LC);
+    C.lampIn = ends(RP(cL, [[2.168, 0.572, 0.385], [2.155, 0.65, 0.392], [2.138, 0.722, 0.40]], s), C.LA, C.LB);
+    C.AR0 = sideHit(...archXY(1.32, 40), s);
+    C.joint = ends(sline(C.AR0, C.LD, 16), C.AR0, C.LD);
+    C.BR = topHit(1.05, 0.745 * s);
+    C.bonSide = ends(TV([[1.735, 0.778], [1.55, 0.774], [1.3, 0.764], [1.05, 0.745]], s), C.LC, C.BR);
+    C.doorF = SV([[0.895, 0.29], [0.925, S.belt(0.925)]], s, true);
+    C.DF0 = C.doorF[0]; C.DF1 = last(C.doorF);
+    C.cowlCorner = ends(sline(C.DF1, C.BR, 10), C.DF1, C.BR);
+  }
+  const grilleTop = ends(FV([[-0.40, 0.722], [-0.2, 0.731], [0, 0.734], [0.2, 0.731], [0.40, 0.722]], 1), FC[-1].LB, FC[1].LB);
+  const grilleBot = ends(FV([[-0.385, 0.572], [0, 0.566], [0.385, 0.572]], 1), FC[-1].LA, FC[1].LA);
+  const [gbL, gbR] = splitAt(grilleBot, (p) => p.z);
+  const gbHalf = { 1: gbR, '-1': rev(gbL) };
+
+  // ---------------------------------------------------------------- bonnet
+  const bonFront = cat(rev(FC[-1].lampTop), grilleTop, FC[1].lampTop);
+  const bonRear = ends(TV([[1.05, -0.745], [1.05, 0.745]], 1, true), FC[-1].BR, FC[1].BR);
+  // inner panel depth: 3 cm, but never below the bay clearance heights (strut towers 0.875, engine 0.86)
+  const bonClr = (x, z) => Math.max(x > 1.25 && x < 1.35 && Math.abs(z) > 0.50 && Math.abs(z) < 0.62 ? 0.875 : -9, x > 1.15 && x < 1.72 && Math.abs(z - 0.12) < 0.3 ? 0.86 : -9);
+  const bonInner = (p) => { const c = Math.max(bonClr(p.x, p.z), bonClr(p.x + 0.03, p.z), bonClr(p.x - 0.03, p.z), bonClr(p.x, p.z + 0.03), bonClr(p.x, p.z - 0.03)); return clamp((p.y - c - 0.004) / Math.max(0.5, nrm(p).y), 0.006, 0.03); };
+  const bonRes = quad(bon.g, P, bonFront, FC[1].bonSide, bonRear, FC[-1].bonSide, { ...pf, fl: [0.03, 0.03, 0.03, 0.03], inner: { off: bonInner, mat: GM }, res:.012, tag: 'bonnet' });
+  { // report the lowest inner-panel point over the clearance zones
+    let worst = 9; for (let k = 0; k < bonRes.P.length; k++) { const q = bonRes.P[k], c = bonClr(q.x, q.z); if (c > 0) worst = Math.min(worst, q.y - bonInner(q) * nrm(q).y - c); }
+    if (DEBUG) console.warn('bonnet inner clearance margin (m)', worst.toFixed(4));
+  }
+
+  // ---------------------------------------------------------------- wings and front bumper
+  const BF = {};
+  for (const s of [1, -1]) {
+    const C = FC[s];
+    const xr = archXY(1.32, angR(0.29))[0];
+    const wB = ends(cat(arc(1.32, 40, angR(0.29), s), SV([[xr, 0.29], [0.895, 0.29]], s, true)), C.AR0, C.DF0);
+    quad(W[s], P, wB, cat(C.doorF, C.cowlCorner), C.bonSide, cat(C.joint, C.lampRear), { ...pf, fl: [0.035, FLD, FLD, FLD], tag: 'wing' });
+    // bumper bands
+    const hz = (y) => cutAt(RH(1.72, y, 0, 100, s), archF);
+    const zs = (z) => (p) => p.z * s - z;
+    const L235 = hz(0.235), L27 = hz(0.27), L41 = hz(0.41);
+    const sp = (c) => { const [a, r1] = splitAt(c, zs(0.40)); const [b, r2] = splitAt(r1, zs(0.50)); const [cc, d] = splitAt(r2, zs(0.66)); return [a, b, cc, d]; };
+    const b27 = sp(L27), b41 = sp(L41);
+    const vl = (i, z) => ends(FV([[z, 0.27], [z, 0.41]], s, true), last(b27[i]), last(b41[i]));
+    const v40 = vl(0, 0.40), v50 = vl(1, 0.50), v66 = vl(2, 0.66);
+    const gb = gbHalf[s];
+    const cTop = FV([[0, 0.41], [0, gb[0].y]], 1, true);
+    quad(pBumpF, P, L41, arc(1.32, angF(0.41), 40, s), cat(gb, C.lampBot, rev(C.joint)), ends(cTop, L41[0], gb[0]), { gap: [0, G, G, 0], fl: [0, 0.03, FLD, 0], flMat: GM, tag: 'bumpU' });
+    quad(pBumpF, P, b27[1], v50, b41[1], v40, { tag: 'bumpM1' });
+    quad(pBumpF, P, b27[3], arc(1.32, angF(0.27), angF(0.41), s), b41[3], v66, { gap: [0, G, 0, 0], fl: [0, 0.03, 0, 0], flMat: GM, tag: 'bumpM3' });
+    quad(pBumpF, P, L235, arc(1.32, angF(0.235), angF(0.27), s), L27, FV([[0, 0.235], [0, 0.27]], 1, true), { gap: [0, G, 0, 0], fl: [0.03, 0.03, 0, 0], flMat: GM, tag: 'bumpL' });
+    // Join the bumper return to the forward lip of the undertray. Follow
+    // the curved lower edge at both corners instead of using a flat box.
+    const lower=resample(L235,54);
+    const lip=lower.map(q=>V(q.x-.023,.208+.019*sstep((Math.abs(q.z)-.58)/.18),q.z*.992));
+    const base=lower.map(q=>V(Math.min(2.045,q.x-.095),.143+.060*sstep((Math.abs(q.z)-.519)/.16),q.z*.95));
+    for(const [from,to] of [[lower,lip],[lip,base]]){
+      quad(pBumpF,M.texturedBlack,from,sline(last(from),last(to),3),to,sline(from[0],to[0],3),{proj:false,exactBT:true,nv:3,outward:V(1,-1,s)});
+    }
+    BF[s] = { b27, b41, v40, v50, v66 };
+  }
+  // openings: lower intake and fog lamp recesses (black walls going in)
+  const tex = M.texturedBlack, back = V(-1, 0, 0);
+  const wall = (c, d = 0.055) => flange(pBumpF, tex, c, null, d, back);
+  for (const s of [1, -1]) {
+    const b = BF[s];
+    wall(b.b27[0]); wall(b.b41[0]); wall(b.v40);
+    wall(b.b27[2], 0.05); wall(b.b41[2], 0.05); wall(b.v50, 0.05); wall(b.v66, 0.05);
+  }
+  const intakeB = cat(rev(BF[-1].b27[0]), BF[1].b27[0]), intakeT = cat(rev(BF[-1].b41[0]), BF[1].b41[0]);
+  quad(pBumpF, M.grilleMesh, shift(intakeB, V(-0.05, 0, 0)), shift(BF[1].v40, V(-0.05, 0, 0)), shift(intakeT, V(-0.05, 0, 0)), shift(BF[-1].v40, V(-0.05, 0, 0)), { proj: false, outward: V(1, 0, 0), res: 0.04 });
+
+  // ---------------------------------------------------------------- glasshouse curves
+  const GC = {};
+  for (const s of [1, -1]) {
+    const g = (GC[s] = {});
+    const axA = [0.90, 0.955, 0.71], axB = [0.25, 1.36, 0.57], n1 = [0.55, 0.83, 0.08], n2 = [0.06, 0.38, 0.92];
+    let w = edgeLine(axA, axB, n1, n2, -0.5, s);
+    w = trimStart(w, (p) => p.x <= xbW(Math.abs(p.z)) - 0.015 ? 1 : -1);
+    w = trimEnd(w, (p) => xhW(Math.abs(p.z)) - p.x);
+    g.WSE = w; g.WB = w[0]; g.WT = last(w);
+    let a = edgeLine(axA, axB, n1, n2, 0.7, s);
+    a = trimStart(a, (p) => p.y - S.belt(p.x));
+    a = trimEnd(a, (p) => p.y - DLO(p.x));
+    g.AFE = a; g.AB = a[0]; g.AT = last(a);
+    const zt = Math.abs(g.WT.z);
+    g.chOut = ends(TV([[g.WT.x - 0.004, zt], [0.05, 0.612], [-0.6, 0.612], [-1.5, 0.612], [-1.985, 0.612]], s), g.WT, null);
+    const zi = zt - 0.027;
+    g.chIn = TV([[xhW(zi), zi], [0.05, 0.585], [-0.6, 0.585], [-1.5, 0.585], [-1.985, 0.585]], s);
+    g.CF = g.chIn[0];
+    g.frontEdge = cat(sline(FC[s].DF1, g.AB, 6), g.AFE); // door frame front edge, belt to roof line
+  }
+
+  // ---------------------------------------------------------------- rear-end curves
+  const RC = {};
+  for (const s of [1, -1]) {
+    const R = (RC[s] = {});
+    R.TGC = topHit(-1.985, 0.585 * s);
+    const raw = RV([[0.565, 0.625], [0.565, 1.10], [0.556, 1.28], [0.542, 1.36]], s);
+    R.TSE = cat(raw, sline(last(raw), R.TGC, 8));
+    [R.tseLow, R.tseUp] = splitAt(R.TSE, (p) => p.y - 0.96);
+    [R.tseLamp, R.tseAbove] = splitAt(R.TSE, (p) => p.y - 1.09);
+    R.TA = R.TSE[0]; R.TB = last(R.tseLamp);
+    R.TC = sideHit(-2.10, S.belt(-2.10), s); R.TD = sideHit(-2.10, 0.64, s);
+    const cT = [-2.05, 0.85, 0.62];
+    R.lampTop = ends(RP(cT, [[-2.262, 1.09, 0.566], [-2.235, 1.093, 0.66], [-2.19, 1.08, 0.75], [-2.13, 1.055, 0.82], [-2.10, 1.037, 0.85]], s), R.TB, R.TC);
+    R.lampBot = ends(RP(cT, [[-2.29, 0.625, 0.566], [-2.28, 0.628, 0.70], [-2.22, 0.632, 0.80], [-2.15, 0.636, 0.858], [-2.10, 0.64, 0.875]], s), R.TA, R.TD);
+    R.lampFront = ends(SV([[-2.10, S.belt(-2.10)], [-2.092, 0.85], [-2.10, 0.64]], s), R.TC, R.TD);
+    const ax = archXY(-1.32, angR(0.60));
+    R.ARr = sideHit(ax[0], ax[1], s);
+    R.bumpSide = ends(SV([[ax[0], 0.60], [-1.85, 0.615], [-2.10, 0.64]], s), R.ARr, R.TD);
+    R.QF = SV([[-0.955, S.belt(-0.955)], [-0.955, DLO(-0.955)]], s, true);
+    R.QB = SV([[-0.955, S.belt(-0.955)], [-1.30, S.belt(-1.30)], [-1.55, S.belt(-1.55) + 0.004], [-1.70, 1.052], [-1.785, 1.085]], s);
+    R.QBR = last(R.QB);
+    R.QT = SV(dloPts(-0.955, -1.70), s, true);
+    R.QR = ends(SV([[-1.785, 1.085], [-1.806, 1.15], [-1.812, 1.24], [-1.797, 1.31], [-1.757, 1.352], [-1.70, DLO(-1.70)]], s), R.QBR, last(R.QT));
+  }
+
+  // ---------------------------------------------------------------- doors, sills, body sides
+  const DR = {};
+  for (const s of [1, -1]) {
+    const C = FC[s], g = GC[s], R = RC[s];
+    const zIn = (p) => Math.max(0.01, Math.abs(p.z) - 0.745);
+    const dopt = { gap: [G, G, G, G], fl: [zIn, zIn, zIn, zIn], flDir: V(0, 0, -s), flMat: GM };
+    const fd = D['f' + s], rd = D['r' + s];
+    const fdB = SV([[0.895, 0.29], [0.0, 0.29]], s, true), xB = SV([[0.0, 0.29], [0.0, S.belt(0)]], s, true);
+    const fdT = SV(beltPts(0.925, 0.0), s, true);
+    const fdRes = quad(fd.g, P, fdB, xB, fdT, C.doorF, { ...dopt, tag: 'fdoor' });
+    const rdB = SV([[0.0, 0.29], [-0.86, 0.29]], s, true), xC = SV([[-0.86, 0.29], [-0.86, S.belt(-0.86)]], s, true);
+    const rdT = SV(beltPts(0.0, -0.86), s, true);
+    const rdRes = quad(rd.g, P, rdB, xC, rdT, xB, { ...dopt, tag: 'rdoor' });
+    DR[s] = { fdRes, rdRes };
+    // window frames and glass
+    const fTop = ends(SV(dloPts(g.AT.x, 0.0), s, true), g.AT, null);
+    const xBup = SV([[0.0, S.belt(0)], [0.0, DLO(0)]], s, true);
+    const hb = SV(beltPts(0.70, 0.045, 0.008), s, true), hr = SV([[0.045, S.belt(0.045) + 0.008], [0.045, DLO(0.045) - 0.024]], s, true);
+    let ain = g.AFE.map((p) => sideHit(p.x - 0.024, p.y, s));
+    ain = trimEnd(ain, (p) => p.y - (DLO(p.x) - 0.024));
+    const [, ainUp] = splitAt(ain, (p) => p.y - 1.075);
+    const hl = cat(sline(hb[0], ainUp[0], 8), ainUp);
+    const ht = ends(SV(dloPts(last(hl).x, 0.045, -0.024), s, true), last(hl), last(hr));
+    framed(fd.g, black, fdT, xBup, fTop, g.frontEdge, hb, hr, ht, hl, { gap: [0, G, G, G], fl: [0, 0.03, 0.03, 0.03], flMat: black, tag: 'fframe' }, { fl: 0.012, flMat: black });
+    DR[s].fGlass = [hb, hr, ht, hl];
+    const rTop = SV(dloPts(0.0, -0.86), s, true), xCup = SV([[-0.86, S.belt(-0.86)], [-0.86, DLO(-0.86)]], s, true);
+    const rhb = SV(beltPts(-0.045, -0.80, 0.008), s, true), rhr = SV([[-0.80, S.belt(-0.80) + 0.008], [-0.80, DLO(-0.80) - 0.024]], s, true);
+    const rhl = SV([[-0.045, S.belt(-0.045) + 0.008], [-0.045, DLO(-0.045) - 0.024]], s, true), rht = SV(dloPts(-0.045, -0.80, -0.024), s, true);
+    framed(rd.g, black, rdT, xCup, rTop, xBup, rhb, rhr, rht, rhl, { gap: [0, G, G, G], fl: [0, 0.03, 0.03, 0.03], flMat: black, tag: 'rframe' }, { fl: 0.012, flMat: black });
+    DR[s].rGlass = [rhb, rhr, rht, rhl];
+    // sill
+    const sb = SV([[archXY(1.32, angR(0.205))[0], 0.205], [archXY(-1.32, angF(0.205))[0], 0.205]], s, true);
+    const st = SV([[archXY(1.32, angR(0.29))[0], 0.29], [archXY(-1.32, angF(0.29))[0], 0.29]], s, true);
+    quad(SD[s], P, sb, arc(-1.32, angF(0.205), angF(0.29), s), st, arc(1.32, angR(0.205), angR(0.29), s), { gap: [0, 0, G, 0], fl: [0.03, 0.03, FLD, 0.03], flMat: GM, tag: 'sill' });
+    // rear quarter, split at x=-1.45 (fuel flap on the right)
+    const xs = -1.45, axs = 180 - Math.acos((xs + 1.32) / ARCH) / D2R; // arch angle where x = xs
+    const aq = 180 - axs;
+    const qa = Math.acos((xs + 1.32) / ARCH) / D2R;
+    const [qb1, qb2] = splitAt(R.QB, (p) => xs - p.x);
+    const vxs = ends(SV([[xs, archXY(-1.32, qa)[1]], [xs, last(qb1).y]], s, true), null, last(qb1));
+    const xr = archXY(-1.32, angF(0.29))[0];
+    const rqB = cat(SV([[-0.86, 0.29], [xr, 0.29]], s, true), arc(-1.32, angF(0.29), qa, s));
+    const rqT = cat(SV(beltPts(-0.86, -0.955), s, true), qb1);
+    quad(SD[s], P, rqB, vxs, rqT, xC, { gap: [G, 0, 0, G], fl: [0.035, 0, 0, FLD], flMat: GM, tag: 'rqa' });
+    const rq2B = arc(-1.32, qa, angR(0.60), s), rq2R = cat(R.bumpSide, rev(R.lampFront)), rq2T = cat(qb2, sline(R.QBR, R.TC, 10));
+    if (s > 0) {
+      const [hB2, hR2, hT2, hL2] = roundRect('side', -1.70, 0.80, 0.17, 0.125, 0.03, s);
+      // side view: +a is +x, the patch runs towards -x, so swap left/right of the hole
+      framed(SD[s], P, rq2B, rq2R, rq2T, vxs, rev(hB2), hL2, rev(hT2), hR2, { gap: [G, G, 0, 0], fl: [0.035, FLD, 0, 0], flMat: GM, tag: 'rqb' }, { gap: G, fl: 0.03, flMat: GM });
+      R.fuelHole = [hB2, hR2, hT2, hL2];
+    } else quad(SD[s], P, rq2B, rq2R, rq2T, vxs, { gap: [G, G, 0, 0], fl: [0.035, FLD, 0, 0], flMat: GM, tag: 'rqb' });
+    // C-pillar applique, quarter glass, D-pillar, cant rail + A-pillar
+    quad(SD[s], black, SV(beltPts(-0.86, -0.955), s, true), R.QF, SV(dloPts(-0.86, -0.955), s, true), xCup, { gap: [0, 0, 0, G], fl: [0, 0, 0, FLD], flMat: black, tag: 'cpil' });
+    const qgl = quad(QG[s], glassRear, R.QB, R.QR, R.QT, R.QF, { gap: [-0.006, -0.006, -0.006, -0.006], off: -0.006, tag: 'qglass' });
+    const [chA, chB] = splitAt(g.chOut, (p) => -1.70 - p.x);
+    const CT = last(chA);
+    const dUp = sline(last(R.QT), CT, 10);
+    const chEnd = sline(last(chB), R.TGC, 4);
+    quad(SD[s], P, cat(sline(R.QBR, R.TC, 10), rev(R.lampTop)), R.tseAbove, cat(chB, chEnd), cat(R.QR, dUp), { gap: [G, G, 0, 0], fl: [FLD, FLD, 0, 0], flMat: GM, tag: 'dpil' });
+    // A-pillar + cant rail strip, matched along its length
+    const kA = Math.max(8, Math.ceil(polyLen(g.frontEdge) / 0.02)), kR = Math.max(20, Math.ceil(polyLen(chA) / 0.03));
+    const dloRun = ends(SV(dloPts(g.AT.x, -1.70), s, true), g.AT, last(R.QT));
+    const inner = cat(resample(g.WSE, kA + 1), resample(chA, kR + 1).slice(1));
+    const outer = cat(resample(g.frontEdge, kA + 1), resample(dloRun, kR + 1).slice(1));
+    const ar = quad(SD[s], P, sline(g.WB, C.DF1, 6), outer, sline(CT, last(R.QT), 6), inner, { exactLR: true, nu: 6, gap: [G, G, 0, 0], fl: [FLD, FLD, 0, 0], flMat: GM, tag: 'apil' });
+    // roof channel
+    quad(pRoof, M.trim, sline(g.chIn[0], g.WT, 3), cat(chA, chB, chEnd).length ? ends(cat(chA, chB.slice(1)), g.WT, null) : chA, sline(last(g.chIn), last(chB), 3), g.chIn, { off: -0.0025, res: 0.03, tag: 'chan' });
+  }
+
+  // ---------------------------------------------------------------- roof and windscreen
+  const hdr = (z0, z1) => ends(sp2([[z0, 0], [z1, 0]], 0.01, true).map(([z]) => topHit(xhW(Math.abs(z)), z)), null, null);
+  const roofB = ends(hdr(GC[-1].CF.z, GC[1].CF.z), GC[-1].CF, GC[1].CF);
+  const roofT = ends(TV([[-1.985, -0.585], [-1.985, 0.585]], 1, true), last(GC[-1].chIn), last(GC[1].chIn));
+  quad(pRoof, P, roofB, GC[1].chIn, roofT, GC[-1].chIn, { gap: [G, 0, G, 0], fl: [0.012, 0, FLD, 0], flMat: GM, res: 0.03, tag: 'roof' });
+  const wsB = ends(sp2([[GC[-1].WB.z, 0], [GC[1].WB.z, 0]], 0.01, true).map(([z]) => topHit(xbW(Math.abs(z)) - 0.015, z)), GC[-1].WB, GC[1].WB);
+  const wsT = ends(hdr(GC[-1].WT.z, GC[1].WT.z), GC[-1].WT, GC[1].WT);
+  quad(pWs, M.glass, wsB, GC[1].WSE, wsT, GC[-1].WSE, { gap: [-0.01, -0.01, -0.01, -0.01], off: -0.004, res: 0.03, tag: 'ws' });
+
+
+  // ---------------------------------------------------------------- tailgate
+  const tgB = ends(RV([[-0.565, 0.625], [0.565, 0.625]], 1, true), RC[-1].TA, RC[1].TA);
+  const y96 = ends(RV([[-0.56, 0.96], [0.56, 0.96]], 1, true), last(RC[-1].tseLow), last(RC[1].tseLow));
+  const tgIn = { off: 0.045, mat: M.dash };
+  const [pB, pR, pT, pL] = roundRect('rear', 0, 0.778, 0.548, 0.138, 0.02, 1);
+  framed(tg.g, P, tgB, RC[1].tseLow, y96, RC[-1].tseLow, pB, pR, pT, pL, { gap: [G, G, 0, G], fl: [FLD, FLD, 0, FLD], flMat: GM, inner: tgIn, tag: 'tglow' }, { fl: 0.022, flMat: P });
+  quad(tg.g, P, pB, pR, pT, pL, { off: -0.022, tag: 'recess' });
+  const gB = RV([[-0.49, 1.005], [0.49, 1.005]], 1, true), gT = RV([[-0.468, 1.36], [0.468, 1.36]], 1, true);
+  const gL = RV([[-0.49, 1.005], [-0.468, 1.36]], 1, true), gR = RV([[0.49, 1.005], [0.468, 1.36]], 1, true);
+  const hinge = ends(TV([[-1.985, -0.585], [-1.985, 0.585]], 1, true), RC[-1].TGC, RC[1].TGC);
+  framed(tg.g, P, y96, RC[1].tseUp, hinge, RC[-1].tseUp, gB, gR, gT, gL, { gap: [0, G, G, G], fl: [0, FLD, FLD, FLD], flMat: GM, inner: { off: 0.03, mat: M.dash }, tag: 'tgup' }, { fl: 0.014, flMat: black });
+  const pTgGlass = part('b_tg_glass', 'Tailgate window', 'body', 'Heated rear window bonded into the tailgate. The fine lines printed on the inside are the demister element.', tg.g, { explode: V(-0.25, 0.1, 0) });
+  quad(pTgGlass, glassRear, gB, gR, gT, gL, { gap: [-0.012, -0.012, -0.012, -0.012], off: -0.005, tag: 'tgglass' });
+  // ---------------------------------------------------------------- rear bumper
+  const [tbL, tbR] = splitAt(tgB, (p) => p.z);
+  for (const s of [1, -1]) {
+    const R = RC[s];
+    const hz = (y) => cutAt(RH(-1.95, y, 180, 66, s), archF);
+    const L36 = hz(0.36);
+    let L245 = hz(0.245);
+    if (s < 0) L245 = L245.map((p) => { const z = -p.z, b = sstep((z - 0.44) / 0.04) * (1 - sstep((z - 0.64) / 0.04)); return b > 0 && p.x < -2.1 ? rearHit(0.245 + 0.065 * b, p.z) : p; });
+    const top = s > 0 ? tbR : rev(tbL);
+    const Lc = ends(RV([[0, 0.36], [0, top[0].y]], 1, true), L36[0], top[0]);
+    quad(pBumpR, P, L36, arc(-1.32, angR(0.36), angR(0.60), s), cat(top, R.lampBot, rev(R.bumpSide)), Lc, { gap: [0, G, G, 0], fl: [0, 0.03, FLD, 0], flMat: GM, tag: 'bumpRU' });
+    quad(pBumpR, M.texturedBlack, L245, arc(-1.32, angR(0.245), angR(0.36), s), L36, ends(RV([[0, 0.245], [0, 0.36]], 1, true), L245[0], L36[0]), { gap: [0, G, 0, 0], fl: [0.04, 0.03, 0, 0], flMat: M.texturedBlack, tag: 'bumpRL' });
+  }
+  // Closures, trim, lighting and moving parts. All positions are car coordinates
+  // until the finished subassemblies are baked in their local hinge frames.
+  const tau=Math.PI*2;
+  const lit=(base,col,gain=0)=>{const m=base.clone();m.emissive.setHex(col);m.emissiveIntensity=gain;m.side=THREE.DoubleSide;return m};
+  const trim=(p,m,points,r=.004,off=.002)=>{
+    const path=resample(points,Math.max(3,Math.ceil(polyLen(points)/.025)+1)).map(q=>q.clone().addScaledVector(nrm(q),off));
+    return sweep(p,m,path,ellProf(r*2,r*2,6),q=>nrm(q),true,true);
+  };
+  const outline=([b,r,t,l])=>cat(b,r,rev(t),rev(l));
+  const bright=M.satin.clone();bright.side=THREE.DoubleSide;bright.roughness=.18;
+  const dark=M.trim.clone();dark.color.setHex(0x080a0c);
+  const glassM=M.glass.clone();glassM.opacity=.37;
+  const lamps={},doors={},mirrors=[];
+  const grille=part('b_grille','Upper radiator grille','body','A bright surround and vertical vanes frame the upper air inlet. The intake duct draws its air just behind it.',root,{explode:V(.44,.07,0)});
+  const grEdges=[grilleBot,FC[1].lampIn,grilleTop,FC[-1].lampIn];
+  quad(grille,M.grilleMesh,...grEdges,{off:-.028,uv:[4,1],fl:[.02,.02,.02,.02]});
+  const grBorder=outline(grEdges);
+  flange(grille,dark,grBorder,null,.033);
+  trim(grille,bright,grBorder,.009,.001);
+  for(let i=-13;i<=13;i++){
+    const z=i*.0273;
+    const rib=FV([[z,.57+.008*Math.abs(i/13)],[z*1.026,.658],[z*1.043,.729-.012*(i/13)**2]],1);
+    trim(grille,M.iron,rib,.006,-.008);trim(grille,bright,rib,.0023,-.002);
+  }
+  for(let i=0;i<3;i++)trim(pBumpF,M.trim,FV([[-.4,.299+i*.041],[.4,.299+i*.041]]),.006,-.024);
+  // Keep the display plates anonymous on both ends.
+  for(const front of [true,false]){
+    const p=front?pBumpF:tg.g,dir=front?1:-1;
+    const loc=grp(p,front?2.205:-2.275,front?.486:.778,0);
+    loc.rotation.y=dir*Math.PI/2;
+    rbox(loc,M.trim,.542,.128,.022,.009,0,0,0);
+    const plate=new THREE.MeshStandardMaterial({map:plateTex('V50 24I',!front),roughness:.34,metalness:.17});
+    addMesh(loc,new THREE.PlaneGeometry(.52,.112),plate,0,0,.012);
+    for(let x of [-.227,.227])cyl(loc,M.steelDark,.003,.003,.002,'z',x,0,.013,8);
+  }
+  const lens=M.lens.clone();lens.opacity=.115;lens.roughness=.09;
+  const red=lit(M.redLens,0xff1306);red.color.setHex(0x790608);red.opacity=.976;red.roughness=.26;
+  const stop=red.clone(),reverse=lit(M.clearLens,0xfff7da),rearFog=red.clone();
+  reverse.opacity=.8;reverse.roughness=.15;
+  const lightInner=lit(M.reflector,0xe4efff);lightInner.color.setHex(0x545c65);lightInner.roughness=.36;
+  const brightBeam=lit(M.lampOff,0xffefcf),dipped=lit(M.lampOff,0xe2edff),fog=lit(M.lampOff,0xffefbf);
+  dipped.color.setHex(0x526076);brightBeam.color.setHex(0x9aa4af);const reflector=M.reflector.clone();reflector.side=THREE.DoubleSide;
+  // Each bowl has a stepped lip, recessed reflector, glass optic and ribs.
+  function optic(p,y,z,r,m,depth,angle=.7){
+    const hit=frontHit(y,z),N=nrm(hit).lerp(V(1,0,0),1-angle).normalize();
+    const a=grp(p,...hit.clone().addScaledVector(N,-depth).toArray());
+    a.quaternion.setFromUnitVectors(V(1,0,0),N);
+    lathe(a,reflector,[[.004,-r*.54],[r*.52,-r*.44],[r*.83,-r*.28],[r,0],[r*.93,.004],[r*.88,0],[r*.65,-r*.22],[.004,-r*.34]],'x',0,0,0,30);
+    torus(a,M.chrome,r,.003,'x',0,0,0,32,6);
+    torus(a,dark,r*.78,.003,'x',-.002,0,0,28,6);
+    const orb=sph(a,m,r*.61,-.003,0,0,18);orb.scale.x=.32;
+    const dome=sph(a,lens,r*.68,-.002,0,0,18);dome.scale.x=.38;
+    for(let j=0;j<18;j++){const ang=j*tau/18;box(a,bright,.009,.001,r*.16,-.006,-r*.875*Math.sin(ang),r*.875*Math.cos(ang),ang,0,0)}
+  }
+  for(const s of [-1,1]){
+    const C=FC[s],R=RC[s],A=HL[s],T=TL[s],k=sk(s);
+    const indicator=lamps[s]=lit(M.amberLens,0xff7600);indicator.opacity=.89;
+    const outlineH=[C.lampBot,C.lampRear,C.lampTop,C.lampIn];
+    const hull=outline(outlineH);
+    quad(A,lightInner,...outlineH,{off:-.058,res:.025});
+    flange(A,M.trim,hull,null,.065);
+    quad(A,lens,...outlineH,{gap:[G,G,G,G],off:.0006,res:.013});
+    trim(A,dark,hull,.005,.001);trim(A,bright,hull,.003,-.005);
+    optic(A,.648,s*.467,.051,brightBeam,.024);
+    optic(A,.668,s*.607,.064,dipped,.031);
+    optic(A,.698,s*.733,.052,indicator,.027,1);
+    for(let j=0;j<4;j++)trim(A,bright,resample(C.lampBot,36).slice(1,34),.0018,-.01-j*.007);
+    const b=BF[s];
+    quad(pBumpF,M.texturedBlack,b.b27[2],b.v66,b.b41[2],b.v50,{off:-.045});
+    optic(pBumpF,.34,.577*s,.053,fog,.023,1);
+    trim(pBumpF,dark,outline([b.b27[2],b.v66,b.b41[2],b.v50]),.006,0);
+    const at=sideHit(1.053,.823,s);
+    const rep=grp(W[s],...at.toArray());
+    rbox(rep,dark,.096,.037,.009,.004,0,0,0);
+    rbox(rep,indicator,.086,.028,.012,.006,0,0,.006*s);
+
+    // The combination lamps wrap around the shoulders, then rise beside the glass.
+    const tc=[R.lampBot,rev(R.lampFront),R.lampTop,R.tseLamp];
+    quad(T,M.satin,...tc,{off:-.015});
+    flange(T,M.trim,outline(tc),null,.02);trim(T,dark,outline(tc),.005,.001);
+    const lo=resample(R.lampBot,25),hi=resample(R.lampTop,25);
+    const band=t=>lo.map((q,i)=>proj(q.clone().lerp(hi[i],t)));
+    const cell=(a,b,m,from=0,to=24)=>{
+      const u=band(a).slice(from,to+1),v=band(b).slice(from,to+1);
+      const l=sline(u[0],v[0],6),r=sline(last(u),last(v),6);
+      quad(T,m,u,r,v,l,{off:.0035,res:.013,gap:[.002,.001,.002,.001]});
+      trim(T,dark,u,.002,.004);
+      for(let j=1;j<4;j++)trim(T,m,band(lerp(a,b,j/4)).slice(from,to+1),.0014,.004);
+    };
+    cell(.005,.24,s===1?rearFog:red);cell(.24,.42,reverse,0,11);cell(.24,.42,indicator,11,24);
+    cell(.42,.69,stop);cell(.69,.995,red);
+    const high=RV([[.553,1.087],[.55,1.23],[.538,1.352]],s);
+    const shoulder=RV([[.725,1.06],[.683,1.16],[.645,1.27],[.59,1.352]],s);
+    const strip=[sline(high[0],shoulder[0]),shoulder,sline(last(high),last(shoulder)),high];
+    quad(T,red,...strip,{off:.008,res:.012});
+    trim(T,dark,outline(strip),.004,.006);
+    for(let j=1;j<=10;j++){const y=1.088+j*.023;trim(T,red,RV([[.558-.016*j/10,y],[.708-.114*j/10,y]],s),.0015,.008)}
+    trim(pBumpR,red,RV([[.55,.392],[.68,.4],[.748,.409]],s),.011,.002);
+
+    // Side glass, bright belt line and weather strips.
+    for (let f of ['f','r']){
+      const front=f==='f',d=D[f+s],id=f+k,anchor=front?.45:-.427;
+      doors[id]=d.pv;
+      const edges=DR[s][front?'fGlass':'rGlass'];
+      const pane=part('b_window_'+id,(front?'Front':'Rear')+' side glass, '+sideName(s),'body','The glass rides in channels inside the door frame. The rubber seals keep rain outside the cabin.',d.g,{explode:V(0,.37,s*.09)});
+      quad(pane,front?glassM:glassRear,...edges,{off:-.006,gap:[-.004,-.004,-.004,-.004],res:.033});
+      trim(d.g,M.trim,outline(edges),.006,.001);
+      trim(d.g,bright,SV(beltPts(front?.908:-.008,front?.009:-.85,-.006),s,true),.004,.005);
+      const x=front?.128:-.731,y=front?.861:.88,z=sideHit(x,y,s).z;
+      const handle=part('b_handle_'+id,(front?'Front':'Rear')+' door handle, '+sideName(s),'body','A pull handle and return spring operate the door latch through a short mechanical linkage.',d.g,{explode:V(0,.08,.21*s)});
+      const well=sph(handle,M.trim,.052,x,y,z,16);well.scale.set(1.54,.55,.17);
+      const path=[[x-.091,y,z],[x-.078,y,z+s*.025],[x-.037,y+.002,z+s*.037],[x+.063,y+.002,z+s*.035],[x+.091,y,z+s*.018],[x+.093,y,z]];
+      sweep(handle,P,sp3(path.map(q=>V(...q)),.012),ellProf(.025,.032,10),V(0,1,0),true,true);
+      if(front&&s>0)cyl(handle,bright,.007,.007,.007,'z',x-.078,y,z+.038,14);
+      const line=front?[[.896,.55],[.48,.552],[.01,.555]]:[[-.01,.555],[-.46,.56],[-.854,.563]];
+      trim(d.g,M.trim,SV(line,s),.019,-.006);
+      trim(d.g,GM,SV(line.map(([a,b])=>[a,b+.011]),s),.003,.008);
+      const card=part('b_card_'+id,(front?'Front':'Rear')+' door trim, '+sideName(s),'interior','The moulded door card carries a padded armrest, a storage pocket, a speaker grille and the window controls.',d.g,{explode:V(0,0,-s*.25)});
+      const w=front?.865:.815;
+      rbox(card,M.dash,w,.652,.06,.025,anchor,.631,.77*s);
+      rbox(card,M.leather,w-.044,.247,.039,.018,anchor,.788,.731*s);
+      rbox(card,M.dashLight,w-.06,.052,.057,.019,anchor,.934,.753*s);
+      rbox(card,M.leather,w*.74,.073,.106,.026,anchor-.036,.652,.713*s);
+      rbox(card,M.aluTrim,.186,.049,.022,.01,anchor+.183,.844,.708*s);
+      rbox(card,dark,.125,.031,.011,.005,anchor+.176,.844,.695*s);
+      rbox(card,M.satin,.108,.015,.015,.006,anchor+.196,.845,.683*s);
+      rbox(card,M.dash,.412,.114,.083,.024,anchor-.118,.417,.713*s);
+      rbox(card,dark,.376,.01,.045,.004,anchor-.118,.474,.705*s);
+      for(let j=0;j<(id==='fr'?4:1);j++)rbox(card,M.trim,.032,.009,.025,.004,anchor+.141-.041*j,.691,.7*s);
+      const sx=anchor+.263;
+      cyl(card,M.grilleMesh,.087,.087,.028,'z',sx,.472,.732*s,22);
+      torus(card,M.aluTrim,.087,.004,'z',sx,.472,.716*s,28,6);
+      rbox(card,red,.06,.025,.012,.005,anchor-.345,.373,.734*s);
+      for(let hy of [.412,.814])rbox(d.g,M.iron,.03,.054,.047,.006,front?.892:-.016,hy,.81*s);
+      bake(d.g);
+    }
+    trim(QG[s],dark,outline([R.QB,R.QR,R.QT,R.QF]),.008,.001);
+    trim(QG[s],bright,R.QB,.004,.004);
+    // Housing made from tapered elliptical sections with a flat recessed mirror.
+    const mirror=part('b_mirror_'+k,'Door mirror, '+sideName(s),'body','Adjustable glass sits in a folding housing at the front edge of the door.',D['f'+s].g,{explode:V(.08,.13,.24*s)});
+    mirrors.push(mirror);
+    const base=sideHit(.77,1.012,s);
+    rbox(mirror,dark,.128,.082,.026,.012,...base.toArray(),0,0,-.24);
+    tube(mirror,dark,[[.784,1.01,.802*s],[.758,.993,.87*s],[.74,1.011,.944*s]],.025,10,8);
+    const shell=grp(mirror,.72,1.048,s*.956);shell.rotation.y=-s*.22;
+    const cap=sph(shell,P,.1,.012,0,0,24);cap.scale.set(.705,.68,1.10);
+    const bezel=sph(shell,dark,.10,-.017,0,0,22);bezel.scale.set(.349,.635,1.041);
+    const pane=sph(shell,M.chrome,.10,-.042,.002,0,24);pane.scale.set(.135,.558,.957);
+    trim(W[s],M.trim,SV([[1.012,.557],[.936,.55]],s),.019,-.006);
+    trim(SD[s],M.trim,SV([[-.872,.563],[-.986,.566]],s),.019,-.006);
+    // Roof rails follow the roof crown and leave room for the opening tailgate.
+    const rail=part('b_rail_'+k,'Roof rail, '+sideName(s),'body','Longitudinal rail with three mounting feet along the roof channel.',root,{explode:V(0,.92,s*.1)});
+    const railPts=[[-1.865,0],[-1.805,.032],[-1.68,.057],[-1.08,.064],[-.35,.064],[.02,.05],[.141,.012],[.156,0]].map(([x,h])=>topHit(x,s*.558).add(V(0,h,0)));
+    sweep(rail,M.trim,sp3(railPts,.028),ellProf(.049,.035),V(0,1,0),true,true);
+    for(let x of [-1.777,-.864,.065]){
+      const y=topHit(x,s*.558).y;
+      rbox(rail,M.trim,.123,.055,.055,.015,x,y+.019,s*.558);
+    }
+  }
+  const fuel=part('b_fuel_flap','Fuel filler flap','body','Hinged cover over the petrol filler neck, on the right rear quarter.',root,{explode:V(0,0,.52)});
+  const flap=pivot(fuel,-1.616,.8,.867);
+  quad(flap.g,P,...RC[1].fuelHole,{...pf,inner:{off:.01,mat:GM}});
+  rbox(SD[1],M.trim,.181,.132,.029,.014,-1.7,.8,.836);
+  const cap=part('b_filler','Petrol filler cap','chassis','The screw cap seals the filler neck and prevents fuel vapour escaping.',root,{explode:V(0,0,.26)});
+  cyl(cap,M.plastic,.043,.043,.016,'z',-1.7,.8,.854,24);rbox(cap,M.trim,.056,.012,.017,.005,-1.7,.8,.864);
+  // Windscreen base, screen seals and working wiper blades.
+  const cowl=part('b_cowl','Scuttle panel','body','Vented moulding below the windscreen over the wiper linkage and fresh air intake.',root,{explode:V(.02,.41,0)});
+  quad(cowl,M.trim,wsB,sline(last(wsB),last(bonRear)),bonRear,sline(wsB[0],bonRear[0]),{off:-.003});
+  trim(pWs,dark,outline([wsB,GC[1].WSE,wsT,GC[-1].WSE]),.012,.001);
+  for(let i=-26;i<=26;i++)trim(cowl,dark,TV([[.964,i*.024],[1.027,i*.024]]),.004,-.002);
+  const wipers=[];
+  for(const s of [-1,1]){
+    const w=part('b_wiper_'+sk(s),'Windscreen wiper, '+sideName(s),'body','The pivot moves a sprung arm. Its rubber blade sweeps across the curved screen.',root,{explode:V(0,.22,.12*s)});
+    const z=s>0?.631:.012, pos=topHit(xbW(Math.abs(z))-.034,z);
+    const axis=nrm(pos),g=dyn(grp(w,...pos.toArray()));
+    cyl(w,M.trim,.017,.017,.036,'y',pos.x,pos.y,pos.z,16);
+    const a=pos.clone(),b=topHit(xbW(Math.abs(z-.405))-.085,z-.405);
+    a.y+=.015;b.y+=.014;
+    sweep(g,dark,[a,a.clone().lerp(b,.56).add(V(.003,.009,0)),b].map(p=>p.sub(pos)),rectProf(.014,.012),V(0,1,0),true,true);
+    // Conform the blade to the screen throughout the stroke.
+    const blade=dyn(grp(w));
+    const pieces=[];
+    for(let j=0;j<9;j++)pieces.push(box(blade,dark,.013,.012,1,0,0,0));
+    wipers.push({g,axis,pos,pieces,z,s});
+  }
+  const rw=part('b_rear_wiper','Rear wiper','body','The rear wiper and its motor travel with the tailgate.',tg.g,{explode:V(-.18,0,0)});
+  const rp=rearHit(1.029,.042),rg=dyn(grp(rw,...rp.toArray()));
+  cyl(rg,M.trim,.021,.021,.047,'x',0,0,0,14);
+  box(rg,dark,.021,.019,.28,-.021,0,-.14);
+  box(rg,dark,.014,.016,.319,-.018,.009,-.297);
+  trim(pTgGlass,dark,outline([gB,gR,gT,gL]),.012,.003);
+  for(let i=0;i<11;i++){
+    const y=1.045+i*.027;
+    const line=resample(RV([[-.464,y],[.464,y]]),20);
+    sweep(pTgGlass,M.copper,line.map(p=>p.addScaledVector(nrm(p),-.004)),rectProf(.0012,.001),V(0,1,0));
+  }
+  const spoiler=part('b_spoiler','Roof spoiler and stop lamp','body','A small lip at the upper edge of the tailgate houses the high-level brake lamp.',tg.g,{explode:V(-.22,.21,0)});
+  const trail=crv(t=>{const z=(t-.5)*1.13;return V(-2.077+.089*z*z,1.421-.121*z*z,z)},32);
+  sweep(spoiler,P,trail,[[-.072,-.021],[-.056,.011],[.02,.012],[.082,.003],[.082,-.014],[.008,-.026]],V(0,1,0),true,true);
+  rbox(spoiler,stop,.023,.023,.386,.008,-2.155,1.412,0);
+  rbox(tg.g,M.trim,.043,.044,.365,.014,-2.288,.877,0);
+  rbox(tg.g,bright,.018,.01,.357,.004,-2.308,.889,0);
+  for (const s of [-1,1])rbox(tg.g,reverse,.019,.01,.06,.004,-2.298,.855,.124*s);
+  const pad=crv(t=>V(1.174+.655*t,hBonnet(1.174+.655*t,0)-.039,0),20);
+  sweep(bon.g,M.texturedBlack,pad,rectProf(.753,.008),V(0,1,0),true,true);
+  for(const s of [-1,1]){
+    const rib=TV([[1.136,.609],[1.37,.511],[1.807,.409],[1.969,.166]],s);
+    sweep(bon.g,GM,rib.map(q=>q.addScaledVector(nrm(q),-.032)),rectProf(.043,.011),V(0,1,0),true,true);
+    const hinge=grp(bon.g,1.105,.924,.572*s);
+    box(hinge,M.iron,.132,.016,.035,0,0,0,0,0,.22);
+    cyl(hinge,M.zinc,.009,.009,.042,'z',-.046,-.012,0,12);
+  }
+  // Articulated supports attach to a moving ball joint, never to the part root.
+  const props=[];
+  for(const s of [-1,1]){
+    for(const front of [true,false]){
+      const moving=front?bon:tg, z=s*(front?.677:.516);
+      const p=part('b_strut_'+(front?'f':'r')+sk(s),(front?'Bonnet':'Tailgate')+' support, '+sideName(s),'body','A sliding rod follows the panel between the two end pivots.',root,{explode:V(0,.16,.35*s)});
+      const fixed=front?V(1.164,.827,z):V(-2.168,1.032,z),end=front?V(1.595,.856,z):V(-2.131,1.212,z);
+      const support=dyn(grp(p,...fixed.toArray()));
+      cyl(support,M.trim,.011,.011,.56,'y',0,.28,0,10);
+      cyl(support,M.satin,.005,.005,.44,'y',0,.78,0,10);
+      props.push({moving,fixed,end,support});
+    }
+  }
+  for(const h of [bon,tg,flap])bake(h.g);
+  const yAxis=V(0,1,0),zAxis=V(0,0,1),v=V(),u=V();
+  let phase=0,lastSweep=-1;
+  function update(state,dt){
+    const d=state.doors||{},l=state.lights||{};
+    bon.pv.rotation.z=sstep(d.bonnet||0)*1.158;tg.pv.rotation.z=-sstep(d.tailgate||0)*1.64;
+    flap.pv.rotation.y=sstep(d.fuel||0)*1.38;
+    for(const [k,g] of Object.entries(doors))g.rotation.y=(k[1]==='r'?1:-1)*sstep(d[k]||0)*(k[0]==='f'?1.06:1.01);
+    for(const {moving,fixed,end,support} of props){
+      v.copy(end).sub(moving.pv.position).applyQuaternion(moving.pv.quaternion).add(moving.pv.position).sub(fixed);
+      support.scale.y=v.length();support.quaternion.setFromUnitVectors(yAxis,v.normalize());
+    }
+    for(const s of [-1,1])lamps[s].emissiveIntensity=state.blink&&(l.hazard||(s>0?l.indRight:l.indLeft))?3.6:0;
+    brightBeam.emissiveIntensity=l.head===2?6:0;dipped.emissiveIntensity=l.head?3.5:0;
+    lightInner.emissiveIntensity=l.head===2?1.55:l.head?.7:0;fog.emissiveIntensity=l.fog?4:0;
+    red.emissiveIntensity=l.head?.67:0;stop.emissiveIntensity=l.brake?3.6:l.head?.58:0;
+    reverse.emissiveIntensity=l.reverse?2.8:0;rearFog.emissiveIntensity=l.fog?2.8:red.emissiveIntensity;
+    if(state.wipers||phase>0){phase+=dt*4.5;if(phase>=tau)phase=state.wipers?phase%tau:0}
+    const sweepK=.5-.5*Math.cos(phase);
+    if(sweepK===lastSweep)return;lastSweep=sweepK;
+    for(const {g,pos,axis,pieces,z,s} of wipers){
+      const angle=1.32*sweepK;
+      g.quaternion.setFromAxisAngle(axis,angle);
+      const point=(i)=>{
+        const len=.117+(s>0?.573:.534)*i/pieces.length;
+        const zz=z-len*Math.cos(angle)+.04*Math.sin(angle);
+        const x=xbW(Math.abs(zz))-.082-.82*len*Math.sin(angle);
+        const q=topHit(x,zz);
+        return q.addScaledVector(nrm(q),.008);
+      };
+      let p=point(0);
+      for(let j=0;j<pieces.length;j++){
+        const q=point(j+1),el=pieces[j];el.position.copy(p).lerp(q,.5);el.scale.z=p.distanceTo(q)+.002;
+        el.quaternion.setFromUnitVectors(zAxis,u.subVectors(q,p).normalize());p=q;
+      }
+    }
+    rg.quaternion.setFromAxisAngle(nrm(rp),-2.62*sweepK);
+  }
+  return {update,doors,wipers,bon:bon.pv,tg:tg.pv,flap:flap.pv,lamps,dipped,stop,reverse};
+}
