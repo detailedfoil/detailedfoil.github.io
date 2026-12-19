@@ -2,14 +2,14 @@
 // sits under the exterior skin, underbody parts and the fuel system.
 // Car frame: +X forward, +Y up, +Z = car's right (RHD driver side), origin mid-wheelbase on the ground.
 import {
-  THREE, V, D2R, lerp, clamp, part, dyn, grp, bake, M, TEX, box, rbox, cyl, sph, lathe, ring, tube, extrude,
+  THREE, V, D2R, lerp, clamp, part, dyn, grp, bake, M, TEX, enamelBar, box, rbox, cyl, sph, lathe, ring, tube, extrude,
   torus, shape, circlePts, coilGeo, bolt, addMesh,
 } from './core.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 
 const PI = Math.PI;
-const FX = 1.32, RX = -1.32, WY = 0.316, WB = 2.64;
+const FX = 1.32, RX = -1.32, WY = 0.3184, WB = 2.64;
 const FTZ = 0.7675, RTZ = 0.7655, ET = 0.0525; // wheel centre planes and the rim offset (ET 52.5)
 const FHZ = FTZ + ET, RHZ = RTZ + ET; // wheel mounting faces (hub faces)
 const SP = (o) => Object.entries(o);
@@ -197,14 +197,18 @@ const RIM = [
   [0.1960, 0.0985], [0.1905, 0.0900], [0.1935, 0.0700], [0.1945, 0.0560], [0.1760, 0.0390], [0.1760, 0.0040],
   [0.1940, -0.0150], [0.1940, -0.0560], [0.1985, -0.0800], [0.2060, -0.0960], [0.2125, -0.0990],
 ];
-// 16 x 6.5J alloy with a 205/55 R16 tyre. Local frame: origin on the wheel centre plane, +Z outboard.
+// 17 x 7J alloy with a 205/50 R17 tyre. Local frame: origin on the wheel centre plane, +Z outboard.
 function wheelTemplate() {
   const g = new THREE.Group();
-  lathe(g, T.tread, [[0.3122, -0.0815], [0.3146, -0.069], [0.3157, -0.048], [0.316, -0.017], [0.316, 0.017], [0.3157, 0.048], [0.3146, 0.069], [0.3122, 0.0815]], 'z', 0, 0, 0, 80);
-  const so = [[0.3122, 0.0815], [0.3082, 0.0882], [0.2988, 0.0951], [0.2842, 0.1005], [0.2652, 0.1025], [0.2462, 0.1010], [0.2302, 0.0965], [0.2188, 0.0902], [0.2112, 0.0852]];
+  lathe(g, T.tread, [[0.3122, -0.0815], [0.3146, -0.069], [0.3157, -0.048], [0.316, -0.017], [0.316, 0.017], [0.3157, 0.048], [0.3146, 0.069], [0.3122, 0.0815]].map(([r,h])=>[r+.0024,h]), 'z', 0, 0, 0, 112);
+  const so = [[.3146,.0815],[.311,.0875],[.303,.094],[.288,.1],[.271,.1025],[.25,.102],[.24,.101],[.235,.102],[.231,.102],[.228,.097],[.218,.09]];
   lathe(g, T.side, so, 'z', 0, 0, 0, 80);
   lathe(g, M.tyre, so.map(([r, h]) => [r, -h]).reverse(), 'z', 0, 0, 0, 40);
-  lathe(g, M.alloy, RIM, 'z', 0, 0, 0, 60);
+  // The bead seats move 12.7 mm radially and 6.35 mm outwards on each side.
+  const profile=RIM.map(([r,z])=>[r+.0127,z*(7/6.5)]);
+  lathe(g, M.alloy,profile,'z',0,0,0,96);
+  for(const r of [.239,.246,.291]) torus(g,M.tyre,r,.00085,'z',0,0,r>.28?.099:.102,84,5);
+  torus(g,M.satin,.222,.0016,'z',0,0,.106,96,6);
   // mounting pad with the centre bore and five recessed bolt holes on 108 mm PCD
   const holes = [circlePts(0, 0, 0.0318, 28)], boltA = [];
   for (let k = 0; k < 5; k++) { const a = (k / 5) * PI * 2 + PI / 2; boltA.push(a); holes.push(circlePts(Math.cos(a) * 0.054, Math.sin(a) * 0.054, 0.011, 12)); }
@@ -215,33 +219,31 @@ function wheelTemplate() {
     nut(g, M.steel, 0.0108, 0.011, 'z', x, y, ET + 0.0215);
     cyl(g, M.steel, 0.0095, 0.0105, 0.004, 'z', x, y, ET + 0.0145, 10);
   }
-  // five pairs of split spokes, slightly dished
-  const sp = [];
-  for (let k = 0; k < 5; k++) {
-    const ac = boltA[k] + PI / 5;
-    for (const sg of [-1, 1]) {
-      const aI = ac + sg * 0.06, aO = ac + sg * 0.25, rI = 0.063, rO = 0.197;
-      const pI = [Math.cos(aI) * rI, Math.sin(aI) * rI], pO = [Math.cos(aO) * rO, Math.sin(aO) * rO];
-      let dx = pO[0] - pI[0], dy = pO[1] - pI[1]; const L = Math.hypot(dx, dy); dx /= L; dy /= L;
-      const nx = -dy, ny = dx, wI = 0.0105, wO = 0.0158;
-      const pts = [[pI[0] - nx * wI, pI[1] - ny * wI], [pO[0] - nx * wO, pO[1] - ny * wO], [pO[0] + nx * wO, pO[1] + ny * wO], [pI[0] + nx * wI, pI[1] + ny * wI]];
-      const geo = new THREE.ExtrudeGeometry(shape(pts), { depth: 0.014, bevelEnabled: true, bevelThickness: 0.0035, bevelSize: 0.0035, bevelSegments: 1, curveSegments: 1 });
-      const pa = geo.attributes.position;
-      for (let i = 0; i < pa.count; i++) {
-        const t = clamp((Math.hypot(pa.getX(i), pa.getY(i)) - rI) / (rO - rI), 0, 1);
-        pa.setZ(i, pa.getZ(i) + lerp(0.0615, 0.0765, t) - 0.003 * Math.sin(t * PI));
-      }
-      geo.computeVertexNormals();
-      sp.push(geo);
+  // Cast spokes. The centre is dished and each broad spoke sweeps
+  // up to a flared fillet where it joins the rolled lip.
+  const sp=[];
+  for(const a of boltA){
+    const half=[[.050,.017],[.062,.028],[.073,.030],[.093,.029],[.141,.0295],[.18,.032],[.194,.035],[.203,.043],[.211,.044]];
+    const outline=half.concat(half.slice().reverse().map(([x,y])=>[x,-y]));
+    const geo=new THREE.ExtrudeGeometry(shape(outline),{depth:.019,bevelEnabled:true,bevelThickness:.004,bevelSize:.004,bevelSegments:4,curveSegments:3});
+    const pos=geo.attributes.position;
+    for(let i=0;i<pos.count;i++){
+      const r=pos.getX(i),v=pos.getY(i),t=clamp((r-.047)/.166,0,1);
+      pos.setZ(i,pos.getZ(i)+.054+.026*Math.sin(t*1.67)+.005*Math.sin(t*Math.PI)-2.4*v*v);
     }
+    geo.rotateZ(a+Math.PI/5);geo.computeVertexNormals();sp.push(geo);
   }
-  addMesh(g, mergeGeometries(sp), M.alloy);
-  // plain centre cap (no badge)
+  addMesh(g,mergeGeometries(sp),M.alloy);
+  for(const a of boltA)torus(g,M.alloyDark,.0115,.0014,'z',Math.cos(a)*.054,Math.sin(a)*.054,.079,18,5);
+  // Hub cover
   lathe(g, M.alloy, [[0.0335, 0.0765], [0.0330, 0.0832], [0.0286, 0.0872], [0.018, 0.0897], [0.0005, 0.0904]], 'z', 0, 0, 0, 28);
   ring(g, M.alloyDark, 0.0322, 0.0352, 0.003, 'z', 0, 0, 0.0785, 28);
+  cyl(g,M.alloyDark,.027,.027,.002,'z',0,0,.09,48);
+  torus(g,M.satin,.018,.0028,'z',0,0,.092,36,6);
+  addMesh(g,new THREE.PlaneGeometry(.045,.011),enamelBar(),0,0,.095);
   // valve and balance weights
-  const va = 18 * D2R;
-  rod(g, M.rubber, [Math.cos(va) * 0.1925, Math.sin(va) * 0.1925, 0.06], [Math.cos(va) * 0.1815, Math.sin(va) * 0.1815, 0.083], 0.0048, 10);
+  const va = 90 * D2R;
+  rod(g, M.rubber, [Math.cos(va) * 0.208, Math.sin(va) * 0.208, 0.06], [Math.cos(va) * 0.1815, Math.sin(va) * 0.1815, 0.083], 0.0048, 10);
   rod(g, M.plastic, [Math.cos(va) * 0.1815, Math.sin(va) * 0.1815, 0.083], [Math.cos(va) * 0.1795, Math.sin(va) * 0.1795, 0.092], 0.0043, 10);
   for (let i = 0; i < 4; i++) { const a = (200 + i * 4.2) * D2R; box(g, M.zinc, 0.004, 0.0125, 0.018, Math.cos(a) * 0.1915, Math.sin(a) * 0.1915, -0.034, 0, 0, a); }
   bake(g);
@@ -252,7 +254,7 @@ function spareTemplate() {
   const g = new THREE.Group();
   lathe(g, T.tread, [[0.2985, -0.05], [0.3015, -0.04], [0.303, -0.015], [0.303, 0.015], [0.3015, 0.04], [0.2985, 0.05]], 'z', 0, 0, 0, 80);
   const so = [[0.2985, 0.05], [0.2935, 0.0565], [0.282, 0.0612], [0.262, 0.0632], [0.242, 0.0615], [0.226, 0.0575], [0.2125, 0.0525]];
-  lathe(g, T.side, so, 'z', 0, 0, 0, 80);
+  lathe(g, M.tyre, so, 'z', 0, 0, 0, 80);
   lathe(g, M.tyre, so.map(([r, h]) => [r, -h]).reverse(), 'z', 0, 0, 0, 56);
   lathe(g, T.steelWheel, [[0.2075, -0.06], [0.212, -0.058], [0.2125, -0.054], [0.205, -0.051], [0.2032, -0.049], [0.2032, -0.036], [0.186, -0.022], [0.186, 0.01], [0.2032, 0.03], [0.2032, 0.049], [0.205, 0.051], [0.2125, 0.054], [0.212, 0.058], [0.2075, 0.06], [0.203, 0.058], [0.199, 0.05], [0.199, 0.032], [0.182, 0.012], [0.182, -0.024], [0.199, -0.036], [0.199, -0.05], [0.203, -0.058], [0.2075, -0.06]], 'z', 0, 0, 0, 56);
   lathe(g, T.steelWheel, [[0.183, 0.012], [0.165, 0.022], [0.12, 0.033], [0.09, 0.04], [0.078, 0.047], [0.076, 0.05]], 'z', 0, 0, 0, 48);
@@ -323,8 +325,8 @@ function buildFront(root, A, tpl) {
 
     // ---- wheel
     const wh = part('wh_' + sid, Cap + ' wheel and tyre', 'wheels',
-      '16 inch, 6.5J alloy wheel on a 205/55 R16 tyre, held on by five bolts rather than studs, as Volvo has always done. Check the pressures cold and look for uneven wear on the inner shoulder, which points to tracking or camber problems.', off,
-      { explode: V(0, 0, s * 0.45), specs: SP({ Tyre: '205/55 R16 91V', Rim: '16 x 6.5J, offset ET52.5', 'Bolt pattern': '5 x 108 mm', 'Centre bore': '63.4 mm' }) });
+      'The UK SE specification pairs a five-spoke Sculptor alloy with a 205/50 R17 tyre. The nominal unloaded diameter is 636.8 mm. Optional 16-inch wheels were also available.', off,
+      { explode: V(0, 0, s * 0.45), specs: SP({ Tyre: '205/50 R17 89W', Rim: '17 x 7J, offset ET52.5', 'Bolt pattern': '5 x 108 mm', 'Centre bore': '63.4 mm' }) });
     const wsp = dyn(grp(wh, FX, WY, Z(FTZ)));
     const wm = tpl.wheel.clone(); if (s < 0) wm.rotation.y = PI; wsp.add(wm);
     A.spins.push(wsp);
@@ -747,8 +749,8 @@ export function buildChassis(ctx) {
 
 // ---------------------------------------------------------------- rear suspension (Control Blade multi-link) and rear brakes
 const RB = { calA: 150 * D2R, earA: [122 * D2R, 178 * D2R] };
-const WHEEL_DESC = '16 inch, 6.5J alloy wheel on a 205/55 R16 tyre, held on by five bolts rather than studs, as Volvo has always done. Check the pressures cold and look for uneven wear on the shoulders, which points to tracking or camber problems.';
-const WHEEL_SPECS = SP({ Tyre: '205/55 R16 91V', Rim: '16 x 6.5J, offset ET52.5', 'Bolt pattern': '5 x 108 mm', 'Centre bore': '63.4 mm' });
+const WHEEL_DESC = 'The UK SE specification pairs a five-spoke Sculptor alloy with a 205/50 R17 tyre. The nominal unloaded diameter is 636.8 mm. Optional 16-inch wheels were also available.';
+const WHEEL_SPECS = SP({ Tyre: '205/50 R17 89W', Rim: '17 x 7J, offset ET52.5', 'Bolt pattern': '5 x 108 mm', 'Centre bore': '63.4 mm' });
 function buildRear(root, A, tpl) {
   A.rear = [];
   for (const s of [1, -1]) {
@@ -1016,7 +1018,11 @@ function buildStructure(root,A,tpl) {
       const liner=p('liner_'+(front?'f':'r')+key,(front?'Front':'Rear')+' wheel arch liner, '+side,'A curved splash shield keeps water, stones and road dirt away from the inner wing.',0,.1,.48*s);
       const arc=(r,i)=>[r*Math.cos(-.27+i*3.68/38),r*Math.sin(-.27+i*3.68/38)];
       const points=Array.from({length:39},(_,i)=>arc(.377,i)).concat(Array.from({length:39},(_,i)=>arc(.367,38-i)));
-      extrude(liner,M.underseal,shape(points),.264,'z',x,.33,s*.718);
+      extrude(liner,T.liner,shape(points),.277,'z',x,.33,s*.727);
+      // Close the light leak behind the outer lip, leaving the hub and
+      // driveshaft open. The backing follows the liner back to the sill.
+      const backing=Array.from({length:39},(_,i)=>arc(.377,i)).concat(Array.from({length:39},(_,i)=>arc(.282,38-i)));
+      extrude(liner,T.liner,shape(backing),.014,'z',x,.33,s*.59);
       for(let i=1;i<38;i+=6){
         const [dx,dy]=arc(.372,i);
         cyl(liner,M.plastic,.006,.006,.005,'z',x+dx,.33+dy,s*.853,8);

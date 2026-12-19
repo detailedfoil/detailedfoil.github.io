@@ -21,3 +21,15 @@ The shared project lives in the **v50/** folder on the **main** branch of **deta
 - `vendor/` contains Three.js r160 and its licence. Keep the import map relative for subdirectory hosting.
 
 The coordinate system uses metres. X points forward, Y up, Z towards the right-hand driver's seat. Ground origin is halfway between the axles. Preserve the part registry, pivots, independent visibility and exploded assembly controls. Never add identifying vehicle details, raw user images, secrets or unrelated project files to this public folder.
+
+## Repeatable checks
+
+Load `/v50/?test` on a WebGL 2 device. When the car appears, run the following in the browser console. This resets the scene to the front three-quarter view when complete.
+
+```js
+await (await import('./js/checks.js')).checkV50()
+```
+
+The test reads the closed model’s transformed mesh vertices, excludes attached handles, mirrors and roof rails from the body figures and measures tracks from wheel pivots. It checks all seven opening panels, the driver’s mirror, steering, right indicators and hazard lights. A pass establishes the model’s dimensions and movement. Local curves still need comparison with reference views.
+
+For a handover after an interrupted session, look at [remote branches](https://github.com/detailedfoil/detailedfoil.github.io/branches) even if no pull request was opened. Check which changes actually touch this directory and compare them with main. If a newer working branch exists, carry those changes forward. Report its name before moving on.

@@ -2,7 +2,7 @@
 // grid patch (so reflections flow across the panel gaps), plus glass, lamps, bumpers, mirrors, wipers and door cards.
 import {
   THREE, V, D2R, lerp, clamp, smooth, part, dyn, grp, box, rbox, cyl, sph, lathe, ring, tube, extrude, torus, shape,
-  circlePts, mono, bolt, M, TEX, canvasTex, plateTex, bake, addMesh,
+  circlePts, mono, bolt, M, TEX, canvasTex, enamelBar, plateTex, bake, addMesh,
 } from './core.js';
 
 // ============================================================== SHAPE (pure math, car frame, metres)
@@ -14,13 +14,13 @@ const S = {};
 // beltline (bottom of the side windows) and the shoulder crease height
 S.belt = mono([[-2.5, 1.035], [-1.95, 1.035], [-1.6, 1.025], [-0.9, 1.006], [0, 0.99], [0.93, 0.97], [1.3, 0.958]]);
 S.yc = mono([[-2.5, 0.93], [-1.95, 0.918], [-1.4, 0.902], [-0.9, 0.89], [0, 0.877], [0.9, 0.864], [1.5, 0.852], [2.0, 0.842], [2.4, 0.835]]);
-S.wmax = mono([[-2.5, 0.880], [-2.0, 0.884], [-1.4, 0.885], [-0.9, 0.882], [0, 0.879], [0.9, 0.877], [1.6, 0.874], [2.0, 0.870], [2.4, 0.866]]);
+S.wmax = mono([[-2.5,.853],[-2.1,.865],[-1.73,.871],[-1.55,.8765],[-1.28,.8766],[-.9,.873],[0,.872],[.9,.873],[1.2,.8766],[1.5,.8766],[1.75,.871],[1.88,.865],[2.4,.851]]);
 S.dLow = mono([[0.10, 0.16], [0.17, 0.085], [0.195, 0.055], [0.215, 0.036], [0.24, 0.022], [0.28, 0.012], [0.34, 0.006], [0.45, 0.002], [0.58, 0], [2, 0]]);
 S.dUp = mono([[-1, 0], [-0.3, 0], [-0.15, 0.002], [-0.07, 0.0065], [-0.02, 0.0115], [-0.006, 0.0145], [0.0, 0.0165], [0.008, 0.0205], [0.03, 0.029], [0.07, 0.042], [0.12, 0.058], [0.18, 0.080], [0.26, 0.112], [0.40, 0.18]]);
 S.kUp = mono([[-2.5, 0.75], [-2.0, 0.6], [-1.6, 0.55], [-1.2, 0.7], [-0.9, 1.0], [0.9, 1.0], [1.3, 1.15], [2.4, 1.2]]);
 S.wtop = mono([[-2.5, 0.635], [-2.0, 0.648], [-1.5, 0.658], [-0.9, 0.662], [0, 0.658], [0.3, 0.640], [0.6, 0.625], [1.0, 0.61]]);
 // front and rear ends: plan-view superellipse corners. tip x at the centreline, corner depth, exponent (all vs height)
-S.xtf = mono([[0.10, 2.0], [0.17, 2.09], [0.22, 2.135], [0.26, 2.162], [0.32, 2.185], [0.40, 2.198], [0.45, 2.20], [0.50, 2.198], [0.555, 2.186], [0.62, 2.170], [0.70, 2.152], [0.75, 2.140], [0.80, 2.125], [0.90, 2.10], [1.2, 2.10]]);
+S.xtf = mono([[0.10, 2.0], [0.17, 2.09], [0.22, 2.135], [0.26, 2.162], [0.32, 2.174], [0.40, 2.182], [0.45, 2.183], [0.50, 2.181], [0.555, 2.178], [0.62, 2.165], [0.70, 2.147], [0.75, 2.140], [0.80, 2.125], [0.90, 2.10], [1.2, 2.10]]);
 S.af = mono([[0.1, 0.30], [0.25, 0.34], [0.45, 0.37], [0.56, 0.41], [0.65, 0.48], [0.75, 0.56], [0.85, 0.62], [1.2, 0.62]]);
 S.nf = mono([[0.1, 2.9], [0.3, 3.1], [0.45, 3.0], [0.60, 2.55], [0.75, 2.25], [0.9, 2.2], [1.2, 2.2]]);
 S.xtr = mono([[0.10, -2.15], [0.18, -2.22], [0.24, -2.275], [0.30, -2.300], [0.40, -2.312], [0.45, -2.314], [0.52, -2.312], [0.58, -2.302], [0.61, -2.290], [0.64, -2.284], [0.80, -2.282], [0.90, -2.279], [0.95, -2.272], [0.99, -2.252], [1.10, -2.206], [1.20, -2.160], [1.30, -2.112], [1.39, -2.064], [1.45, -2.03], [1.6, -1.98]]);
@@ -35,7 +35,7 @@ S.ktop = (x, az) => (x < 0.5 ? 0.035 : x < 1.0 ? lerp(0.035, 0.05, (x - 0.5) / 0
 function flare(x, y) {
   const ax = x > 0 ? 1.32 : -1.32;
   const r = Math.hypot(x - ax, y - 0.33);
-  return 0.0045 * Math.exp(-(((r - 0.415) / 0.04) ** 2)) * clamp((y - 0.15) / 0.1, 0, 1);
+  return 0.0045 * Math.exp(-(((r - 0.399) / 0.034) ** 2)) * clamp((y - 0.15) / 0.1, 0, 1);
 }
 // half width of the lower body side at (x, y)
 function wLow(x, y) { return S.wmax(x) - S.dLow(y) - S.kUp(x) * S.dUp(y - S.yc(x)) + flare(x, y); }
@@ -58,7 +58,7 @@ function hWs(x, az) {
 }
 function hBonnet(x, az) {
   const zr = lerp(0.36, 0.47, clamp((2.1 - x) / 1.05, 0, 1));
-  const plat = 0.0055 * sstep((zr - az) / 0.063 + 0.5);
+  const plat = 0.008 * sstep((zr - az) / 0.052 + 0.5) + .0038*Math.exp(-(((az-zr-.024)/.038)**2));
   const fr = clamp((x - 1.4) / 0.7, 0, 1);
   return S.hb0(x) + plat - (0.030 + 0.025 * fr) * Math.pow(az / 0.74, 3);
 }
@@ -460,7 +460,7 @@ export function buildBody(ctx) {
   const T0 = performance.now();
   const P = M.paint, GM = M.paintInner;
   const black = M.trimGloss.clone(); black.side = THREE.DoubleSide;
-  const glassRear = M.glass.clone(); glassRear.color = new THREE.Color(0x0a1012); glassRear.opacity = 0.48;
+  const glassRear = M.glass.clone(); glassRear.color = new THREE.Color(0x0a1012); glassRear.opacity = 0.595;
   const pf = { gap: [G, G, G, G], fl: [FLD, FLD, FLD, FLD], flMat: GM };
   const sideName = (s) => (s > 0 ? 'right' : 'left');
   const sk = (s) => (s > 0 ? 'r' : 'l');
@@ -609,10 +609,10 @@ export function buildBody(ctx) {
     R.ARr = sideHit(ax[0], ax[1], s);
     R.bumpSide = ends(SV([[ax[0], 0.60], [-1.85, 0.615], [-2.10, 0.64]], s), R.ARr, R.TD);
     R.QF = SV([[-0.955, S.belt(-0.955)], [-0.955, DLO(-0.955)]], s, true);
-    R.QB = SV([[-0.955, S.belt(-0.955)], [-1.30, S.belt(-1.30)], [-1.55, S.belt(-1.55) + 0.004], [-1.70, 1.052], [-1.785, 1.085]], s);
+    R.QB = SV([[-0.955, S.belt(-0.955)], [-1.30, S.belt(-1.30)], [-1.55, S.belt(-1.55) + 0.004], [-1.70, 1.041], [-1.769, 1.052], [-1.785, 1.085]], s);
     R.QBR = last(R.QB);
-    R.QT = SV(dloPts(-0.955, -1.70), s, true);
-    R.QR = ends(SV([[-1.785, 1.085], [-1.806, 1.15], [-1.812, 1.24], [-1.797, 1.31], [-1.757, 1.352], [-1.70, DLO(-1.70)]], s), R.QBR, last(R.QT));
+    R.QT = SV(dloPts(-0.955, -1.615), s, true);
+    R.QR = ends(SV([[-1.785, 1.085], [-1.799, 1.115], [-1.782, 1.18], [-1.729, 1.267], [-1.681, 1.334], [-1.615, DLO(-1.615)]], s), R.QBR, last(R.QT));
   }
 
   // ---------------------------------------------------------------- doors, sills, body sides
@@ -732,36 +732,59 @@ export function buildBody(ctx) {
   const bright=M.satin.clone();bright.side=THREE.DoubleSide;bright.roughness=.18;
   const dark=M.trim.clone();dark.color.setHex(0x080a0c);
   const glassM=M.glass.clone();glassM.opacity=.37;
-  const lamps={},doors={},mirrors=[];
-  const grille=part('b_grille','Upper radiator grille','body','A bright surround and vertical vanes frame the upper air inlet. The intake duct draws its air just behind it.',root,{explode:V(.44,.07,0)});
-  const grEdges=[grilleBot,FC[1].lampIn,grilleTop,FC[-1].lampIn];
-  quad(grille,M.grilleMesh,...grEdges,{off:-.028,uv:[4,1],fl:[.02,.02,.02,.02]});
+  const lamps={},signals={},doors={},mirrors=[];
+  const grille=part('b_grille','Upper radiator grille','body','The early V50 has a satin surround, slim upright vanes and the diagonal Volvo badge bar. The intake duct draws its air just behind it.',root,{explode:V(.44,.07,0)});
+  const aperture=[grilleBot,FC[1].lampIn,grilleTop,FC[-1].lampIn];
+  const gl=FV([[-.304,.579],[-.158,.575],[0,.574],[.158,.575],[.304,.579]]);
+  const gu=FV([[-.336,.715],[-.175,.721],[0,.723],[.175,.721],[.336,.715]]);
+  const cheek=s=>FV([[.304,.579],[.32,.587],[.341,.644],[.35,.7],[.346,.711],[.336,.715]],s);
+  const grEdges=[gl,cheek(1),gu,cheek(-1)];
+  framed(pBumpF,P,...aperture,...grEdges,{gap:[0,G,G, G],res:.015},{fl:.022,flMat:GM});
+  quad(grille,dark,...grEdges,{off:-.031,res:.014});
   const grBorder=outline(grEdges);
   flange(grille,dark,grBorder,null,.033);
-  trim(grille,bright,grBorder,.009,.001);
-  for(let i=-13;i<=13;i++){
-    const z=i*.0273;
-    const rib=FV([[z,.57+.008*Math.abs(i/13)],[z*1.026,.658],[z*1.043,.729-.012*(i/13)**2]],1);
-    trim(grille,M.iron,rib,.006,-.008);trim(grille,bright,rib,.0023,-.002);
+  trim(grille,bright,grBorder,.009,.002);
+  for(let i=-15;i<=15;i++){
+    const z=i*.0199;
+    const rib=FV([[z,.577+.006*(i/15)**2],[z*1.053,.647],[z*1.099,.719-.008*(i/15)**2]]);
+    trim(grille,M.iron,rib,.0065,-.009);trim(grille,bright,rib,.0037,-.001);
+  }
+  const slash=FV([[.30,.58],[.12,.62],[0,.648],[-.148,.677],[-.334,.716]]);
+  const stripe=slash.map(q=>q.clone().addScaledVector(nrm(q),.006));
+  sweep(grille,bright,stripe,rectProf(.022,.008),q=>nrm(q),true,true);
+  const medal=grp(grille,frontHit(.648,0).x+.012,.648,0);medal.rotation.z=.213;
+  cyl(medal,dark,.059,.059,.012,'x',0,0,0,56);
+  torus(medal,bright,.050,.008,'x',.009,0,0,52,8);
+  box(medal,bright,.009,.012,.036,.011,.044,-.044,-.785,0,0);
+  box(medal,bright,.01,.011,.029,.012,.06,-.049);
+  box(medal,bright,.01,.029,.011,.012,.05,-.06);
+  addMesh(medal,new THREE.PlaneGeometry(.127,.031),enamelBar(),.019,0,0,0,Math.PI/2,0);
+  // Raised body-colour rub strips terminate at the wheel arches.
+  function moulding(parent,path,depth=.010){
+    const points=resample(path,Math.max(10,Math.ceil(polyLen(path)/.014)));
+    const path3=points.map((q,i)=>q.clone().addScaledVector(nrm(q),depth*(sstep(Math.min(i,points.length-1-i)/3)-1)-.001));
+    const prof=[[-.027,-.004],[-.026,.002],[-.021,depth*.76],[-.014,depth],[.015,depth],[.022,depth*.73],[.026,.002],[.027,-.004]];
+    sweep(parent,P,path3,prof,p=>nrm(p),true,true);
+    trim(parent,GM,path,.0016,depth);
   }
   for(let i=0;i<3;i++)trim(pBumpF,M.trim,FV([[-.4,.299+i*.041],[.4,.299+i*.041]]),.006,-.024);
   // Keep the display plates anonymous on both ends.
   for(const front of [true,false]){
     const p=front?pBumpF:tg.g,dir=front?1:-1;
-    const loc=grp(p,front?2.205:-2.275,front?.486:.778,0);
+    const loc=grp(p,front?2.186:-2.275,front?.486:.778,0);
     loc.rotation.y=dir*Math.PI/2;
     rbox(loc,M.trim,.542,.128,.022,.009,0,0,0);
     const plate=new THREE.MeshStandardMaterial({map:plateTex('V50 24I',!front),roughness:.34,metalness:.17});
     addMesh(loc,new THREE.PlaneGeometry(.52,.112),plate,0,0,.012);
     for(let x of [-.227,.227])cyl(loc,M.steelDark,.003,.003,.002,'z',x,0,.013,8);
   }
-  const lens=M.lens.clone();lens.opacity=.115;lens.roughness=.09;
+  const lens=M.lens.clone();lens.opacity=.17;lens.roughness=.09;
   const red=lit(M.redLens,0xff1306);red.color.setHex(0x790608);red.opacity=.976;red.roughness=.26;
   const stop=red.clone(),reverse=lit(M.clearLens,0xfff7da),rearFog=red.clone();
   reverse.opacity=.8;reverse.roughness=.15;
-  const lightInner=lit(M.reflector,0xe4efff);lightInner.color.setHex(0x545c65);lightInner.roughness=.36;
+  const lightInner=lit(M.reflector,0xe4efff);lightInner.color.setHex(0x343942);lightInner.roughness=.36;
   const brightBeam=lit(M.lampOff,0xffefcf),dipped=lit(M.lampOff,0xe2edff),fog=lit(M.lampOff,0xffefbf);
-  dipped.color.setHex(0x526076);brightBeam.color.setHex(0x9aa4af);const reflector=M.reflector.clone();reflector.side=THREE.DoubleSide;
+  dipped.color.setHex(0x526076);brightBeam.color.setHex(0xbac5d0);const reflector=M.reflector.clone();reflector.side=THREE.DoubleSide;
   // Each bowl has a stepped lip, recessed reflector, glass optic and ribs.
   function optic(p,y,z,r,m,depth,angle=.7){
     const hit=frontHit(y,z),N=nrm(hit).lerp(V(1,0,0),1-angle).normalize();
@@ -776,26 +799,34 @@ export function buildBody(ctx) {
   }
   for(const s of [-1,1]){
     const C=FC[s],R=RC[s],A=HL[s],T=TL[s],k=sk(s);
-    const indicator=lamps[s]=lit(M.amberLens,0xff7600);indicator.opacity=.89;
+    const indicator=lamps[s]=lit(M.amberLens,0xff7600);indicator.opacity=.92;
+    // Clear side and rear repeaters use an amber bulb under a clear fluted lens.
+    const signal=lit(M.clearLens,0xff6a04);signal.opacity=.91;signal.color.setHex(0xc2c8ca);
+    signals[s]=signal;
     const outlineH=[C.lampBot,C.lampRear,C.lampTop,C.lampIn];
     const hull=outline(outlineH);
     quad(A,lightInner,...outlineH,{off:-.058,res:.025});
     flange(A,M.trim,hull,null,.065);
     quad(A,lens,...outlineH,{gap:[G,G,G,G],off:.0006,res:.013});
     trim(A,dark,hull,.005,.001);trim(A,bright,hull,.003,-.005);
-    optic(A,.648,s*.467,.051,brightBeam,.024);
-    optic(A,.668,s*.607,.064,dipped,.031);
-    optic(A,.698,s*.733,.052,indicator,.027,1);
-    for(let j=0;j<4;j++)trim(A,bright,resample(C.lampBot,36).slice(1,34),.0018,-.01-j*.007);
+    optic(A,.651,s*.477,.057,brightBeam,.023);
+    optic(A,.673,s*.617,.064,dipped,.028);
+    const corner=frontHit(.7,s*.737);
+    const wrap=grp(A,...corner.clone().addScaledVector(nrm(corner),-.018).toArray());
+    wrap.quaternion.setFromUnitVectors(V(1,0,0),nrm(corner));
+    rbox(wrap,indicator,.022,.094,.063,.010,0,0,0);
+    for(let i=-3;i<=3;i++)rbox(wrap,lens,.007,.09,.005,.002,.014,0,i*.0085);
+    // Painted bumper return and a narrow washer cover under each lamp.
+    const cover=roundRect('front',s*.583,.535,.111,.035,.012,1);
+    quad(pBumpF,P,...cover,{off:.003,res:.01});
+    trim(pBumpF,GM,outline(cover),.0015,.004);
+    moulding(pBumpF,trimStart(RH(1.72,.485,0,98,s),q=>Math.abs(q.z)-.358).filter(q=>q.x>1.695),.0078);
+    moulding(pBumpR,trimStart(RH(-1.95,.49,180,72,s),q=>Math.abs(q.z)-.545).filter(q=>q.x< -1.70),.0095);
+    for(let j=0;j<4;j++)trim(A,bright,resample(C.lampBot,36).slice(1,34),.0018,-.012-j*.007);
     const b=BF[s];
     quad(pBumpF,M.texturedBlack,b.b27[2],b.v66,b.b41[2],b.v50,{off:-.045});
     optic(pBumpF,.34,.577*s,.053,fog,.023,1);
     trim(pBumpF,dark,outline([b.b27[2],b.v66,b.b41[2],b.v50]),.006,0);
-    const at=sideHit(1.053,.823,s);
-    const rep=grp(W[s],...at.toArray());
-    rbox(rep,dark,.096,.037,.009,.004,0,0,0);
-    rbox(rep,indicator,.086,.028,.012,.006,0,0,.006*s);
-
     // The combination lamps wrap around the shoulders, then rise beside the glass.
     const tc=[R.lampBot,rev(R.lampFront),R.lampTop,R.tseLamp];
     quad(T,M.satin,...tc,{off:-.015});
@@ -809,14 +840,22 @@ export function buildBody(ctx) {
       trim(T,dark,u,.002,.004);
       for(let j=1;j<4;j++)trim(T,m,band(lerp(a,b,j/4)).slice(from,to+1),.0014,.004);
     };
-    cell(.005,.24,s===1?rearFog:red);cell(.24,.42,reverse,0,11);cell(.24,.42,indicator,11,24);
-    cell(.42,.69,stop);cell(.69,.995,red);
-    const high=RV([[.553,1.087],[.55,1.23],[.538,1.352]],s);
-    const shoulder=RV([[.725,1.06],[.683,1.16],[.645,1.27],[.59,1.352]],s);
+    cell(.005,.19,s===1?rearFog:red);cell(.19,.375,reverse,0,10);cell(.19,.375,signal,10,24);
+    cell(.375,.65,stop);cell(.65,.995,red);
+    const centre=rearHit(.754,s*.693),ringGroup=grp(T,...centre.clone().addScaledVector(nrm(centre),.009).toArray());
+    ringGroup.quaternion.setFromUnitVectors(V(1,0,0),nrm(centre));
+    cyl(ringGroup,reverse,.047,.047,.007,'x',.003,0,0,40);
+    torus(ringGroup,bright,.044,.003,'x',.008,0,0,36,7);
+    torus(ringGroup,reverse,.028,.003,'x',.009,0,0,32,6);
+    // Continue the red spine from the shoulder into the narrow D-pillar.
+    const high=RV([[.563,1.084],[.559,1.22],[.54,1.357]],s);
+    const shoulder=RV([[.735,1.084],[.688,1.17],[.631,1.28],[.591,1.357]],s);
     const strip=[sline(high[0],shoulder[0]),shoulder,sline(last(high),last(shoulder)),high];
-    quad(T,red,...strip,{off:.008,res:.012});
-    trim(T,dark,outline(strip),.004,.006);
-    for(let j=1;j<=10;j++){const y=1.088+j*.023;trim(T,red,RV([[.558-.016*j/10,y],[.708-.114*j/10,y]],s),.0015,.008)}
+    quad(T,red,...strip,{off:.008,res:.011});
+    trim(T,dark,outline(strip),.003,.006);
+    const clear=RV([[.604,1.076],[.599,1.158],[.585,1.232],[.568,1.302]],s);
+    sweep(T,reverse,clear.map(q=>q.clone().addScaledVector(nrm(q),.011)),ellProf(.038,.008,10),q=>nrm(q),true,true);
+    for(let j=1;j<=14;j++){const y=1.084+j*.018;trim(T,red,RV([[.561-.017*j/14,y],[.723-.134*j/14,y]],s),.0014,.008)}
     trim(pBumpR,red,RV([[.55,.392],[.68,.4],[.748,.409]],s),.011,.002);
 
     // Side glass, bright belt line and weather strips.
@@ -835,8 +874,7 @@ export function buildBody(ctx) {
       sweep(handle,P,sp3(path.map(q=>V(...q)),.012),ellProf(.025,.032,10),V(0,1,0),true,true);
       if(front&&s>0)cyl(handle,bright,.007,.007,.007,'z',x-.078,y,z+.038,14);
       const line=front?[[.896,.55],[.48,.552],[.01,.555]]:[[-.01,.555],[-.46,.56],[-.854,.563]];
-      trim(d.g,M.trim,SV(line,s),.019,-.006);
-      trim(d.g,GM,SV(line.map(([a,b])=>[a,b+.011]),s),.003,.008);
+      moulding(d.g,SV(line,s),.008);
       const card=part('b_card_'+id,(front?'Front':'Rear')+' door trim, '+sideName(s),'interior','The moulded door card carries a padded armrest, a storage pocket, a speaker grille and the window controls.',d.g,{explode:V(0,0,-s*.25)});
       const w=front?.865:.815;
       rbox(card,M.dash,w,.652,.06,.025,anchor,.631,.77*s);
@@ -859,17 +897,20 @@ export function buildBody(ctx) {
     trim(QG[s],dark,outline([R.QB,R.QR,R.QT,R.QF]),.008,.001);
     trim(QG[s],bright,R.QB,.004,.004);
     // Housing made from tapered elliptical sections with a flat recessed mirror.
-    const mirror=part('b_mirror_'+k,'Door mirror, '+sideName(s),'body','Adjustable glass sits in a folding housing at the front edge of the door.',D['f'+s].g,{explode:V(.08,.13,.24*s)});
+    const mirror=part('b_mirror_'+k,'Door mirror, '+sideName(s),'body','The painted cap, lens and side indicator sit on the door. The indicator flashes with the corresponding front and rear units.',D['f'+s].g,{explode:V(.08,.13,.24*s)});
     mirrors.push(mirror);
     const base=sideHit(.77,1.012,s);
     rbox(mirror,dark,.128,.082,.026,.012,...base.toArray(),0,0,-.24);
     tube(mirror,dark,[[.784,1.01,.802*s],[.758,.993,.87*s],[.74,1.011,.944*s]],.025,10,8);
     const shell=grp(mirror,.72,1.048,s*.956);shell.rotation.y=-s*.22;
-    const cap=sph(shell,P,.1,.012,0,0,24);cap.scale.set(.705,.68,1.10);
-    const bezel=sph(shell,dark,.10,-.017,0,0,22);bezel.scale.set(.349,.635,1.041);
-    const pane=sph(shell,M.chrome,.10,-.042,.002,0,24);pane.scale.set(.135,.558,.957);
-    trim(W[s],M.trim,SV([[1.012,.557],[.936,.55]],s),.019,-.006);
-    trim(SD[s],M.trim,SV([[-.872,.563],[-.986,.566]],s),.019,-.006);
+    rbox(shell,P,.122,.138,.217,.051,.012,.002,0);
+    rbox(shell,dark,.047,.132,.212,.022,-.033,0,0);
+    rbox(shell,M.chrome,.016,.113,.193,.008,-.055,.001,0);
+    rbox(shell,dark,.099,.029,.184,.013,.004,-.061,0);
+    const blade=sp3([[.073,-.036,.015],[.073,-.036,.05],[.066,-.037,.082],[.049,-.038,.102],[.018,-.039,.108],[-.015,-.039,.107]].map(([x,y,z])=>V(x,y,s*z)),.004);
+    sweep(shell,signal,blade,ellProf(.012,.018,10),V(0,1,0),true,true);
+    moulding(W[s],SV([[.969,.55],[.928,.55]],s),.0064);
+    moulding(SD[s],SV([[-.868,.563],[-.976,.565]],s),.0066);
     // Roof rails follow the roof crown and leave room for the opening tailgate.
     const rail=part('b_rail_'+k,'Roof rail, '+sideName(s),'body','Longitudinal rail with three mounting feet along the roof channel.',root,{explode:V(0,.92,s*.1)});
     const railPts=[[-1.865,0],[-1.805,.032],[-1.68,.057],[-1.08,.064],[-.35,.064],[.02,.05],[.141,.012],[.156,0]].map(([x,h])=>topHit(x,s*.558).add(V(0,h,0)));
@@ -920,8 +961,22 @@ export function buildBody(ctx) {
   const trail=crv(t=>{const z=(t-.5)*1.13;return V(-2.077+.089*z*z,1.421-.121*z*z,z)},32);
   sweep(spoiler,P,trail,[[-.072,-.021],[-.056,.011],[.02,.012],[.082,.003],[.082,-.014],[.008,-.026]],V(0,1,0),true,true);
   rbox(spoiler,stop,.023,.023,.386,.008,-2.155,1.412,0);
-  rbox(tg.g,M.trim,.043,.044,.365,.014,-2.288,.877,0);
-  rbox(tg.g,bright,.018,.01,.357,.004,-2.308,.889,0);
+  rbox(tg.g,P,.033,.046,.56,.012,-2.29,.877,0);
+  rbox(tg.g,bright,.012,.007,.482,.003,-2.302,.86,0);
+  function lettering(label,y,z,width,height){
+    const map=canvasTex(512,96,(g,w,h)=>{
+      g.font='900 80px Arial,sans-serif';g.textBaseline='middle';g.textAlign='center';
+      const tone=g.createLinearGradient(0,13,0,83);
+      for(const [t,col] of [[0,'#fff'],[.46,'#c1c8cd'],[.52,'#889196'],[1,'#eee']])tone.addColorStop(t,col);
+      g.fillStyle=tone;g.setTransform(w/(g.measureText(label).width+9),0,0,1,0,0);g.fillText(label,0.5*(g.measureText(label).width+9),h*.52)
+    });
+    const metal=new THREE.MeshStandardMaterial({map,metalness:.42,roughness:.27,alphaTest:.38});
+    const N=nrm(rearHit(y,z));const at=rearHit(y,z).addScaledVector(N,.006);
+    const badge=addMesh(tg.g,new THREE.PlaneGeometry(width,height),metal,...at.toArray());
+    badge.lookAt(at.clone().add(N));
+  }
+  lettering('VOLVO',.932,0,.203,.039);lettering('V50',.790,-.408,.105,.042);lettering('2.4i',.79,.409,.092,.038);
+
   for (const s of [-1,1])rbox(tg.g,reverse,.019,.01,.06,.004,-2.298,.855,.124*s);
   const pad=crv(t=>V(1.174+.655*t,hBonnet(1.174+.655*t,0)-.039,0),20);
   sweep(bon.g,M.texturedBlack,pad,rectProf(.753,.008),V(0,1,0),true,true);
@@ -957,7 +1012,7 @@ export function buildBody(ctx) {
       v.copy(end).sub(moving.pv.position).applyQuaternion(moving.pv.quaternion).add(moving.pv.position).sub(fixed);
       support.scale.y=v.length();support.quaternion.setFromUnitVectors(yAxis,v.normalize());
     }
-    for(const s of [-1,1])lamps[s].emissiveIntensity=state.blink&&(l.hazard||(s>0?l.indRight:l.indLeft))?3.6:0;
+    for(const s of [-1,1])signals[s].emissiveIntensity=lamps[s].emissiveIntensity=state.blink&&(l.hazard||(s>0?l.indRight:l.indLeft))?3.6:0;
     brightBeam.emissiveIntensity=l.head===2?6:0;dipped.emissiveIntensity=l.head?3.5:0;
     lightInner.emissiveIntensity=l.head===2?1.55:l.head?.7:0;fog.emissiveIntensity=l.fog?4:0;
     red.emissiveIntensity=l.head?.67:0;stop.emissiveIntensity=l.brake?3.6:l.head?.58:0;

@@ -89,7 +89,7 @@ export function initTextures() {
   TEX.sidewall = canvasTex(2048, 64, (g, w, h) => {
     g.fillStyle = '#808080'; g.fillRect(0, 0, w, h);
     g.font = 'bold 34px Arial'; g.fillStyle = '#d0d0d0'; g.textBaseline = 'middle';
-    const t = ['205/55 R16 91V', 'RADIAL TUBELESS', 'M+S', '205/55 R16 91V', 'DOT 2004', 'OUTSIDE'];
+    const t = ['205/50 R17 89W', 'RADIAL TUBELESS', 'M+S', '205/50 R17 89W', 'DOT 2004', 'OUTSIDE'];
     for (let i = 0; i < t.length; i++) g.fillText(t[i], (i / t.length) * w + 20, h * 0.5);
   }, { srgb: false });
   // radiator / condenser core
@@ -154,7 +154,7 @@ function cutVariant(m, capColor = '0.78,0.16,0.10') {
 export function initMaterials() {
   const S = (o) => new THREE.MeshStandardMaterial(o);
   const P = (o) => new THREE.MeshPhysicalMaterial(o);
-  M.paint = P({ color: 0x0c0e12, metalness: 0.42, roughness: .39, clearcoat: .79, clearcoatRoughness: .125, side: THREE.DoubleSide });
+  M.paint = P({ color: 0x0c1015, metalness: .36, roughness: .29, clearcoat: .88, clearcoatRoughness: .115, side: THREE.DoubleSide });
   M.paintInner = S({ color: 0x0d0e10, metalness: 0.3, roughness: 0.55, side: THREE.DoubleSide });
   M.trim = S({ color: 0x0e0f10, metalness: 0.1, roughness: 0.55, side: THREE.DoubleSide });
   M.trimGloss = P({ color: 0x050505, metalness: 0.2, roughness: 0.12, clearcoat: 0.6 });
@@ -172,7 +172,7 @@ export function initMaterials() {
   M.clearLens = P({ color: 0xdfe4e8, metalness: 0, roughness: 0.1, transparent: true, opacity: 0.5, emissive: 0xffffff, emissiveIntensity: 0 });
   M.rubber = S({ color: 0x141414, metalness: 0, roughness: 0.92 });
   M.tyre = S({ color: 0x161616, metalness: 0, roughness: 0.88 });
-  M.alloy = S({ color: 0xb8bcc2, metalness: 0.92, roughness: 0.22 });
+  M.alloy = S({ color: 0xc5c9cf, metalness: 0.76, roughness: 0.25 });
   M.alloyDark = S({ color: 0x5e6268, metalness: 0.9, roughness: 0.35 });
   M.alu = S({ color: 0xa9adb1, metalness: 0.75, roughness: 0.48 });
   M.aluDark = S({ color: 0x7d8186, metalness: 0.75, roughness: 0.52 });
@@ -393,3 +393,14 @@ export function bake(root, { shadows = true } = {}) {
 }
 // bake every registered part
 export function bakeAll() { for (const p of PARTS.values()) bake(p); }
+
+// Blue enamel and bright type on the iron-mark bar, used on grille and hub caps.
+export function enamelBar(){
+  if(!M.enamelBar)M.enamelBar=new THREE.MeshStandardMaterial({
+    metalness:.16,roughness:.26,map:canvasTex(512,120,(g,w,h)=>{
+      g.fillStyle='#123568';g.fillRect(0,0,w,h);g.strokeStyle='#c9d0d8';g.lineWidth=8;g.strokeRect(4,4,w-8,h-8);
+      g.textAlign='center';g.textBaseline='middle';g.font='bold 87px Georgia,serif';g.fillStyle='white';
+      [...'VOLVO'].forEach((c,i)=>g.fillText(c,78+89*i,65));
+    })});
+  return M.enamelBar;
+}

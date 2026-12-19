@@ -1,0 +1,81 @@
+// On /v50/?test, run await (await import('./js/checks.js')).checkV50()
+// This uses only the workshop's own Three.js instance and test controls.
+export async function checkV50(a = window.APP) {
+  if (!a?.ready || !new URLSearchParams(location.search).has('test')) {
+    throw Error('Load the workshop with ?test and wait until the car is ready.');
+  }
+  const {THREE, PARTS} = a;
+  const check = (ok, label) => { if (!ok) throw Error('V50 check failed at ' + label); };
+  const v = new THREE.Vector3();
+  // Measure individual parts without a mirror or handle inflating its parent door.
+  function bounds(id) {
+    const part = PARTS.get(id), box = new THREE.Box3();
+    check(part, id);
+    function visit(o) {
+      if (o !== part && o.userData.part) return;
+      if (o.isMesh) {
+        const p = o.geometry.getAttribute('position');
+        for (let i = 0; i < p.count; i++) {
+          v.fromBufferAttribute(p, i).applyMatrix4(o.matrixWorld);
+          check(Number.isFinite(v.x + v.y + v.z), id);
+          box.expandByPoint(v);
+        }
+      }
+      o.children.forEach(visit);
+    }
+    visit(part);
+    return box;
+  }
+  const frame = async opts => {
+    await a.test({reset:true,view:'front34', ...opts});
+    a.root.updateMatrixWorld(true);
+    check(!a.buildErrors.length && !Object.values(a.modules).some(m => m?._err), 'module errors');
+  };
+  const lit = id => {
+    let yes = false;
+    PARTS.get(id).traverse(o => { if (o.material?.emissiveIntensity > 3) yes = true; });
+    return yes;
+  };
+  try {
+    await frame({});
+    check(PARTS.size === 311, 'part count');
+    const skin = new THREE.Box3(), all = {};
+    for (const id of PARTS.keys()) {
+      all[id] = bounds(id);
+      if (id.startsWith('b_') && !/^b_(handle|mirror|rail)_/.test(id)) skin.union(all[id]);
+    }
+    const size = b => b.getSize(new THREE.Vector3());
+    const mid = id => all[id].getCenter(new THREE.Vector3());
+    const measurements = {};
+    function mm(label, metres, goal) {
+      const actual = +(metres * 1000).toFixed(2);
+      measurements[label] = actual;
+      check(Math.abs(actual - goal) < .5, label + ' measured ' + actual + ' mm, expected ' + goal);
+    }
+    mm('Body length', size(skin).x, 4514);
+    mm('Body width without mirrors or handles', size(skin).z, 1770);
+    mm('Roof height without rails', all.b_roof.max.y, 1452);
+    // Use the rotation pivots. The alloy lip and hub cap are asymmetric.
+    const hub = id => PARTS.get('wh_' + id).children.find(o => o.userData.dyn).getWorldPosition(new THREE.Vector3());
+    mm('Wheelbase', hub('fr').x - hub('rr').x, 2640);
+    for (const end of ['f','r']) {
+      const r = all['wh_' + end + 'r'], l = all['wh_' + end + 'l'];
+      mm(end === 'f' ? 'Front track' : 'Rear track', hub(end + 'r').z - hub(end + 'l').z, end === 'f' ? 1535 : 1531);
+      for (const wheel of [r, l]) {
+        mm('Road tyre diameter', size(wheel).y, 636.8);
+        check(Math.abs(wheel.min.y) < .0005, 'ground contact');
+      }
+    }
+    const ids = ['b_door_fl','b_door_fr','b_door_rl','b_door_rr','b_mirror_r','b_bonnet','b_tailgate','b_fuel_flap'];
+    const doors = Object.fromEntries(Object.keys(a.state.doors).map(k => [k, 1]));
+    await frame({state:{doors, steer:.38, steerTarget:.38, blink:true, lights:{indRight:1}}});
+    for (const id of ids) check(mid(id).distanceTo(bounds(id).getCenter(new THREE.Vector3())) > .03, id + ' pivot');
+    check(size(bounds('wh_fr')).z > size(all.wh_fr).z + .05, 'steering');
+    for (const id of ['b_mirror_','b_taillamp_','b_headlamp_']) check(lit(id+'r') && !lit(id+'l'), id+'right');
+    await frame({state:{blink:true,lights:{hazard:1}}});
+    for (const side of ['l','r']) check(lit('b_mirror_'+side), 'hazard ' + side);
+    await frame({state:{blink:false,lights:{hazard:1}}});
+    check(!lit('b_mirror_r') && !lit('b_mirror_l'), 'hazards off phase');
+    return {parts:PARTS.size, mm:measurements, movingParts:'passed'};
+  } finally { await frame({}); }
+}

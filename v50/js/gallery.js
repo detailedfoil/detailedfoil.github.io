@@ -84,6 +84,10 @@ export async function gallery(reason){
     body.append(p);
     body.insertAdjacentHTML('beforeend','<p class="note">For free orbit, running engine, part removal and the guided tour, open this page in a browser with WebGL 2 enabled.</p><button class="btn pri" id="retry">Retry 3D</button>');
     $('retry').onclick=()=>location.reload();
+    const handover=document.createElement('button');
+    handover.className='btn';handover.textContent='Project handover';
+    handover.onclick=()=>{location.href='./handover.html'};
+    body.append(handover);
   };
   let parts;
   $('guide').onclick=async()=>{

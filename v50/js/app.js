@@ -165,7 +165,7 @@ const dims = new THREE.Group(); dims.visible = false; root.add(dims);
   const zl = 1.12; seg([[-2.314, y0, zl], [2.2, y0, zl], [-2.314, y0, zl - tk], [-2.314, y0, zl + tk], [2.2, y0, zl - tk], [2.2, y0, zl + tk], [-2.314, y0, zl - tk], [-2.314, 0.45, zl - tk], [2.2, y0, zl - tk], [2.2, 0.45, zl - tk]]);
   label('Length 4,514 mm', 0.2, 0.1, zl);
   // wheelbase along the left side
-  const zw = -1.08; seg([[-1.32, y0, zw], [1.32, y0, zw], [-1.32, y0, zw - tk], [-1.32, y0, zw + tk], [1.32, y0, zw - tk], [1.32, y0, zw + tk], [-1.32, y0, zw + tk], [-1.32, 0.316, -0.8], [1.32, y0, zw + tk], [1.32, 0.316, -0.8]]);
+  const zw = -1.08; seg([[-1.32, y0, zw], [1.32, y0, zw], [-1.32, y0, zw - tk], [-1.32, y0, zw + tk], [1.32, y0, zw - tk], [1.32, y0, zw + tk], [-1.32, y0, zw + tk], [-1.32, 0.3184, -0.8], [1.32, y0, zw + tk], [1.32, 0.3184, -0.8]]);
   label('Wheelbase 2,640 mm', 0, 0.1, zw, 0.95);
   // width across the front
   const xw = 2.55; seg([[xw, y0, -0.885], [xw, y0, 0.885], [xw - tk, y0, -0.885], [xw + tk, y0, -0.885], [xw - tk, y0, 0.885], [xw + tk, y0, 0.885], [xw, y0, -0.885], [2.05, y0, -0.885], [xw, y0, 0.885], [2.05, y0, 0.885]]);
@@ -174,7 +174,7 @@ const dims = new THREE.Group(); dims.visible = false; root.add(dims);
   const xh = -2.62, zh = 0.75; seg([[xh, 0, zh], [xh, 1.452, zh], [xh - tk, 1.452, zh], [xh + tk, 1.452, zh], [xh - tk, 0.004, zh], [xh + tk, 0.004, zh], [xh, 1.452, zh], [-1.95, 1.452, 0.35]]);
   label('Height 1,452 mm', xh, 0.8, zh, 0.95);
   // front track between the tyre centres
-  seg([[1.32, 0.316, -0.7675], [1.32, 0.316, 0.7675]]);
+  seg([[1.32, 0.3184, -0.7675], [1.32, 0.3184, 0.7675]]);
   label('Front track 1,535 mm', 1.32, 0.44, 0, 0.8);
 })();
 export function setDims(on) { view.dims=dims.visible=on; markShadows(); }
@@ -424,7 +424,7 @@ function simulate(dt) {
   else s.wheelSpeed *= Math.exp(-dt * (s.brake > 0.1 ? 3 : 0.35));
   if (s.brake > 0.1 && !s.inGear) s.wheelSpeed *= Math.exp(-dt * 3);
   if(Math.abs(s.wheelSpeed)<.003)s.wheelSpeed=0;
-  s.speedKmh = Math.abs(s.wheelSpeed) * 0.316 * 3.6;
+  s.speedKmh = Math.abs(s.wheelSpeed) * 0.3184 * 3.6;
   const ts = s.timeScale;
   s.theta += engW * dt * ts;
   s.wheelAngle += s.wheelSpeed * dt * ts;

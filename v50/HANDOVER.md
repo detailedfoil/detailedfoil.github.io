@@ -1,15 +1,21 @@
 # Current V50 handover
 
-## Current checkpoint
+## Exterior checkpoint on main
 
-The 2004 Volvo V50 2.4i SE right-hand-drive five-speed manual workshop has 311 selectable parts. The original model and the research tables have been brought together here. The shared GitHub folder is the place to continue. Check recent commits and any open V50 pull requests before starting.
+The 2004 UK Volvo V50 2.4i SE has right-hand drive, a five-speed manual and 311 selectable parts. The exterior update covers the bumpers and body sides, grille and badge, quarter glass, headlamps, tail lamps, door mirrors with working indicators and five-spoke wheels. The gallery and parts list have been refreshed. Before editing, check remote branches, recent commits and open V50 pull requests for newer work.
 
 ## Next task
 
-Correct the exterior dimensions, wheel design and early lamp layout against the research notes. Keep the 2,640 mm wheelbase, axle tracks and roof height. Verify doors, mirrors, lights, wheel articulation and fallback renders. Keep mechanical changes in a later checkpoint.
+Start with the five-cylinder engine in js/engine.js. Compare the main journals and piston pins with research/Model-comparison.csv and W193 in research/Workshop.csv. Check the 65 mm main journals and 21 × 57 mm pins against the B5244S4 references before changing the mating surfaces. Preserve the 90 mm stroke and 147 mm rod centres. Check the cutaway through two crank revolutions, then save a working checkpoint. Leave the rings, valve train and accessory belts for the next pass.
 
-## Verification and limits
+## Verification
 
-The initial scene built with 311 parts and no module errors in a local WebGL render test. The baseline model dimensions in research/Model-comparison.csv predate exterior changes. The SE wheel design is a period default, and the installed wheels and black paint code remain unverified. No exact factory surface model is available.
+The local WebGL test loaded 311 parts with no module errors. Measured length, body width and roof height round to 4,514 × 1,770 × 1,452 mm, excluding handles, mirrors and rails. Wheelbase is 2,640 mm. Front and rear tracks measure 1,535 and 1,531 mm. The pivot, steering and indicator tests in js/checks.js passed. All 48 turntable frames and eight detail views were rendered again.
 
-Commit small working checkpoints. At each handoff replace this note with the latest state, checks and next action, including any unmerged branch name. A GitHub commit preserves the work even if the chat ends.
+## Remaining uncertainty
+
+Body curves, hidden components and small trim details are reconstructed. The 17-inch Sculptor wheels with 205/50 R17 tyres are the UK SE brochure default. The particular car’s wheels and black paint code are unconfirmed. The comparison and parts CSVs record the earlier model. Keep them for reference.
+
+## Handing over
+
+Update this file with the latest checks, remaining work and any unfinished branch. Push each working checkpoint early. Only pushed work is available to the next session. Keep edits inside v50/ and keep personal identifiers, private photos and third-party photo archives out of the repository.
