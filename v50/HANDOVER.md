@@ -97,7 +97,13 @@ Body shape first, then fit the parts. The owner prefers this order, so parts are
 
 1. Both axle stations are about 22 mm per side wider in plan than the drawing (model 878 to 880 mm, drawing 853 to 858 mm). The tyres sit close to that line (205/50 R17 tread edge at about 0.85 m), so check them before narrowing the wings and quarters.
 2. The top of the tailgate in the side view is the one place where the side elevation misses the drawing.
-3. There is no orthographic front or rear elevation. The front uses the UK brochure photo. The Wikimedia Commons rear photo was refused with HTTP 429 and needs another try.
+3. There is no orthographic front or rear elevation. The front uses the UK brochure photo. The owner supplied photos of the rear of the real car. They stay out of the repository, and only these derived findings are recorded here. A camera was fitted to the number plate (520 × 111 mm) in the most square-on photo, the model was rendered from the same camera, and the two were compared:
+   - The tail lamps run from the bumper ledge up to the underside of the roof spoiler, as the model already has.
+   - The bumper carries a wide, flat load ledge with a grey protective strip, standing proud of the tailgate's lower edge. From the camera it reads about 8 cm deep. The model's bumper top is a narrow edge.
+   - The spoiler is deeper and the visible glass top lower than the model's. The spoiler's rear face plus the glass's black band is about 110 px taller in the photo, roughly 8 to 12 cm.
+   - The bumper's lower edge sits about 4 to 5 cm higher than the model's.
+   - Both the old square rear and the new taper were tested over a range of focal lengths, since the photos carry no EXIF data. The old rear is too wide at every one. The foot of each tail lamp stands about 5 to 6 cm further out than the bumper corner below it. The plan drawing fixes the outer outline, so the lamp foot should carry that outline, and the bumper corners should step in under it between X −2.0 and −2.2 m.
+   - A square-on photo from 4 to 5 m behind at about 1 m height, on the 1× lens, would pin the focal length down and confirm the step.
 4. Then fit the parts listed under the front and rear plan shapes, and re-render the fallback gallery in views/ with a committed script so the 48 turntable framings can be repeated.
 
 The bonnet inner panel is 30 mm deep, so it overlaps the release cable (12 mm below the skin) and the slam panel (20 mm below the skin). This is hidden while the bonnet is closed.
