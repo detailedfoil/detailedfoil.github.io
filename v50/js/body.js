@@ -502,11 +502,12 @@ export function buildBody(ctx) {
     const C = (FC[s] = {});
     const cL = [1.80, 0.62, 0.45];
     // Level top edge under the bonnet; the lower edge tapers up to a tip above the front of the arch (brochure profile).
-    C.lampTop = RP(cL, [[2.138, 0.722, 0.40], [2.09, 0.726, 0.53], [2.00, 0.729, 0.645], [1.90, 0.732, 0.725], [1.80, 0.736, 0.77]], s);
-    C.lampBot = RP(cL, [[2.168, 0.572, 0.385], [2.15, 0.580, 0.53], [2.06, 0.596, 0.67], [1.90, 0.620, 0.79], [1.72, 0.648, 0.835], [1.64, 0.672, 0.845]], s);
+    C.lampTop = RP(cL, [[2.128, 0.724, 0.455], [2.09, 0.726, 0.53], [2.00, 0.729, 0.645], [1.90, 0.732, 0.725], [1.80, 0.736, 0.77]], s);
+    C.lampBot = RP(cL, [[2.158, 0.574, 0.45], [2.15, 0.580, 0.53], [2.06, 0.596, 0.67], [1.90, 0.620, 0.79], [1.72, 0.648, 0.835], [1.64, 0.672, 0.845]], s);
     C.LA = C.lampBot[0]; C.LB = C.lampTop[0]; C.LC = last(C.lampTop); C.LD = last(C.lampBot);
     C.lampRear = ends(RP(cL, [[1.64, 0.672, 0.845], [1.648, 0.702, 0.845], [1.70, 0.724, 0.83], [1.80, 0.736, 0.77]], s), C.LD, C.LC);
-    C.lampIn = ends(RP(cL, [[2.168, 0.572, 0.385], [2.155, 0.65, 0.392], [2.138, 0.722, 0.40]], s), C.LA, C.LB);
+    // Inner end stands about 105 mm clear of the grille surround (0.15 of the grille width in the brochure front elevation).
+    C.lampIn = ends(RP(cL, [[2.158, 0.574, 0.45], [2.145, 0.65, 0.452], [2.128, 0.724, 0.455]], s), C.LA, C.LB);
     C.AR0 = sideHit(...archXY(1.32, 40), s);
     C.joint = ends(sline(C.AR0, C.LD, 16), C.AR0, C.LD);
     C.BR = topHit(1.05, 0.745 * s);
@@ -515,8 +516,9 @@ export function buildBody(ctx) {
     C.DF0 = C.doorF[0]; C.DF1 = last(C.doorF);
     C.cowlCorner = ends(sline(C.DF1, C.BR, 10), C.DF1, C.BR);
   }
-  const grilleTop = ends(FV([[-0.40, 0.722], [-0.2, 0.731], [0, 0.734], [0.2, 0.731], [0.40, 0.722]], 1), FC[-1].LB, FC[1].LB);
-  const grilleBot = ends(FV([[-0.385, 0.572], [0, 0.566], [0.385, 0.572]], 1), FC[-1].LA, FC[1].LA);
+  // The grille aperture runs out to the lamp corners, so the painted surround fills the gap between grille and lamps.
+  const grilleTop = ends(FV([[-0.455, 0.724], [-0.40, 0.722], [-0.2, 0.731], [0, 0.734], [0.2, 0.731], [0.40, 0.722], [0.455, 0.724]], 1), FC[-1].LB, FC[1].LB);
+  const grilleBot = ends(FV([[-0.45, 0.574], [-0.385, 0.572], [0, 0.566], [0.385, 0.572], [0.45, 0.574]], 1), FC[-1].LA, FC[1].LA);
   const [gbL, gbR] = splitAt(grilleBot, (p) => p.z);
   const gbHalf = { 1: gbR, '-1': rev(gbL) };
 
@@ -829,18 +831,18 @@ export function buildBody(ctx) {
     quad(A,lens,...outlineH,{gap:[G,G,G,G],off:.0006,res:.013});
     trim(A,dark,hull,.005,.001);trim(A,bright,hull,.003,-.005);
     // Inboard rectangular high beam, central projector and outboard reflector.
-    const mainHit=frontHit(.655,.477*s);
+    const mainHit=frontHit(.655,.503*s);
     const highCup=grp(A,...mainHit.clone().addScaledVector(nrm(mainHit),-.024).toArray());
     highCup.quaternion.setFromUnitVectors(V(1,0,0),nrm(mainHit));
-    rbox(highCup,reflector,.04,.109,.125,.018,-.004,0,0);
-    rbox(highCup,brightBeam,.018,.092,.11,.009,.008,0,0);
+    rbox(highCup,reflector,.04,.109,.075,.018,-.004,0,0);
+    rbox(highCup,brightBeam,.018,.092,.062,.009,.008,0,0);
     for(let j=-4;j<=4;j++){
       const x=.018-.008*(j/4)**2;
-      box(highCup,reflector,.003,.011,.089,x,j*.009,0,0,0,j*.105);
+      box(highCup,reflector,.003,.011,.052,x,j*.009,0,0,0,j*.105);
     }
     cyl(highCup,brightBeam,.012,.015,.014,'x',.015,0,0,20);
-    optic(A,.701,.696*s,.049,brightBeam,.029,.86);
-    optic(A,.674,s*.595,.068,dipped,.026);
+    optic(A,.701,.705*s,.044,brightBeam,.029,.86);
+    optic(A,.674,s*.605,.060,dipped,.026);
     const corner=frontHit(.718,s*.768);
     const wrap=grp(A,...corner.clone().addScaledVector(nrm(corner),-.018).toArray());
     wrap.quaternion.setFromUnitVectors(V(1,0,0),nrm(corner));

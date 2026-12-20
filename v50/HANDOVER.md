@@ -4,13 +4,20 @@
 
 The 2004 UK Volvo V50 2.4i SE has right-hand drive, a five-speed manual and 311 selectable parts. The current branch includes the revised door openings and hinges, front and rear glass, roof rails, side and interior pillar trims, grille and lower intakes, lamp housings, hatch, rear bumper and sculpted wheels. See research/Geometry.md for the drawings, photographic references and estimated stations. All 48 exterior frames and eight other views have been rendered again.
 
-## In progress: grille-to-headlamp gap
+## Grille-to-headlamp gap
 
-Branch `claude/stoic-heisenberg-3fk9zo`, restarted from main at 68db90e. Findings before any change:
+On branch `claude/stoic-heisenberg-3fk9zo`, restarted from main at 68db90e. Not merged yet.
 
-- In the brochure front elevation the grille surround is 281 px wide, and the body-coloured gap to each lamp's inner edge is 42 to 44 px, about 0.15 of the grille width. Grille and lamp ends are at almost the same depth, so the ratio does not depend on the camera. On the model's 0.70 m grille that is a gap of about 105 mm. The model's lamp inner edge (`C.lampIn`, z 0.385 to 0.40) leaves 35 to 50 mm.
-- Plan: move the lamp's inner end out to z ≈ 0.455 and extend `grilleTop` and `grilleBot` to the new lamp corners. The existing body-coloured surround between the aperture and the grille edges then widens by itself, with no new panel. The grille, the level lamp tops and the bonnet centreline stay as they are. Move the inboard headlamp optics so they stay inside the shorter lamp.
-- The brochure also suggests the lamp's inner top sits about 40 mm above the grille top, but that depends on the unknown camera height, so heights are left alone.
+In the brochure front elevation, the body-coloured gap between the grille surround and each lamp's inner edge is about 0.15 of the grille width (42 to 44 px against 281 px). Grille and lamp ends sit at almost the same depth, so the ratio does not depend on the camera. On the model's 0.70 m grille that is a gap of about 105 mm. The model had 35 to 50 mm.
+
+Changes in js/body.js:
+
+- `C.lampIn` and the first points of `C.lampTop` and `C.lampBot` move the lamp's inner end out to z ≈ 0.455 m.
+- `grilleTop` and `grilleBot` now run out to the new lamp corners. The existing painted surround between the grille aperture and the grille edges fills the gap, so no new panel was needed. The bonnet front edge and the bumper top edge follow automatically.
+- The inboard high-beam unit is narrower (75 mm) and centred at z = 0.503 m. The projector (60 mm radius) and the main reflector (44 mm radius) move outboard slightly to stay inside the shorter lamp.
+- Unchanged: the grille, the level lamp tops, the bonnet centreline and all heights. The brochure suggests the lamp's inner top may sit about 40 mm above the grille top, but that depends on the unknown camera height.
+
+Checks: in the model's front view the gap is now 33 px against a 224 px grille (0.147). With the trim included, the lamp starts at z = 0.436 m. `checkV50()` passed with 311 parts and no errors, and the panel clearance list is identical to main.
 
 ## Headlamps and bonnet front corners
 
@@ -56,7 +63,7 @@ Changes in js/engine.js, named in `E` (figures in millimetres):
 
 ## Next task
 
-Exterior, front end. In js/body.js, widen the body-coloured gap between the grille surround and each headlamp's inner end from about 50 mm to about 100 mm, as the brochure front elevation and the Commons front photo show. That needs a separate grille-aperture side curve and a small bumper filler patch between it and `C.lampIn`, with `bonFront` and the `bumpU` top edge following. Keep the level lamp tops, the grille size and the bonnet centreline. Then look at the nose: in the brochure profile overlay, the model's bumper top over its first 150 mm is 30 to 45 mm higher and slightly longer than the photo's.
+Exterior, nose. In the brochure profile overlay (method in research/Geometry.md), the model's centreline silhouette runs 30 to 45 mm high between x ≈ 1.85 and 2.06 m, and its nose sits slightly further forward. From the windscreen to x ≈ 1.8 m it matches to within about 20 mm. The heights are close to the camera height, so they hold whatever the camera distance. The extra length does not, so measure it before acting on it. The likely change is to the front control points of `S.hb0` in js/body.js, keeping the grille top at about 0.734 m and avoiding a crease where the slope steepens. Recheck the bonnet inner clearance and the panel clearance list afterwards.
 
 Two follow-ups for a later pass. The fallback gallery in views/ still shows the earlier lamps: re-render it with a committed script so the 48 turntable framings can be repeated. The bonnet inner panel is 30 mm deep, so it now overlaps the release cable (12 mm below the skin) and the slam panel (20 mm below the skin). This is hidden while the bonnet is closed.
 
