@@ -29,8 +29,8 @@ S.xtf = mono([[0.10, 2.0], [0.17, 2.09], [0.22, 2.135], [0.26, 2.162], [0.32, 2.
 // Front corners follow the January 2004 plan drawing: a near-elliptical sweep about 0.61 m deep at every height.
 S.af = mono([[0.1, 0.52], [0.25, 0.58], [0.45, 0.61], [0.56, 0.61], [0.65, 0.61], [0.75, 0.61], [0.85, 0.62], [1.2, 0.62]]);
 S.nf = mono([[0.1, 2.5], [0.3, 2.4], [0.45, 2.35], [0.60, 2.35], [0.75, 2.25], [0.9, 2.2], [1.2, 2.2]]);
-// Rear profile from the January 2004 side drawing: the bumper stands about 85 mm proud of the tailgate as a load ledge at 0.61 to 0.64 m (628 mm sill height), and its lower part sweeps forward.
-S.xtr = mono([[0.10, -2.06], [0.18, -2.13], [0.24, -2.175], [0.28, -2.235], [0.32, -2.268], [0.36, -2.292], [0.40, -2.308], [0.435, -2.314], [0.457, -2.314], [0.487, -2.305], [0.52, -2.303], [0.56, -2.300], [0.59, -2.290], [0.61, -2.268], [0.625, -2.247], [0.64, -2.232], [0.66, -2.226], [0.80, -2.224], [0.90, -2.222], [0.95, -2.216], [0.99, -2.205], [1.03, -2.188], [1.10, -2.148], [1.19, -2.082], [1.27, -2.018], [1.31, -1.99], [1.35, -1.957], [1.39, -1.92], [1.45, -1.85], [1.6, -1.70]]);
+// Rear profile from the January 2004 side drawing (outer edge of its lines): the bumper stands about 80 mm proud of the tailgate, its load ledge sloping back from 0.633 to 0.565 m, the rub strip at 0.49 to 0.54 m is its fullest point, and its lower part sweeps forward.
+S.xtr = mono([[0.10, -2.06], [0.18, -2.13], [0.24, -2.175], [0.28, -2.235], [0.32, -2.268], [0.36, -2.290], [0.40, -2.299], [0.435, -2.304], [0.465, -2.305], [0.49, -2.306], [0.535, -2.306], [0.552, -2.304], [0.565, -2.298], [0.577, -2.286], [0.596, -2.262], [0.614, -2.241], [0.633, -2.231], [0.66, -2.226], [0.80, -2.224], [0.90, -2.222], [0.95, -2.216], [0.99, -2.205], [1.03, -2.188], [1.10, -2.148], [1.19, -2.082], [1.27, -2.018], [1.31, -1.99], [1.35, -1.957], [1.39, -1.92], [1.45, -1.85], [1.6, -1.70]]);
 // Rear, up to the shoulder: a flat face +/- zr0 wide, then a rounded corner, fitted to the plan drawing: bumper height (to 0.59 m) and lamp height (0.64 to 0.95 m) separately, within 12 mm. Above 1.25 m the earlier corner is kept.
 S.ar = mono([[0.1, 0.47], [0.3, 0.52], [0.59, 0.52], [0.64, 0.54], [0.95, 0.54], [1.25, 0.39], [1.45, 0.40], [1.6, 0.4]]);
 S.nr = mono([[0.1, 1.9], [0.3, 1.7], [0.59, 1.7], [0.64, 2.55], [0.95, 2.55], [1.25, 2.75], [1.4, 2.7], [1.6, 2.7]]);
@@ -102,6 +102,8 @@ function F(x, y, z) {
   return smax(smax(fp, ft, S.ktop(x, az)), fb, 0.03);
 }
 // SHAPE-END
+// The body field and its shape curves, so the interior trims follow the current skin instead of a copy.
+export const SHAPE = { F, S };
 
 // ============================================================== surface tools
 const _g = V();
@@ -819,6 +821,7 @@ export function buildBody(ctx) {
   }
   const lens=M.lens.clone();lens.opacity=.17;lens.roughness=.09;
   const red=lit(M.redLens,0xff1306);red.color.setHex(0x9f030b);red.opacity=.976;red.roughness=.26;
+  const loadGrey=M.texturedBlack.clone();loadGrey.color.setHex(0x4a4d50);loadGrey.roughness=.95;
   const stop=red.clone(),reverse=lit(M.clearLens,0xfff7da),rearFog=red.clone(), upperClear=lit(M.clearLens,0xffe5de);
   upperClear.opacity=.85;reverse.color.setHex(0x909598);reverse.opacity=.89;reverse.roughness=.15;
   const lightInner=lit(M.reflector,0xe4efff);lightInner.color.setHex(0x626973);lightInner.roughness=.23;
@@ -871,7 +874,7 @@ export function buildBody(ctx) {
     quad(pBumpF,P,...cover,{off:.003,res:.01});
     trim(pBumpF,GM,outline(cover),.0015,.004);
     moulding(pBumpF,trimStart(RH(1.72,.485,0,98,s),q=>Math.abs(q.z)-.358).filter(q=>q.x>1.695),.0078);
-    moulding(pBumpR,RH(-1.95,.512,180,92,s).filter(q=>q.x< -1.882),.007);
+    moulding(pBumpR,RH(-1.95,.512,180,92,s).filter(q=>q.x< -1.882&&Math.abs(q.z)>.45),.007);   // the grey rub strip covers the back
     for(let j=0;j<4;j++)trim(A,bright,resample(C.lampBot,36).slice(1,34),.0018,-.012-j*.007);
     const b=BF[s];
     // Radiused outer ends and the sloping inner divider of the lower intakes.
@@ -929,9 +932,11 @@ export function buildBody(ctx) {
       let u=j*tau/22;
       box(ringGroup,bright,.002,.0015,.016,.008,.045*Math.cos(u),.045*Math.sin(u),u+Math.PI*.5,0,0);
     }
-    // Painted returns sit below a ribbed loading strip.
-    const lip=RV([[0,.57],[.328,.57],[.52,.574],[.563,.578]],s);
-    sweep(pBumpR,M.trim,lip.map(q=>q.clone().addScaledVector(nrm(q),.003)),rectProf(.032,.007),q=>nrm(q),true,true);
+    // Grey textured rub strip in one piece across the back, between the corner towers, standing about 7 mm proud
+    // below the load ledge. The owner's photos, cast onto this skin through the camera fitted to the plate, put the grey
+    // band at about 0.485 to 0.575 m and 0.48 m out each side; the side drawing draws its edges at 0.49 and 0.55 to 0.57 m.
+    if(s>0)sweep(pBumpR,loadGrey,RV([[-.48,.528],[.48,.528]],1,true).map(q=>q.addScaledVector(nrm(q),-.001)),
+      [[-.044,-.02],[-.044,.002],[-.04,.0055],[-.034,.007],[.034,.007],[.04,.0055],[.044,.002],[.044,-.02]],q=>nrm(q),true,true);
 
     // Side glass, bright belt line and weather strips.
     for (let f of ['f','r']){
@@ -1041,24 +1046,27 @@ export function buildBody(ctx) {
   const trail=crv(t=>{const z=(t-.5)*1.03;return V(-1.90+.086*z*z,1.365-.104*z*z,z)},32);
   sweep(spoiler,P,trail,[[-.035,-.014],[-.025,.009],[.015,.011],[.041,.003],[.042,-.014],[.008,-.018]],V(0,1,0),true,true);
   rbox(spoiler,stop,.012,.019,.347,.005,-1.925,1.345,0);
-  // Handle bar and chrome strip above the plate sit on the tailgate skin.
-  rbox(tg.g,P,.033,.061,.715,.013,rearHit(.881,0).x-.01,.881,0);
-  rbox(tg.g,bright,.012,.007,.482,.003,rearHit(.86,0).x-.021,.86,0);
+  // Handle bar above the plate: a slim moulding standing about 12 mm proud of the tailgate skin and 765 mm wide,
+  // measured on the owner's photos. That car has no chrome strip on the bar, so none is drawn.
+  rbox(tg.g,P,.018,.061,.765,.007,rearHit(.881,0).x-.0025,.881,0);
   function lettering(label,y,z,width,height){
     const map=canvasTex(512,96,(g,w,h)=>{
-      g.font='900 80px Arial,sans-serif';g.textBaseline='middle';g.textAlign='center';
+      g.font=label==='VOLVO'?'700 80px Georgia,"Times New Roman",serif':'900 80px Arial,sans-serif';g.textBaseline='middle';g.textAlign='center';
       const tone=g.createLinearGradient(0,13,0,83);
       for(const [t,col] of [[0,'#fff'],[.46,'#c1c8cd'],[.52,'#889196'],[1,'#eee']])tone.addColorStop(t,col);
       g.fillStyle=tone;g.setTransform(w/(g.measureText(label).width+9),0,0,1,0,0);g.fillText(label,0.5*(g.measureText(label).width+9),h*.52)
     });
     const metal=new THREE.MeshStandardMaterial({map,metalness:.42,roughness:.27,alphaTest:.38});
-    const N=nrm(rearHit(y,z));const at=rearHit(y,z).addScaledVector(N,.006);if(label==="VOLVO")at.x=rearHit(.881,0).x-.029;
+    const N=nrm(rearHit(y,z));const at=rearHit(y,z).addScaledVector(N,.006);if(label==="VOLVO")at.x=rearHit(.881,0).x-.0145;
     const badge=addMesh(tg.g,new THREE.PlaneGeometry(width,height),metal,...at.toArray());
     badge.lookAt(at.clone().add(N));
   }
-  lettering('VOLVO',.88,0,.154,.032);lettering('V50',.790,-.408,.105,.042);lettering('2.4i',.79,.409,.092,.038);
+  // Badge places and sizes back-projected from the owner's photos with the camera fitted to the plate: VOLVO in serif
+  // capitals on the bar, V50 and 2.4i level with the plate's lower half beside the lamps (z within about 20 mm,
+  // as the phone lens is not calibrated).
+  lettering('VOLVO',.892,0,.168,.045);lettering('V50',.749,-.479,.104,.049);lettering('2.4i',.755,.525,.068,.038);
 
-  for (const s of [-1,1])rbox(tg.g,reverse,.019,.01,.06,.004,rearHit(.855,0).x-.017,.855,.124*s);
+  for (const s of [-1,1])rbox(tg.g,reverse,.012,.008,.06,.003,rearHit(.85,0).x-.002,.847,.124*s);   // plate lamps under the bar
   for(const s of [1,-1]){
     const jet=topHit(1.153,.407*s);
     rbox(bon.g,M.trim,.026,.012,.022,.005,jet.x,jet.y+.003,jet.z,0,0,-.15);

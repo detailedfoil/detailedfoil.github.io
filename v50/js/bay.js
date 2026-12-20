@@ -943,6 +943,8 @@ export function buildBay(ctx) {
     hose(wb, M.wire, [[1.818, 0.375, -0.52], [1.81, 0.43, -0.53], [1.80, 0.52, -0.525]], 0.003, { rseg: 6 });
     // mounting lugs
     for (const [y, z] of [[0.47, -0.66], [0.33, -0.66]]) { rbox(wb, L.tank, 0.02, 0.02, 0.016, 0.004, WB.x + 0.08, y, z); bolt(wb, M.steelDark, 0.004, 0.006, 'x', WB.x + 0.09, y, z); }
+  // The rounder bumper corners leave less room: the whole reservoir sits 90 mm further back, out of sight of the lower intake.
+    for (const c of wb.children) c.position.x -= 0.09;
   }
 
   // =============================================================== BONNET LATCH AND RELEASE CABLE

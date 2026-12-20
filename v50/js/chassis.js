@@ -7,6 +7,7 @@ import {
 } from './core.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
+import { SHAPE } from './body.js';
 
 const PI = Math.PI;
 const FX = 1.32, RX = -1.32, WY = 0.3184, WB = 2.64;
@@ -17,6 +18,58 @@ const vv = (a) => (a.isVector3 ? a.clone() : V(a[0], a[1], a[2]));
 const YAX = V(0, 1, 0);
 const sstep = (t) => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); };
 let T = null; // local materials, made in buildChassis once core materials exist
+// Half width of the body skin at (x, y), solved on the body field; 0 beyond the body.
+function skinW(x, y) {
+  const F = SHAPE.F;
+  if (F(x, y, 0) >= 0) return 0;
+  let a = 0, b = 1.2;
+  for (let i = 0; i < 26; i++) { const m = (a + b) / 2; if (F(x, y, m) < 0) a = m; else b = m; }
+  return a;
+}
+// Front of the skin at (y, z): the x where the body field changes sign; null where there is no body.
+function skinFront(y, z) {
+  const F = SHAPE.F;
+  if (F(1.5, y, z) >= 0) return null;
+  let a = 1.5, b = 2.5;
+  for (let i = 0; i < 26; i++) { const m = (a + b) / 2; if (F(m, y, z) < 0) a = m; else b = m; }
+  return a;
+}
+// Pull any vertex of a hidden part that lies ahead of the front skin back to `gap` behind it. Below the
+// bumper the skin line at ylo is used (the bumper's lower edge), so undertray edges stay tucked in behind it.
+function keepBehind(obj, gap, ylo = 0.25) {
+  obj.updateMatrixWorld(true);
+  const v = new THREE.Vector3();
+  obj.traverse((m) => {
+    if (!m.isMesh) return;
+    let g = m.geometry, P = g.attributes.position, inv = null;
+    for (let i = 0; i < P.count; i++) {
+      v.fromBufferAttribute(P, i).applyMatrix4(m.matrixWorld);
+      if (v.x < 1.6) continue;
+      const f = skinFront(Math.max(v.y, ylo), v.z);
+      if (f === null || v.x <= f - gap) continue;
+      if (!inv) { g = m.geometry = g.clone(); P = g.attributes.position; inv = m.matrixWorld.clone().invert(); }
+      v.x = f - gap; v.applyMatrix4(inv); P.setXYZ(i, v.x, v.y, v.z);
+    }
+    if (inv) { g.computeVertexNormals(); g.computeBoundingBox(); g.computeBoundingSphere(); }
+  });
+}
+// Pull any vertex of a hidden structural part that lies outside the skin back to `gap` inside it, across the car.
+function keepInside(obj, gap) {
+  obj.updateMatrixWorld(true);
+  const v = new THREE.Vector3();
+  obj.traverse((m) => {
+    if (!m.isMesh) return;
+    let g = m.geometry, P = g.attributes.position, inv = null;
+    for (let i = 0; i < P.count; i++) {
+      v.fromBufferAttribute(P, i).applyMatrix4(m.matrixWorld);
+      const w = skinW(v.x, v.y) - gap;
+      if (w <= 0 || Math.abs(v.z) <= w) continue;
+      if (!inv) { g = m.geometry = g.clone(); P = g.attributes.position; inv = m.matrixWorld.clone().invert(); }
+      v.z = Math.sign(v.z) * w; v.applyMatrix4(inv); P.setXYZ(i, v.x, v.y, v.z);
+    }
+    if (inv) { g.computeVertexNormals(); g.computeBoundingBox(); g.computeBoundingSphere(); }
+  });
+}
 
 // ---------------------------------------------------------------- materials
 function makeMats() {
@@ -1037,6 +1090,7 @@ function buildStructure(root,A,tpl) {
         const [dx,dy]=arc(.372,i);
         cyl(liner,M.plastic,.006,.006,.005,'z',x+dx,.33+dy,s*.853,8);
       }
+      keepInside(liner,.008);   // the body tapers in behind the rear wheels
       const tower=p('tower_'+(front?'f':'r')+key,(front?'Front strut tower':'Rear wheel housing')+', '+side,'Pressed panels tie the suspension mount to the load-bearing shell.',0,.18,.29*s);
       if(front){
         lathe(tower,M.paintInner,[[.074,.701],[.126,.677],[.138,.694],[.112,.813],[.084,.836],[.029,.837],[.03,.828],[.079,.825],[.102,.807],[.125,.694],[.074,.701]],'y',1.30,0,s*.56,32);
@@ -1058,14 +1112,14 @@ function buildStructure(root,A,tpl) {
   rbx(bulk,M.texturedBlack,.029,.559,1.254,.012,.953,.597,0);
   box(bulk,M.underseal,.129,.053,1.474,.977,.91,0);
   const front=p('slam','Front panel and bumper beam','Upper tie bar with the bonnet catch, radiator supports and lower impact bar.',.36,.04,0);
-  rbx(front,M.paintInner,.056,.046,1.226,.014,1.956,.712,0);
+  rbx(front,M.paintInner,.056,.046,1.226,.014,1.956,.706,0);   // 6 mm lower, clear of the dropped bonnet corners
   // Impact bar: straight across the middle, ends swept back inside the rounded bumper corners.
   beam(front,M.aluDark,[2.058,.48,-.47],[2.058,.48,.47],.073,.114,V(0,1,0),.011);
   for(let s of [-1,1]){
     beam(front,M.aluDark,[2.058,.48,s*.45],[1.94,.48,s*.655],.073,.114,V(0,1,0),.011);
     box(front,M.aluDark,.096,.081,.071,1.947,.452,s*.516);
     box(front,M.paintInner,.049,.437,.05,1.962,.494,s*.449);
-    for(let j=0;j<4;j++)bolt(front,M.zinc,.005,.005,'y',1.953,.738,s*(.065+.149*j));
+    for(let j=0;j<4;j++)bolt(front,M.zinc,.005,.005,'y',1.953,.732,s*(.065+.149*j));
   }
   const tray=p('undershield','Engine undertray','The removable plastic undertray protects the bottom of the powertrain. Removing it reveals the oil sump, drain plug and the lower subframe.',.09,-.45,0);
   const path=[[.996,-.47],[1.669,-.515],[1.878,-.638],[2.048,-.538],[2.066,0],[2.048,.538],[1.878,.638],[1.669,.515],[.996,.47]];
@@ -1085,6 +1139,8 @@ function buildStructure(root,A,tpl) {
     rbx(front,M.underseal,.044,.185,.248,.018,1.85,.292,side*.576);
     for(const x of [1.08,1.46])box(front,M.underseal,.073,.083,.038,x,.178,side*.454);
   }
+  // The tray and lower trims tuck in behind the rounded front corners.
+  keepBehind(tray,.06,.215); keepBehind(front,.02,.215);
   const rear=p('rear','Rear floor and spare wheel well','A recessed tray below the boot carpet contains the compact spare. The rear bumper reinforcement sits behind the tailgate sill.',-.14,-.18,0);
   rbx(rear,M.underseal,.904,.055,1.132,.019,-1.69,.381,0);
   rbx(rear,M.underseal,.57,.06,1.221,.024,-1.04,.423,0);
@@ -1095,6 +1151,7 @@ function buildStructure(root,A,tpl) {
     rbx(rear,M.underseal,.25,.14,.082,.01,-.708,.314,s*.564);
   }
   ring(rear,M.underseal,.329,.355,.112,'y',-1.713,.461,0,48);
+  keepInside(rear,.012);   // the beam ends and side extensions follow the tapered rear corners
   const spare=part('wh_spare','Space-saver spare wheel','wheels','A narrow spare stored under the boot board. The hold-down fits through the middle of its steel rim.',root,{explode:V(-.47,.56,0)});
   const spareWheel=tpl.spare;spareWheel.rotation.x=-PI/2;spareWheel.position.set(-1.713,.475,0);spare.add(spareWheel);
   cyl(spare,M.plastic,.034,.034,.071,'y',-1.713,.504,0,16);
@@ -1115,7 +1172,9 @@ function buildFuel(root) {
   ring(pump,M.plastic,.046,.077,.022,'y',-.831,.389,.268,24);
   box(pump,M.plastic,.063,.026,.033,-.831,.407,.268);
   const neck=part('ch_neck','Fuel filler neck and vent','chassis','A large pipe carries fuel into the tank. A smaller line alongside it vents the displaced vapour.',root,{explode:V(-.13,.12,.32)});
-  const path=[[-1.7,.8,.855],[-1.7,.796,.689],[-1.68,.79,.555],[-1.477,.747,.501],[-1.155,.718,.5],[-1.016,.586,.494],[-.961,.351,.446]];
+  // The neck starts behind the filler pocket (cap at X -1.655, 0.845 m on the body side).
+  const zc=skinW(-1.655,.845);
+  const path=[[-1.655,.845,zc-.05],[-1.665,.828,zc-.16],[-1.68,.79,.555],[-1.477,.747,.501],[-1.155,.718,.5],[-1.016,.586,.494],[-.961,.351,.446]];
   tube(neck,M.iron,path,.024,34,9);
   tube(neck,M.hose,path.map(([x,y,z])=>[x+.031,y+.009,z]),.008,32,6);
   const line=part('int_feed','Fuel supply line','intake','Runs forward beside the floor and up to the injectors.',root,{explode:V(0,-.19,.27)});

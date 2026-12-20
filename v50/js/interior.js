@@ -5,6 +5,7 @@ import {
   THREE, V, D2R, lerp, clamp, part, dyn, grp, bake, M, TEX, box, rbox, cyl, sph, torus, lathe, ring, tube,
   shape, circlePts, extrude, mono, addMesh, canvasTex,
 } from './core.js';
+import { SHAPE } from './body.js';
 
 // ================================================================= geometry helpers
 const v3 = (a) => new THREE.Vector3(a[0], a[1], a[2]);
@@ -906,28 +907,14 @@ function seatBelts(K) {
 
 // ================================================================= body shell outline
 // These tables mirror the outer-skin definition in body.js so the trims can sit just inside the glass and panels.
-const BS = {
-  belt: mono([[-2.5, 1.035], [-1.95, 1.035], [-1.6, 1.025], [-0.9, 1.006], [0, 0.99], [0.93, 0.97], [1.3, 0.958]]),
-  yc: mono([[-2.5, 0.93], [-1.95, 0.918], [-1.4, 0.902], [-0.9, 0.89], [0, 0.877], [0.9, 0.864], [1.5, 0.852], [2.0, 0.842], [2.4, 0.835]]),
-  wmax: mono([[-2.5,.853],[-2.1,.865],[-1.73,.871],[-1.55,.8765],[-1.28,.8766],[-.9,.873],[0,.872],[.9,.873],[1.2,.8766],[1.5,.8766],[1.75,.871],[1.88,.865],[2.4,.851]]),
-  dLow: mono([[0.10, 0.16], [0.17, 0.085], [0.195, 0.055], [0.215, 0.036], [0.24, 0.022], [0.28, 0.012], [0.34, 0.006], [0.45, 0.002], [0.58, 0], [2, 0]]),
-  dUp: mono([[-1, 0], [-0.3, 0], [-0.15, 0.002], [-0.07, 0.0065], [-0.02, 0.0115], [-0.006, 0.0145], [0.0, 0.0165], [0.008, 0.0205], [0.03, 0.029], [0.07, 0.042], [0.12, 0.058], [0.18, 0.080], [0.26, 0.112], [0.40, 0.18]]),
-  kUp: mono([[-2.5, 0.75], [-2.0, 0.6], [-1.6, 0.55], [-1.2, 0.7], [-0.9, 1.0], [0.9, 1.0], [1.3, 1.15], [2.4, 1.2]]),
-  wtop: mono([[-2.5, 0.635], [-2.0, 0.648], [-1.5, 0.658], [-0.9, 0.662], [0, 0.658], [0.3, 0.640], [0.6, 0.625], [1.0, 0.61]]),
-  xtr: mono([[0.10, -2.15], [0.18, -2.22], [0.24, -2.275], [0.30, -2.300], [0.40, -2.312], [0.45, -2.314], [0.52, -2.312], [0.58, -2.302], [0.61, -2.290], [0.64, -2.284], [0.80, -2.282], [0.90, -2.279], [0.95, -2.272], [0.99, -2.252], [1.10, -2.206], [1.20, -2.160], [1.30, -2.112], [1.39, -2.064], [1.45, -2.03], [1.6, -1.98]]),
-  ar: mono([[0.1, 0.28], [0.45, 0.30], [0.62, 0.30], [0.80, 0.31], [1.0, 0.34], [1.2, 0.38], [1.45, 0.40], [1.6, 0.4]]),
-  nr: mono([[0.1, 3.0], [0.6, 3.2], [1.0, 2.9], [1.4, 2.7], [1.6, 2.7]]),
-  hr0: mono([[-2.3, 1.38], [-2.1, 1.405], [-1.95, 1.42], [-1.6, 1.436], [-1.2, 1.446], [-0.8, 1.451], [-0.4, 1.452], [0, 1.448], [0.27, 1.44], [0.5, 1.43], [1.0, 1.42]]),
-};
-// outer half width of the body at (x, y), including the rear plan-view corner
+// Body shape from body.js: shape curves, and the outer half width at (x, y) solved on the body field.
+const BS = SHAPE.S;
 function bodyW(x, y) {
-  const wLow = (xx, yy) => BS.wmax(xx) - BS.dLow(yy) - BS.kUp(xx) * BS.dUp(yy - BS.yc(xx));
-  const b = BS.belt(x);
-  let W;
-  if (y > b) { const wb = wLow(x, b), wt = BS.wtop(x), t = (y - b) / (1.38 - b); W = wb + (wt - wb) * t + 0.048 * t * (1 - t); } else W = wLow(x, y);
-  const x0r = BS.xtr(y) + BS.ar(y);
-  if (x < x0r) { const u = (x0r - x) / BS.ar(y); if (u >= 1) return 0; W *= Math.pow(1 - Math.pow(u, BS.nr(y)), 1 / BS.nr(y)); }
-  return W;
+  const F = SHAPE.F;
+  if (F(x, y, 0) >= 0) return 0;
+  let a = 0, b = 1.2;
+  for (let i = 0; i < 26; i++) { const m = (a + b) / 2; if (F(x, y, m) < 0) a = m; else b = m; }
+  return a;
 }
 const roofY = (x, az) => { const q2 = (az / 0.62) ** 2; return BS.hr0(x) - 0.030 * q2 - 0.012 * q2 * q2 * q2; };
 function wsY(x, az) {
@@ -1136,16 +1123,18 @@ function loadArea(K) {
   const cx = -1.425, cyy = 0.945, half = Math.min(bootZ(cx, cyy), 0.78) - 0.005;
   extrude(LC, M.plasticGrey, shape(rrect(0.036, 0.026, 0.02)), 2 * half, 'z', cx, cyy, 0);
   for (const s of [-1, 1]) rbox(LC, M.plastic, 0.075, 0.056, 0.02, 0.008, cx, cyy, s * (half - 0.008));
+  // The blind and its bar span the load area between the D-pillar trims.
+  const bz = bootZ(-1.935, 0.975);
   const blind = [];
   for (let i = 0; i <= 10; i++) {
     const t = i / 10, x = lerp(cx - 0.03, -1.93, t), y = lerp(cyy + 0.012, 0.975, t) - 0.012 * Math.sin(Math.PI * t), r = [];
-    for (let j = 0; j <= 8; j++) r.push([x, y, lerp(-0.69, 0.69, j / 8)]);
+    for (let j = 0; j <= 8; j++) r.push([x, y, lerp(-(bz - 0.05), bz - 0.05, j / 8)]);
     blind.push(r);
   }
   const blindMat = new THREE.MeshStandardMaterial({ color: 0x1b1c1e, roughness: 0.72, side: THREE.DoubleSide });
   surf(LC, blindMat, blind, { inside: [-1.6, 0, 0] });
-  rbox(LC, M.aluTrim, 0.03, 0.012, 1.44, 0.005, -1.935, 0.975, 0);
-  for (const s of [-1, 1]) rbox(LC, M.plastic, 0.03, 0.016, 0.04, 0.005, -1.935, 0.975, s * 0.73);
+  rbox(LC, M.aluTrim, 0.03, 0.012, 2 * (bz - 0.03), 0.005, -1.935, 0.975, 0);
+  for (const s of [-1, 1]) rbox(LC, M.plastic, 0.03, 0.016, 0.04, 0.005, -1.935, 0.975, s * (bz - 0.02));
 
   // lashing eyes in the corners of the floor
   const LE = part('in_lashing', 'Lashing eyes', 'interior', 'Steel loops in the corners of the load floor for strapping luggage or a cargo net down.', root, { explode: V(0, 0.1, 0) });

@@ -101,7 +101,7 @@ Branch `claude/stoic-heisenberg-3fk9zo`, not merged. The side drawing (628 mm lo
 | Before | −2.270 | −2.297 | −2.304 | −2.309 | −2.287 | −2.283 | −2.282 | −2.288 | −2.278 | −2.269 |
 | Now | −2.187 | −2.247 | −2.270 | −2.301 | −2.248 | −2.226 | −2.224 | −2.230 | −2.220 | −2.222 |
 
-The drawing's −2.198 at 0.77 to 0.84 m is the plate recess line. The bumper face between 0.46 and 0.56 m was kept at its old depth: a deeper face pushed the bumper moulding 2 mm past the 4514 mm body length. Still to fit: the ribbed scuff strip (`lip` in the rear bumper, y 0.57) now sits on the bumper face below the ledge instead of on top of it.
+The drawing's −2.198 at 0.77 to 0.84 m is the plate recess line. The ledge and the bumper face between 0.46 and 0.63 m were refitted later; see Rear bumper and tailgate details. The old scuff strip at 0.57 m is replaced by the grey rub strip described there.
 
 The glass, roof end and spoiler above 1 m are covered under Upper rear below.
 
@@ -122,7 +122,7 @@ The lamp feet now stand 50 to 57 mm proud of the bumper between X −2.0 and −
 
 The upper part of the rear bumper is split at the scuff strip (0.57 m) into its own patch at 6 mm resolution (`bumpRS`), because the single patch folded in the step. A small crinkle remains along the top edge under the outer corner of each lamp foot. The rear corner parameters fade back to the earlier ones between 0.95 and 1.25 m; the corner shoulder above the lamps is about 50 mm fuller than before at 1.08 to 1.13 m. Roof edge, rail mount and tailgate hinge heights are unchanged.
 
-Still to fit at the rear, from the side depth map after this change: boot side trims (`in_boot_trims`) 181 mm proud, load floor (`in_loadfloor`) 177 mm, bumper reinforcement (`ch_rear`) 154 mm, rear arch liner (`ch_liner_rr`) 74 mm, D-pillar trim (`in_pillar_d`) 73 mm, filler neck (`ch_neck`) 39 mm, load cover (`in_loadcover`) 9 mm.
+Done: the parts that stood out of the rear after this change are refitted; see Parts refitted to the new body.
 
 ## Upper rear: roof end, raked glass and spoiler
 
@@ -138,13 +138,43 @@ In js/body.js, `S.hr0` (roof centreline) now falls from 1.436 m at X −1.6 to 1
 
 With the same camera, the model's spoiler lip and glass top now land within about 10 to 15 px of the photo's. The tailgate opens fully without the panel or struts parting from their pivots. The roof's highest point (1452 mm) is unchanged.
 
-Still to fit, from the side depth map: the headliner (`in_headliner`) now stands 318 mm out of the shorter roof end and the D-pillar trims (`in_pillar_d`) 276 mm; they show as a pale panel above the tail lamps. Judge the body with `APP.test({ hideParts: ['in_pillar_d', 'in_boot_trims', 'ch_rear', 'in_loadfloor', 'ch_liner_rr', 'ch_neck', 'in_loadcover', 'in_headliner'] })`. The tailgate struts' upper ends had stood about 40 mm behind the skin, beside the glass; they now sit 27 mm inside it at (−1.97, 1.212).
+The headliner and D-pillar trims had stood 318 and 276 mm out of the shorter roof end; they now follow the skin (see Parts refitted to the new body), so no parts need hiding to judge the body. The tailgate struts' upper ends had stood about 40 mm behind the skin, beside the glass; they now sit 27 mm inside it at (−1.97, 1.212).
+
+## Rear bumper and tailgate details
+
+Branch `claude/stoic-heisenberg-3fk9zo`, not merged. Read again with a script on the outer edge of the side drawing's lines, the load ledge slopes back from 0.633 m (X −2.229) to about 0.565 m, and the bumper's fullest point is a band at 0.49 to 0.55 m, drawn with edge lines at 0.49, 0.55 and 0.565 to 0.571 m that run forward along the bumper side to about X −2.06. The model's ledge sat 20 to 35 mm too far back between 0.59 and 0.62 m. `S.xtr` now follows the drawing there:
+
+| Height (m) | 0.465 | 0.521 | 0.577 | 0.596 | 0.614 | 0.633 |
+|---|---|---|---|---|---|---|
+| Drawing x (outer edge) | −2.314 | −2.326 | −2.284 | −2.259 | −2.235 | −2.229 |
+| Before | −2.313 | −2.303 | −2.296 | −2.285 | −2.263 | −2.238 |
+| Now | −2.305 | −2.306, strip face −2.313 | −2.286 | −2.262 | −2.241 | −2.231 |
+
+The drawing's band at 0.52 to 0.54 m stands 1 to 2 px (6 to 12 mm) behind its own 4514 mm length line, so the model puts the rub strip's face on the length line and the painted face 7 mm in front of it.
+
+The owner's photos, cast onto this skin through the camera fitted to the plate, put the grey textured plastic at about 0.485 to 0.585 m across the back and 0.48 m out each side. In the three-quarter photos its top edge sits about 6 cm below the lamp feet. It is the rub strip itself, and its top shelf reads as a ledge from above. The model now has:
+
+- A grey textured rub strip in one piece across the back (z ±0.48, 0.484 to 0.572 m, 7 mm proud). The body-colour moulding at 0.512 m now runs only outside |z| 0.45 m, round the corners to the wheel arches. Its two halves used to taper into the skin at the centre and left a notch.
+- Badges back-projected from the most square-on photo: VOLVO in serif capitals at 0.892 m on the bar, 168 mm wide; V50 at (0.749 m, z −0.479), 104 mm wide; 2.4i at (0.755 m, z 0.525), 68 mm wide. Heights hold within about 5 mm. Side positions hold within about 20 mm, as the phone lens is not calibrated. The VOLVO letters measured 24 mm left of the plate's centre, so the plate may be mounted off centre; the letters stay centred.
+- The handle bar is a slim moulding about 12 mm proud of the skin (was 28 mm) and 765 mm wide (was 715 mm). It shows no chrome strip on the owner's car, so none is drawn. The plate lamps sit under the bar.
+
+Not modelled: the two parking sensors on the bumper face below the strip (an option on the owner's car), the crease at about 0.42 m, and the black rim round each end of the strip at the corner towers.
+
+## Parts refitted to the new body
+
+Branch `claude/stoic-heisenberg-3fk9zo`, not merged. js/body.js exports `SHAPE` (the body field `F` and its shape curves `S`). js/interior.js and js/chassis.js import it instead of keeping their own copy, so trims follow the current skin:
+
+- interior.js: `BS` is now `SHAPE.S` (the old copy had the earlier roof and rear). `bodyW(x, y)` solves the outer half width on the field by bisection. The headliner and D-pillar trims follow the new roof end. The load cover's blind, bar and end caps are sized from the boot width at X −1.935 m.
+- chassis.js: `keepInside` clamps a part's vertices to the skin's half width less a gap (rear arch liners 8 mm, bumper reinforcement `ch_rear` 12 mm). `keepBehind` clamps the front undertray 60 mm and the front reinforcement 20 mm behind the bumper skin. The filler neck now starts at the skin under the filler cap. The bonnet slam tie bar is 6 mm lower.
+- bay.js: the washer reservoir sits 90 mm further back, out of sight through the left lower intake.
+
+Side depth map after the refit (positive is inside the skin): bumper reinforcement 10 mm, headliner 19 mm, D-pillar trims 23 mm, boot side trims 24 mm, boot sill 26 mm, load cover 41 mm, load floor 41 mm, filler neck 43 mm. The rear arch liner reads −22 mm at its lip flange, which is the arch opening's flange and not a part through the paint. Rays from behind between 0.32 and 0.75 m meet only body panels. At the front, the washer reservoir is gone from the depth map; the undertray and slam panel still read outside at about 0.205 m, below the bumper line, where the map is unreliable, and renders show them tucked under.
 
 ## Next task
 
 Body shape first, then fit the parts. The owner prefers this order, so parts are refitted once, after the shape settles.
 
-1. Both axle stations are about 22 mm per side wider in plan than the drawing (model 878 to 880 mm, drawing 853 to 858 mm). The tyres sit close to that line (205/50 R17 tread edge at about 0.85 m), so check them before narrowing the wings and quarters.
+1. Checked, left as is: both axle stations are about 22 mm per side wider in plan than the drawing (model 878 to 880 mm, drawing 853 to 858 mm). The model's tyres reach 874.9 mm (front) and 872.9 mm (rear) from the centreline, which the published tracks (1535 and 1531 mm) and 205 mm tyres put there. Narrowing the body to the drawing would leave the tyres about 2 cm outside it, so the drawing is taken to be narrow at the axles.
 2. Done: the top of the tailgate now follows the side drawing (see Upper rear).
 3. There is no orthographic front or rear elevation. The front uses the UK brochure photo. The owner supplied photos of the rear of the real car. They stay out of the repository, and only these derived findings are recorded here. A camera was fitted to the number plate (520 × 111 mm) in the most square-on photo, the model was rendered from the same camera, and the two were compared:
    - The tail lamps run from the bumper ledge up to the underside of the roof spoiler, as the model already has.
@@ -153,13 +183,16 @@ Body shape first, then fit the parts. The owner prefers this order, so parts are
    - The bumper's lower edge sits about 4 to 5 cm higher than the model's. The lower bumper now sweeps forward to the drawing, which lifts its visible lower edge.
    - Both the old square rear and the new taper were tested over a range of focal lengths, since the photos carry no EXIF data. The old rear is too wide at every one. The foot of each tail lamp stands about 5 to 6 cm further out than the bumper corner below it. The plan drawing fixes the outer outline, so the lamp foot should carry that outline, and the bumper corners should step in under it between X −2.0 and −2.2 m. Done: see Rear corners.
    - A square-on photo from 4 to 5 m behind at about 1 m height, on the 1× lens, would pin the focal length down and confirm the step.
-4. Then fit the parts listed under the front and rear plan shapes, and re-render the fallback gallery in views/ with a committed script so the 48 turntable framings can be repeated.
+4. Done: the parts are fitted to the new body (see Parts refitted to the new body). Next, re-render the fallback gallery in views/ with a committed script so the 48 turntable framings can be repeated.
+5. Small rear items left: the parking sensors, the black rim at each end of the rub strip, and a small crinkle along the bumper's top edge under the outer corner of each lamp foot. The tail lamp graphics also differ from the photos (red with a clear band and a round reverse lens on the owner's car).
 
 The bonnet inner panel is 30 mm deep, so it overlaps the release cable (12 mm below the skin) and the slam panel (20 mm below the skin). This is hidden while the bonnet is closed.
 
 The mechanical queue resumes afterwards with the rear crank flange: the 84 mm flange (`cyl(crank, …, 0.042, …)` centred at z −0.258) passes through the 72 mm rear end-plate bores of the block and bedplate. After that comes the valve train: 32 mm tappets and 8.68 and 9.05 mm peak cam lift (engx13 and engx14).
 
 ## Verification
+
+Rear bumper details and parts refit, tested in headless Chromium with SwiftShader: 311 parts, no build or console errors, and `checkV50()` passed (body length 4514 mm). The rear profile was read again on the outer edge of the side drawing (table above). Camera-matched renders at full resolution were compared with the owner's most square-on photo for the badges, bar, plate and rub strip, and a three-quarter render with the three-quarter photos. Side depth maps front and rear and rays from behind were checked (see Parts refitted to the new body). The closest-contact list is unchanged: only the door frames, cowl, sides and firewall at x < 1.06 m.
 
 Upper rear, tested in headless Chromium with SwiftShader: 311 parts, no build or console errors, and `checkV50()` passed (body length 4514 mm, roof height 1452 mm). The rear silhouette was compared with the outer edge of the side drawing (table above), the camera-matched render with the owner's photo, and the tailgate was opened and compared with the previous checkpoint.
 
