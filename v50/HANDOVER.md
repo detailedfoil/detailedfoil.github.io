@@ -77,22 +77,36 @@ Four chassis parts that sat inside the old square corner were pulled in, so they
 
 The owner asked to keep to body shape for now and fit parts later. Still to fit, found with a front depth map of the bumper, wings, headlamps and bonnet against every vertex of the other parts: the washer bottle (`el_washer`, js/bay.js) stands 77 mm in front of the back of the left lower intake, so it shows through the opening. The undertray's shaped valance (`ch_undershield`) is 37 mm proud at the corners. The upper tie bar (`ch_slam`) is 4 mm above the narrower bonnet corners near the headlamps. The upper rail in `ch_tower_f*` is 5 mm behind the headlamp backs.
 
-## Next task
+## Rear plan shape
 
-Exterior, rear plan shape. Like the front, the rear is too square in plan. Measured as half-widths in mm against the same January 2004 drawing:
+Branch `claude/stoic-heisenberg-3fk9zo`, not merged. Up to the shoulder line the rear was up to 195 mm too wide in plan. The drawing shows a nearly flat bumper face, a rounded corner, and sides that taper from the rear wheels at about 0.2 m per metre. In js/body.js, `F()` now gives the rear corner a flat face of ±`S.zr0` (0.44 m), with an elliptical corner (`S.ar` 0.52 m, `S.nr` 2.0) beyond it. `S.wtr` narrows the lower body behind the rear wheels. Both fade out between 0.95 and 1.25 m, so the roof, glasshouse, tailgate top and roof rails keep their earlier shape. Applying the taper at roof height had dropped the roof edge, rail mounts and tailgate hinge points down the body, because they are placed at fixed widths.
 
 | X (m) | −2.296 | −2.247 | −2.198 | −2.150 | −2.101 | −2.052 | −2.003 | −1.955 | −1.906 | −1.857 | −1.808 | −1.760 | −1.711 | −1.662 | −1.613 |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
 | Drawing | 522 | 540 | 616 | 660 | 692 | 718 | 741 | 760 | 776 | 791 | 797 | 810 | 821 | 833 | 841 |
-| Model | 569 | 735 | 807 | 850 | 865 | 873 | 875 | 868 | 869 | 869 | 870 | 875 | 878 | 880 | 880 |
+| Before | 569 | 735 | 807 | 850 | 865 | 873 | 875 | 868 | 869 | 869 | 870 | 875 | 878 | 880 | 880 |
+| Now | 518 | 578 | 625 | 669 | 705 | 722 | 745 | 766 | 780 | 794 | 805 | 814 | 825 | 834 | 846 |
 
-The rear has a nearly flat bumper face about ±0.52 m wide, a corner, and then a long taper of the sides. That needs `S.wmax` to taper behind the rear wheels as well as changes to `S.xtr`, `S.ar` and `S.nr`. The tail lamps, tailgate edges and rear bumper are projected onto that surface, so check them afterwards. Use the scratchpad method in research/Geometry.md (orthographic overlay and half-width table), then `checkV50()`. The side view already fits the drawing apart from the top of the tailgate.
+The tail lamps now wrap round the corner onto the side at X −1.98 m (`XL` in the rear-end curves), instead of −2.10 m, which now lies on the corner. The bumper side edge and the red shoulder strip were moved to match. The fuel filler pocket and cap are now placed on the skin and turned to the tapering quarter, instead of at a fixed z.
 
-Two follow-ups for a later pass. The fallback gallery in views/ still shows the earlier lamps: re-render it with a committed script so the 48 turntable framings can be repeated. The bonnet inner panel is 30 mm deep, so it now overlaps the release cable (12 mm below the skin) and the slam panel (20 mm below the skin). This is hidden while the bonnet is closed.
+Still to fit at the rear, from a side depth map of the body panels against every other vertex: boot side trims (`in_boot_trims`) 160 mm proud of the narrower quarters, load floor (`in_loadfloor`) 135 mm, rear bumper reinforcement (`ch_rear`) 118 mm, D-pillar trim (`in_pillar_d`) 84 mm, rear arch liner (`ch_liner_rr`) 67 mm, filler neck (`ch_neck`) 39 mm and load cover (`in_loadcover`) 13 mm. Until they are refitted they show through the rear quarters, so judge the body shape with `APP.test({ hideParts: ['in_pillar_d', 'in_boot_trims', 'ch_rear'] })`.
+
+## Next task
+
+Body shape first, then fit the parts. The owner prefers this order, so parts are refitted once, after the shape settles.
+
+1. Both axle stations are about 22 mm per side wider in plan than the drawing (model 878 to 880 mm, drawing 853 to 858 mm). The tyres sit close to that line (205/50 R17 tread edge at about 0.85 m), so check them before narrowing the wings and quarters.
+2. The top of the tailgate in the side view is the one place where the side elevation misses the drawing.
+3. There is no orthographic front or rear elevation. The front uses the UK brochure photo. The Wikimedia Commons rear photo was refused with HTTP 429 and needs another try.
+4. Then fit the parts listed under the front and rear plan shapes, and re-render the fallback gallery in views/ with a committed script so the 48 turntable framings can be repeated.
+
+The bonnet inner panel is 30 mm deep, so it overlaps the release cable (12 mm below the skin) and the slam panel (20 mm below the skin). This is hidden while the bonnet is closed.
 
 The mechanical queue resumes afterwards with the rear crank flange: the 84 mm flange (`cyl(crank, …, 0.042, …)` centred at z −0.258) passes through the 72 mm rear end-plate bores of the block and bedplate. After that comes the valve train: 32 mm tappets and 8.68 and 9.05 mm peak cam lift (engx13 and engx14).
 
 ## Verification
+
+Rear plan shape, tested in headless Chromium with SwiftShader: 311 parts, no build or console errors, and `checkV50()` passed. In the orthographic overlay on the January 2004 plan drawing, both ends now follow the drawn outline. Roof edge, rail mount and tailgate hinge heights match the earlier build within 10 mm. Rear close-ups were compared before and after, with and without the parts listed above.
 
 Front plan shape, tested in headless Chromium with SwiftShader: 311 parts, no build or console errors, and `checkV50()` passed. Front, three-quarter, plan and close-up renders were compared before and after. The bonnet and wing height map shows the same contacts at x < 1.06 m as before, plus the tie bar noted above.
 

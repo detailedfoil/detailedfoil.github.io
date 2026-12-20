@@ -14,9 +14,12 @@ const S = {};
 // beltline (bottom of the side windows) and the shoulder crease height
 S.belt = mono([[-2.5, 1.035], [-1.95, 1.035], [-1.6, 1.025], [-0.9, 1.006], [0, 0.99], [0.93, 0.97], [1.3, 0.958]]);
 S.yc = mono([[-2.5, 0.93], [-1.95, 0.918], [-1.4, 0.902], [-0.9, 0.89], [0, 0.877], [0.9, 0.864], [1.5, 0.852], [2.0, 0.842], [2.4, 0.835]]);
+// The front tapers in plan ahead of the front wheels (January 2004 plan drawing).
 S.wmax = mono([[-2.5,.853],[-2.1,.865],[-1.73,.871],[-1.55,.8765],[-1.28,.8766],[-.9,.873],[0,.872],[.9,.873],[1.2,.8766],[1.5,.8766],[1.62,.8745],[1.75,.859],[1.88,.841],[2.4,.805]]);
 S.dLow = mono([[0.10, 0.16], [0.17, 0.085], [0.195, 0.055], [0.215, 0.036], [0.24, 0.022], [0.28, 0.012], [0.34, 0.006], [0.45, 0.002], [0.58, 0], [2, 0]]);
 S.dUp = mono([[-1, 0], [-0.3, 0], [-0.15, 0.002], [-0.07, 0.0065], [-0.02, 0.0115], [-0.006, 0.0145], [0.0, 0.0165], [0.008, 0.0205], [0.03, 0.029], [0.07, 0.042], [0.12, 0.058], [0.18, 0.080], [0.26, 0.112], [0.40, 0.18]]);
+// Behind the rear wheels the lower body tapers at about 0.2 m per metre (plan drawing). wLow fades this out between the shoulder (0.95 m) and 1.25 m, so the roof and glasshouse keep their width.
+S.wtr = mono([[-2.5, 0.233], [-2.2, 0.147], [-2.05, 0.111], [-1.95, 0.089], [-1.85, 0.072], [-1.75, 0.057], [-1.65, 0.043], [-1.55, 0.0265], [-1.42, 0], [2.4, 0]]);
 S.kUp = mono([[-2.5, 0.75], [-2.0, 0.6], [-1.6, 0.55], [-1.2, 0.7], [-0.9, 1.0], [0.9, 1.0], [1.3, 1.15], [2.4, 1.2]]);
 S.wtop = mono([[-2.5, 0.635], [-2.0, 0.648], [-1.5, 0.658], [-0.9, 0.662], [0, 0.658], [0.3, 0.640], [0.6, 0.625], [1.0, 0.61]]);
 // front and rear ends: plan-view superellipse corners. tip x at the centreline, corner depth, exponent (all vs height)
@@ -25,8 +28,10 @@ S.xtf = mono([[0.10, 2.0], [0.17, 2.09], [0.22, 2.135], [0.26, 2.162], [0.32, 2.
 S.af = mono([[0.1, 0.52], [0.25, 0.58], [0.45, 0.61], [0.56, 0.61], [0.65, 0.61], [0.75, 0.61], [0.85, 0.62], [1.2, 0.62]]);
 S.nf = mono([[0.1, 2.5], [0.3, 2.4], [0.45, 2.35], [0.60, 2.35], [0.75, 2.25], [0.9, 2.2], [1.2, 2.2]]);
 S.xtr = mono([[0.10, -2.15], [0.18, -2.22], [0.24, -2.275], [0.30, -2.300], [0.40, -2.312], [0.435, -2.314], [0.457, -2.314], [0.487, -2.305], [0.52, -2.303], [0.58, -2.302], [0.61, -2.290], [0.64, -2.284], [0.80, -2.282], [0.90, -2.279], [0.95, -2.272], [0.99, -2.252], [1.10, -2.206], [1.20, -2.160], [1.30, -2.112], [1.39, -2.064], [1.45, -2.03], [1.6, -1.98]]);
-S.ar = mono([[0.1, 0.28], [0.45, 0.30], [0.62, 0.30], [0.80, 0.31], [1.0, 0.34], [1.2, 0.38], [1.45, 0.40], [1.6, 0.4]]);
-S.nr = mono([[0.1, 3.0], [0.6, 3.2], [1.0, 2.9], [1.4, 2.7], [1.6, 2.7]]);
+// Rear, up to the shoulder: a flat face +/- zr0 wide, then an elliptical corner, fitted to the plan drawing at bumper height (10 mm rms). Above 1.25 m the earlier corner is kept.
+S.ar = mono([[0.1, 0.45], [0.3, 0.50], [0.45, 0.52], [0.62, 0.52], [0.80, 0.52], [0.95, 0.51], [1.25, 0.39], [1.45, 0.40], [1.6, 0.4]]);
+S.nr = mono([[0.1, 2.2], [0.45, 2.0], [0.8, 2.0], [0.95, 2.05], [1.25, 2.75], [1.4, 2.7], [1.6, 2.7]]);
+S.zr0 = mono([[0.1, 0.40], [0.3, 0.44], [0.95, 0.44], [1.25, 0], [1.6, 0]]);
 // top: bonnet centreline, roof centreline, underside
 S.hb0 = mono([[0.85, 0.99], [0.9, 0.983], [1.05, 0.966], [1.2, 0.953], [1.4, 0.932], [1.6, 0.904], [1.72, 0.882], [1.8, 0.864], [1.9, 0.838], [2.0, 0.805], [2.08, 0.772], [2.12, 0.750], [2.25, 0.69]]);
 S.hr0 = mono([[-2.3, 1.38], [-2.1, 1.405], [-1.95, 1.42], [-1.6, 1.436], [-1.2, 1.446], [-0.8, 1.451], [-0.4, 1.452], [0, 1.448], [0.27, 1.44], [0.5, 1.43], [1.0, 1.42]]);
@@ -39,7 +44,7 @@ function flare(x, y) {
   return 0.0045 * Math.exp(-(((r - 0.399) / 0.034) ** 2)) * clamp((y - 0.15) / 0.1, 0, 1);
 }
 // half width of the lower body side at (x, y)
-function wLow(x, y) { return S.wmax(x) - S.dLow(y) - S.kUp(x) * S.dUp(y - S.yc(x)) + flare(x, y); }
+function wLow(x, y) { return S.wmax(x) - S.wtr(x) * (1 - sstep((y - 0.95) / 0.3)) - S.dLow(y) - S.kUp(x) * S.dUp(y - S.yc(x)) + flare(x, y); }
 // half width of the side (lower body, or the glasshouse above the belt)
 function wSide(x, y) {
   const b = S.belt(x);
@@ -77,12 +82,13 @@ function F(x, y, z) {
   let u = 0, n = 2.5, A = 0.3;
   const xf = S.xtf(y), af = S.af(y), x0f = xf - af;
   const xr = S.xtr(y), ar = S.ar(y), x0r = xr + ar;
-  if (x > x0f) { u = (x - x0f) / af; n = S.nf(y); A = af; } else if (x < x0r) { u = (x0r - x) / ar; n = S.nr(y); A = ar; }
+  let z0 = 0;
+  if (x > x0f) { u = (x - x0f) / af; n = S.nf(y); A = af; } else if (x < x0r) { u = (x0r - x) / ar; n = S.nr(y); A = ar; z0 = S.zr0(y); }
   let fp;
   if (u <= 0) fp = az - W;
   else {
-    const v = az / W, un = Math.pow(u, n), vn = Math.pow(v, n);
-    const N = Math.pow(un + vn, 1 / n), L = (un * A + vn * W) / (un + vn + 1e-12);
+    const Wc = W - z0, v = Math.max(0, az - z0) / Wc, un = Math.pow(u, n), vn = Math.pow(v, n);
+    const N = Math.pow(un + vn, 1 / n), L = (un * A + vn * Wc) / (un + vn + 1e-12);
     fp = (N - 1) * L;
   }
   const ft = y - hTop(x, z);
@@ -608,14 +614,16 @@ export function buildBody(ctx) {
     [R.tseLow, R.tseUp] = splitAt(R.TSE, (p) => p.y - 0.96);
     [R.tseLamp, R.tseAbove] = splitAt(R.TSE, (p) => p.y - 1.09);
     R.TA = R.TSE[0]; R.TB = last(R.tseLamp);
-    R.TC = sideHit(-2.10, S.belt(-2.10), s); R.TD = sideHit(-2.10, 0.64, s);
+    // The lamps wrap round the rounded corner onto the side at X -1.98, where the corner meets the tapering side.
+    const XL = -1.98;
+    R.TC = sideHit(XL, S.belt(XL), s); R.TD = sideHit(XL, 0.64, s);
     const cT = [-2.05, 0.85, 0.62];
-    R.lampTop = ends(RP(cT, [[-2.262, 1.09, 0.566], [-2.235, 1.093, 0.66], [-2.19, 1.08, 0.75], [-2.13, 1.055, 0.82], [-2.10, 1.037, 0.85]], s), R.TB, R.TC);
-    R.lampBot = ends(RP(cT, [[-2.29, 0.625, 0.566], [-2.28, 0.628, 0.70], [-2.22, 0.632, 0.80], [-2.15, 0.636, 0.858], [-2.10, 0.64, 0.875]], s), R.TA, R.TD);
-    R.lampFront = ends(SV([[-2.10, S.belt(-2.10)], [-2.092, 0.85], [-2.10, 0.64]], s), R.TC, R.TD);
+    R.lampTop = ends(RP(cT, [[-2.262, 1.09, 0.566], [-2.235, 1.093, 0.66], [-2.17, 1.075, 0.76], [-2.06, 1.05, 0.82], [XL, 1.037, 0.85]], s), R.TB, R.TC);
+    R.lampBot = ends(RP(cT, [[-2.29, 0.625, 0.566], [-2.25, 0.628, 0.66], [-2.17, 0.632, 0.74], [-2.06, 0.636, 0.80], [XL, 0.64, 0.83]], s), R.TA, R.TD);
+    R.lampFront = ends(SV([[XL, S.belt(XL)], [XL + 0.008, 0.85], [XL, 0.64]], s), R.TC, R.TD);
     const ax = archXY(-1.32, angR(0.60));
     R.ARr = sideHit(ax[0], ax[1], s);
-    R.bumpSide = ends(SV([[ax[0], 0.60], [-1.85, 0.615], [-2.10, 0.64]], s), R.ARr, R.TD);
+    R.bumpSide = ends(SV([[ax[0], 0.60], [-1.85, 0.618], [XL, 0.64]], s), R.ARr, R.TD);
     R.QF = SV([[Q_START, S.belt(Q_START)], [Q_START, DLO(Q_START)]], s, true);
     R.QB = SV([[Q_START, S.belt(Q_START)], [-1.49, S.belt(-1.49)], [-1.8, 1.034], [-1.892, 1.041], [-1.926, 1.073]], s);
     R.QBR = last(R.QB);
@@ -895,8 +903,8 @@ export function buildBody(ctx) {
     torus(ringGroup,reverse,.04,.003,'x',.009,0,0,32,6);
     // Continue the red spine from the shoulder into the narrow D-pillar.
     const high=RV([[.562,1.035],[.552,1.211],[.524,1.334],[.497,1.375]],s);
-    const shoulder=RV([[.794,1.048],[.698,1.105],[.665,1.189],[.598,1.331],[.551,1.377]],s);
-    const join=RV([[.562,1.035],[.665,1.046],[.762,1.046],[.794,1.048]],s);
+    const shoulder=RV([[.745,1.048],[.69,1.105],[.665,1.189],[.598,1.331],[.551,1.377]],s);
+    const join=RV([[.562,1.035],[.645,1.046],[.715,1.046],[.745,1.048]],s);
     const strip=[join,shoulder,sline(last(high),last(shoulder)),high];
     quad(T,red,...strip,{off:.008,res:.009});
     trim(T,dark,cat(shoulder,sline(last(shoulder),last(high)),rev(high)),.003,.011);
@@ -981,11 +989,14 @@ export function buildBody(ctx) {
     }
   }
   const fuel=part('b_fuel_flap','Fuel filler flap','body','Hinged cover over the petrol filler neck, on the right rear quarter.',root,{explode:V(0,0,.52)});
-  const flap=pivot(fuel,-1.56,.845,.867);
+  const flap=pivot(fuel,-1.56,.845,sideHit(-1.56,.845,1).z-.005);
   quad(flap.g,P,...RC[1].fuelHole,{...pf,inner:{off:.01,mat:GM}});
-  rbox(SD[1],M.trim,.202,.152,.029,.014,-1.655,.845,.836);
+  // Pocket and cap sit square to the tapering rear quarter.
+  const fh=sideHit(-1.655,.845,1),fn=nrm(fh);fn.y=0;fn.normalize();
+  const onQuarter=(g)=>{const o=grp(g,...fh.toArray());o.quaternion.setFromUnitVectors(V(0,0,1),fn);return o;};
+  rbox(onQuarter(SD[1]),M.trim,.202,.152,.029,.014,0,0,-.034);
   const cap=part('b_filler','Petrol filler cap','chassis','The screw cap seals the filler neck and prevents fuel vapour escaping.',root,{explode:V(0,0,.26)});
-  cyl(cap,M.plastic,.043,.043,.016,'z',-1.655,.845,.854,24);rbox(cap,M.trim,.056,.012,.017,.005,-1.655,.845,.864);
+  const capG=onQuarter(cap);cyl(capG,M.plastic,.043,.043,.016,'z',0,0,-.016,24);rbox(capG,M.trim,.056,.012,.017,.005,0,0,-.006);
   // Windscreen base, screen seals and working wiper blades.
   const cowl=part('b_cowl','Scuttle panel','body','Vented moulding below the windscreen over the wiper linkage and fresh air intake.',root,{explode:V(.02,.41,0)});
   quad(cowl,M.trim,wsB,sline(last(wsB),last(bonRear)),bonRear,sline(wsB[0],bonRear[0]),{off:-.003});
