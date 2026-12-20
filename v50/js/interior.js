@@ -5,7 +5,7 @@ import {
   THREE, V, D2R, lerp, clamp, part, dyn, grp, bake, M, TEX, box, rbox, cyl, sph, torus, lathe, ring, tube,
   shape, circlePts, extrude, mono, addMesh, canvasTex,
 } from './core.js';
-import { SHAPE } from './body.js';
+import { SHAPE, frontPillarEdges } from './body.js';
 
 // ================================================================= geometry helpers
 const v3 = (a) => new THREE.Vector3(a[0], a[1], a[2]);
@@ -1029,18 +1029,15 @@ function pillarTrims(K) {
   // D-shaped trim strip along a path, bulging towards `inn`
   const strip = (p, path, w, d, inn, mat = mm.pillar) => {
     const prof = (i, n) => { const ww = typeof w === 'function' ? w(i / (n - 1)) : w, out = []; for (let k = 0; k <= 10; k++) { const a = -ww / 2 + (ww * k) / 10; out.push([a, d * Math.sqrt(Math.max(0, 1 - ((2 * a) / ww) ** 2)) + 0.002]); } out.push([ww / 2, -0.004], [-ww / 2, -0.004]); return out; };
-    return addMesh(p, sweepGeo(path, prof, (i, P, T) => new THREE.Vector3().crossVectors(typeof inn === 'function' ? inn(P) : v3(inn), T), { caps: true }), mat);
+    return addMesh(p, sweepGeo(path, prof, (i, P, T) => new THREE.Vector3().crossVectors(typeof inn === 'function' ? inn(P) : inn, T), { caps: true }), mat);
   };
   // A-pillars follow the junction of the windscreen and the side glass
   const A = part('in_pillar_a', 'A-pillar trims', 'interior', 'Plastic covers over the windscreen pillars. They hide wiring for the tweeter speakers and the front end of the side curtain airbags, so they are held by special clips.', root, { explode: V(0.05, 0.08, 0) });
   for (const s of [-1, 1]) {
-    const path = [];
-    for (let i = 0; i <= 16; i++) {
-      const y = lerp(0.99, 1.372, i / 16);
-      const x = bisect((xx) => wsY(xx, bodyW(xx, y)) - y, 0.15, 1.0);
-      const W = bodyW(x, y);
-      path.push([x - 0.022, y - 0.012, s * (W - 0.03)]);
-    }
+    // The field width vanishes above the screen. Its zero is not the
+    // pillar. Run the lining just inside the glass edge from cowl to header.
+    const {w} = frontPillarEdges(s);
+    const path = w.map(p => [p.x-.026, p.y-.026, p.z-s*.025]);
     strip(A, path, (t) => lerp(0.085, 0.065, t), 0.02, (P) => V(-0.45, -0.25, -s * 0.86).normalize());
   }
   // B-pillars: upper trim with the belt height adjuster, lower trim between the door openings

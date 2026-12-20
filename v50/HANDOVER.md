@@ -4,6 +4,14 @@
 
 PR #4 is open on `claude/stoic-heisenberg-3fk9zo`. Leave it unmerged until the owner approves. Read the latest commits first. The gallery renderer, rear details, flange and valve train are complete for this pass. Main and the live Pages site have not been changed.
 
+The owner moved the interior ahead of the auxiliary drive. Next, follow the early right-hand-drive cabin references for the wheel, instruments, vents and floating console. Refresh the gallery after the interior pass.
+
+## Cabin sightlines
+
+The old trim solver reached zero body width above the windscreen and routed both A-pillars within 58 mm of the car centreline. Rays from the driver camera hit the trims through the middle of the glass. The interior now uses the same windscreen edge function as the body. The closest trim vertex is 509 mm from the centreline. The 26 mm rearward and downward and 25 mm inward offsets are reconstructed. The B- and C-pillar section helper now takes the existing vector directly, fixing collapsed profiles. A local field test found no vertices of those three pairs outside the skin. The original blocked rays now reach the windscreen. checkV50() passed on the new mesh with 311 parts. js/checks.js now guards the opening. The gallery still shows the previous cabin.
+
+## Deferred mechanical work
+
 Check the auxiliary drive in js/engine.js against P28 in research/Parts-diagrams.csv and research/Part-numbers.csv. The model uses one path from crank to compressor, alternator and tensioner. P28 lists two candidate belts (30777530 and 30777531) and two tensioners. Confirm the early 2.4i application, groove planes and routing before changing the model. If unconfirmed, record the missing evidence. The historic comparison and model-parts CSVs remain baseline snapshots.
 
 ## Valve train on PR #4

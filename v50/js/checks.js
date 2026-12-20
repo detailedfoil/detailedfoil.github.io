@@ -40,6 +40,16 @@ export async function checkV50(a = window.APP) {
   try {
     await frame({});
     check(PARTS.size === 311, 'part count');
+    // A failed screen intersection once put both A-pillar trims across
+    // the centre of the glass. Guard the clear opening on both sides.
+    const pillars = bounds('in_pillar_a');
+    check(pillars.min.z < -.7 && pillars.max.z > .7, 'both windscreen pillars');
+    PARTS.get('in_pillar_a').traverse(o=>{
+      if (!o.isMesh) return;
+      const p=o.geometry.getAttribute('position');
+      for (let i=0;i<p.count;i++)
+        check(Math.abs(v.fromBufferAttribute(p,i).applyMatrix4(o.matrixWorld).z)>.45, 'clear windscreen');
+    });
     const skin = new THREE.Box3(), all = {};
     for (const id of PARTS.keys()) {
       all[id] = bounds(id);

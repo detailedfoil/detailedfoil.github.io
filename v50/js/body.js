@@ -479,6 +479,18 @@ const xhW = (az) => 0.14 - 0.06 * (az / 0.62) ** 2 + 0.012; // header line
 const B_POST=-.214, C_POST=-1.037, Q_START=-1.123, REAR_FOOT=-.857;
 const G = 0.0032, FLD = 0.018;
 
+// Share the actual windscreen and door edges with the cabin trim.
+export function frontPillarEdges(s) {
+  const axA = [0.90, 0.955, 0.71], axB = [0.114, 1.36, 0.57], n1 = [0.48, 0.88, 0.08], n2 = [0.06, 0.38, 0.92];
+  let w = edgeLine(axA, axB, n1, n2, -0.5, s);
+  w = trimStart(w, (p) => p.x <= xbW(Math.abs(p.z)) - 0.015 ? 1 : -1);
+  w = trimEnd(w, (p) => xhW(Math.abs(p.z)) - p.x);
+  let a = edgeLine(axA, axB, n1, n2, 0.7, s);
+  a = trimStart(a, (p) => p.y - S.belt(p.x));
+  a = trimEnd(a, (p) => p.y - DLO(p.x));
+  return {w,a};
+}
+
 // ============================================================== build
 export function buildBody(ctx) {
   const root = ctx.root;
@@ -601,14 +613,8 @@ export function buildBody(ctx) {
   const GC = {};
   for (const s of [1, -1]) {
     const g = (GC[s] = {});
-    const axA = [0.90, 0.955, 0.71], axB = [0.114, 1.36, 0.57], n1 = [0.48, 0.88, 0.08], n2 = [0.06, 0.38, 0.92];
-    let w = edgeLine(axA, axB, n1, n2, -0.5, s);
-    w = trimStart(w, (p) => p.x <= xbW(Math.abs(p.z)) - 0.015 ? 1 : -1);
-    w = trimEnd(w, (p) => xhW(Math.abs(p.z)) - p.x);
+    const {w,a} = frontPillarEdges(s);
     g.WSE = w; g.WB = w[0]; g.WT = last(w);
-    let a = edgeLine(axA, axB, n1, n2, 0.7, s);
-    a = trimStart(a, (p) => p.y - S.belt(p.x));
-    a = trimEnd(a, (p) => p.y - DLO(p.x));
     g.AFE = a; g.AB = a[0]; g.AT = last(a);
     const zt = Math.abs(g.WT.z);
     g.chOut = ends(TV([[g.WT.x - 0.004, zt], [-0.08, 0.612], [-0.6, 0.612], [-1.5, 0.612], [XH, 0.612]], s), g.WT, null);
