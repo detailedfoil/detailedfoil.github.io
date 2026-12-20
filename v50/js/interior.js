@@ -3,7 +3,7 @@
 // load area. Car frame: +X forward, +Y up, +Z right (driver side). Floor top about Y 0.25.
 import {
   THREE, V, D2R, lerp, clamp, part, dyn, grp, bake, M, TEX, box, rbox, cyl, sph, torus, lathe, ring, tube,
-  shape, circlePts, extrude, mono, addMesh, canvasTex,
+  shape, circlePts, extrude, mono, addMesh, canvasTex, enamelBar,
 } from './core.js';
 import { SHAPE, frontPillarEdges } from './body.js';
 
@@ -210,11 +210,11 @@ function dialTex(kind) {
 function infoTex() {
   return canvasTex(256, 192, (g, w, h) => {
     g.fillStyle = '#040506'; g.fillRect(0, 0, w, h);
-    g.fillStyle = '#e8eef2'; g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.fillStyle = '#c4d994'; g.textAlign = 'center'; g.textBaseline = 'middle';
     g.font = '600 46px ' + FONT; g.fillText('21:47', w / 2, 40);
     g.font = '500 24px ' + FONT; g.fillText('+6\u00b0C', w / 2, 86);
     g.fillStyle = '#9fb0bc'; g.fillRect(28, 108, w - 56, 2);
-    g.fillStyle = '#e8eef2'; g.font = '500 25px ' + FONT; g.fillText('TRIP A  214.6', w / 2, 134);
+    g.fillStyle = '#c4d994'; g.font = '500 25px ' + FONT; g.fillText('TRIP A  214.6', w / 2, 134);
     g.fillText('87412 mi', w / 2, 168);
   });
 }
@@ -312,7 +312,7 @@ function makeMats() {
     dialS: S({ color: 0xffffff, map: T.speedTex, emissive: 0xffffff, emissiveMap: T.speedTex, emissiveIntensity: 0, roughness: 0.55 }),
     dialR: S({ color: 0xffffff, map: T.revTex, emissive: 0xffffff, emissiveMap: T.revTex, emissiveIntensity: 0, roughness: 0.55 }),
     info: S({ color: 0xffffff, map: T.infoTex, emissive: 0xffffff, emissiveMap: T.infoTex, emissiveIntensity: 0, roughness: 0.3 }),
-    needle: S({ color: 0xff5a1e, emissive: 0xff4a10, emissiveIntensity: 0.15, roughness: 0.4 }),
+    needle: S({ color: 0xdc3226, emissive: 0xff2c14, emissiveIntensity: 0.15, roughness: 0.4 }),
     stack: S({ color: 0xffffff, map: stackTex(), metalness: 0.35, roughness: 0.42 }),
     seat: S({ color: 0xffffff, map: seatTex(), roughness: 0.95 }),
     knobTop: S({ color: 0xffffff, map: knobTex(), roughness: 0.5 }),
@@ -411,13 +411,13 @@ function dashboard(K) {
   surf(P, M.dash, rows, { wrap: true, caps: true });
 
   // binnacle hood over the instruments
-  const hb = (z) => sstep(0, 0.075, Math.min(z - 0.15, 0.59 - z));
+  const hb = z => Math.sqrt(Math.max(0,1-((z-.37)/.22)**2));
   const hood = (z) => {
     const b = hb(z), q = (x, h) => [x, dashTopY(x) - 0.003 + h * b, z];
     return [q(0.80, 0.0), q(0.75, 0.075), q(0.70, 0.112), q(0.65, 0.124), q(0.62, 0.122), q(0.603, 0.115), q(0.594, 0.105),
       q(0.60, 0.097), q(0.625, 0.107), q(0.665, 0.111), q(0.72, 0.1), q(0.77, 0.045)];
   };
-  const hz = []; for (let i = 0; i <= 22; i++) hz.push(0.15 + (0.44 * i) / 22);
+  const hz = []; for (let i = 0; i <= 44; i++) hz.push(.37-.22*Math.cos(Math.PI*i/44));
   surf(P, M.dash, hz.map(hood), { wrap: true, caps: true });
 
   // demister slots along the windscreen base, speaker grilles, sun sensor
@@ -451,32 +451,45 @@ function dashboard(K) {
   };
   surf(P, mm.ink, lidRows(-0.004, 0.0012), {});
   surf(gb, M.dash, lidRows(0, 0.0045), { inside: [0.8, 0.7, -0.4] });
-  const hx = faceX(0.775) - 0.006;
-  rbox(gb, M.aluTrim, 0.012, 0.016, 0.12, 0.004, hx, 0.775, -0.40);
-  box(gb, mm.ink, 0.004, 0.022, 0.13, hx + 0.004, 0.775, -0.40);
+  const latch = facing(gb, faceX(.742)-.007, .742, -.402, [-1,.15,0]);
+  rbox(latch, mm.ink, .123,.068,.006,.008, 0,0,0);
+  rbox(latch, mm.trimDark,.119,.041,.009,.005, 0,.011,.003);
+  rbox(latch, M.dash,.117,.010,.012,.003, 0,-.012,.004);
+  cyl(latch, M.aluTrim,.008,.008,.003,'z',0,.012,.008,24);
+  box(latch, mm.ink,.002,.009,.001,0,.012,.01);
 
-  // air vents: round-ish outer vents at the dash ends, rectangular pair above the stack
-  const vp = part('in_vents', 'Air vents', 'interior',
-    'Adjustable face-level vents fed by the heater and air conditioning unit behind the dashboard. The thumb tab aims the louvres and a wheel closes each vent.',
-    root, { explode: V(-0.08, 0.06, 0) });
-  for (const s of [-1, 1]) {
-    const y = 0.912, g = facing(vp, faceX(y) - 0.001, y, s * 0.665, [-1, 0.08, 0]);
-    ring(g, M.aluTrim, 0.034, 0.043, 0.008, 'z', 0, 0, 0.003, 36);
-    cyl(g, mm.ink, 0.0345, 0.0345, 0.002, 'z', 0, 0, 0.001, 32);
-    for (let i = -2; i <= 2; i++) { const yy = i * 0.012, w = 2 * Math.sqrt(0.034 * 0.034 - yy * yy); box(g, M.plastic, w, 0.0018, 0.012, 0, yy, 0.004, -0.3, 0, 0); }
-    rbox(g, M.aluTrim, 0.01, 0.007, 0.008, 0.002, 0, 0.012, 0.011);
-    cyl(g, M.plasticGrey, 0.007, 0.007, 0.004, 'x', s * 0.047, -0.028, 0.0, 16);
-  }
-  for (const s of [-1, 1]) {
-    const y = 0.932, g = facing(vp, faceX(y) - 0.001, y, s * 0.057, [-1, 0.05, 0]), w = 0.092, h = 0.05;
-    extrude(g, M.aluTrim, shape(rrect(w / 2 + 0.006, h / 2 + 0.006, 0.01), [rrect(w / 2, h / 2, 0.006)]), 0.007, 'z', 0, 0, 0.003);
-    box(g, mm.ink, w, h, 0.002, 0, 0, 0.001);
-    for (let i = 0; i < 4; i++) box(g, M.plastic, w - 0.004, 0.0018, 0.011, 0, -h / 2 + (i + 0.5) * (h / 4), 0.004, -0.3, 0, 0);
-    rbox(g, M.aluTrim, 0.012, 0.008, 0.008, 0.002, s * -0.012, 0, 0.011);
+  // The rectangular outer outlets mirror the centre pair. Each has a
+  // recessed black throat, seven horizontal vanes and a knurled shutoff.
+  const vp=part('in_vents','Air vents','interior',
+    'Each vent has an aiming tab on the horizontal vanes and a thumb wheel for closing the air supply.',
+    root,{explode:V(-.08,.06,0)});
+  const vents=facing(vp,faceX(.93)-.005,.93,0,[-1,.052,0]);
+  rbox(vents,mm.ink,.274,.088,.009,.009,0,0,0);
+  rbox(vents,mm.trimDark,.270,.084,.009,.008,0,0,.002);
+  for (const s of [-1,1]) for(const outer of [false,true]) {
+    const y=outer?.926:.93, w=outer?.088:.098, h=.065;
+    const g=outer?facing(vp,faceX(y)-.004,y,s*.651,[-1,.063,-s*.08]):grp(vents,s*.065,0,0);
+    if(outer){
+      rbox(g,mm.ink,.126,.089,.009,.009,-s*.011,0,0);
+      rbox(g,mm.trimDark,.123,.086,.01,.007,-s*.011,0,.002);
+    }
+    const frame=shape(rrect(w/2+.003,h/2+.003,.007),[rrect(w/2,h/2,.004)]);
+    extrude(g,M.aluTrim,frame,.004,'z',0,0,.008);
+    rbox(g,mm.ink,w,h,.005,.002,0,0,.008);
+    for(let j=-2;j<=2;j++) box(g,M.plastic,.0016,h-.004,.002, j*w/6,0,.011);
+    for(let j=-3;j<=3;j++) {
+      rbox(g,M.plasticGrey,w-.002,.0022,.009,.001,0,j*.009,.014,-.23);
+      box(g,mm.trimDark,w-.004,.001,.001,0,j*.009+.001,.0185);
+    }
+    rbox(g,M.aluTrim,.024,.007,.011,.003,0,0,.021);
+    const x=outer?-s*.058:s*.059;
+    rbox(g,mm.ink,.013,.042,.005,.0025,x,0,.008);
+    rbox(g,M.plasticGrey,.009,.036,.008,.004,x,0,.010);
+    for(let j=-3;j<=3;j++)box(g,j?mm.trimDark:M.aluTrim,.008,.0018,.002,x,j*.004,.014);
   }
   // hazard switch between the centre vents
   const hz2 = part('in_hazard', 'Hazard warning switch', 'interior', 'Press to flash all the indicators together. It works with the ignition off.', root, { explode: V(-0.1, 0.05, 0) });
-  const hg = facing(hz2, faceX(0.932) - 0.001, 0.932, 0, [-1, 0.05, 0]);
+  const hg = facing(hz2, faceX(0.93) - 0.013, 0.948, 0, [-1, 0.05, 0]);
   rbox(hg, M.plastic, 0.02, 0.03, 0.012, 0.003, 0, 0, 0.005);
   const tri = flat(hg, K.mm.hazard, [[0, 0.008], [-0.007, -0.005], [0.007, -0.005]], 0, 0, 0.0115);
   K.A.hazard = tri.material;
@@ -500,12 +513,14 @@ function dashboard(K) {
   const ig = part('in_ignition', 'Ignition switch and key', 'interior',
     'Key-operated ignition lock beside the steering column. Turning the key to position II switches on the electrics and turning it further operates the starter; the key contains an immobiliser transponder.',
     root, { explode: V(-0.1, 0, 0.08) });
-  const kg = facing(ig, faceX(0.845) - 0.002, 0.845, 0.52, [-1, 0.18, 0.12]);
-  ring(kg, M.aluTrim, 0.011, 0.017, 0.006, 'z', 0, 0, 0.003, 24);
-  cyl(kg, M.plastic, 0.011, 0.011, 0.006, 'z', 0, 0, 0.002, 24);
+  const kg = facing(ig, faceX(.842) - .008, .842, .154, [-1, .14, .15]);
+  ring(kg, M.aluTrim, 0.014, 0.023, 0.009, 'z', 0, 0, 0.0045, 24);
+  cyl(kg, M.plastic, .014, .014, .009, 'z', 0, 0, .005, 24);
   const key = dyn(grp(kg, 0, 0, 0.006));
   box(key, M.steel, 0.002, 0.007, 0.012, 0, 0, 0.002);
-  rbox(key, M.plastic, 0.022, 0.032, 0.008, 0.006, 0, 0, 0.016);
+  rbox(key, M.plastic, .029, .041, .031, .007, 0, 0, .022);
+  for(let i=-1;i<=1;i++)rbox(key,mm.trimDark,.013,.008,.002,.001,0,i*.010,.038);
+  sph(key,mm.hazard,.0016,.009,.012,.038,8);
   K.A.key = key;
 }
 
@@ -603,7 +618,7 @@ function centreStack(K) {
 }
 
 // ================================================================= steering wheel, column and stalks
-const SW = { c: [0.40, 0.95, 0.37], tilt: 25 * D2R, R: 0.185 };
+const SW = { c: [0.40, 0.909, 0.37], tilt: 23 * D2R, R: 0.173 };
 // frame at the wheel centre: wheel in the local XY plane, +Z back along the column towards the driver, +X = driver's right
 const colFrame = (parent) => facing(parent, 0, 0, 0, [-Math.cos(SW.tilt), Math.sin(SW.tilt), 0]);
 function steering(K) {
@@ -614,21 +629,74 @@ function steering(K) {
   const f = colFrame(P);
   const spin = dyn(grp(f));
   K.A.wheel = spin;
-  torus(spin, M.leather, SW.R, 0.0165, 'z', 0, 0, 0, 80, 12);
-  // airbag pad: rounded shield, slightly domed, no badge
-  soft(spin, M.dash, 0.150, 0.128, 0.045, 0.022, 0, 0.004, 0.034, [8, 8, 2], (v, nx, ny, nz) => {
-    v.x *= 1 - 0.16 * clamp(-ny, 0, 1) ** 2;
-    v.z += 0.008 * clamp(nz, 0, 1) * (1 - nx * nx * 0.6) * (1 - ny * ny * 0.6);
-  });
-  cyl(spin, M.plastic, 0.062, 0.05, 0.05, 'z', 0, 0, -0.012, 28);
-  // side spokes and twin lower spoke
-  for (const s of [-1, 1]) {
-    soft(spin, M.plastic, 0.115, 0.046, 0.024, 0.01, s * 0.122, -0.016, 0.012, [6, 2, 2], (v, nx) => { v.y += 0.012 * ((s * v.x) / 0.06) * (s * nx > 0 ? 1 : 0.3); }, 0, 0, s * 0.08);
-    rbox(spin, M.plasticGrey, 0.026, 0.014, 0.006, 0.003, s * 0.1, -0.006, 0.026);
-    rbox(spin, M.plasticGrey, 0.026, 0.014, 0.006, 0.003, s * 0.1, -0.026, 0.026);
-    soft(spin, M.plastic, 0.024, 0.11, 0.02, 0.008, s * 0.034, -0.118, 0.006, [2, 5, 2], null, 0, 0, s * 0.12);
+  // The early three-spoke wheel has palm swells, a wide solid lower
+  // spoke and a tapered centre pad. Dimensions are photo proportions.
+  const rimRows = [], seam = [];
+  for (let i=0;i<=112;i++) {
+    const t=i*Math.PI/56, c=Math.cos(t), s=Math.sin(t);
+    const grip=.005*Math.exp(-(((Math.abs(s)-.27)/.16)**2));
+    const row=[];
+    for (let j=0;j<18;j++) {
+      const a=j*Math.PI/9, r=SW.R-grip/2+(.017+grip/2)*Math.cos(a);
+      row.push([c*r,s*r,(.017+grip*.5)*Math.sin(a)]);
+    }
+    rimRows.push(row);
+    seam.push(row[8]);
   }
-  rbox(spin, M.aluTrim, 0.056, 0.03, 0.006, 0.004, 0, -0.112, 0.017);
+  surf(spin, M.leather, rimRows, {wrap:true,flip:true});
+  tube(spin,mm.trimDark,seam,.00095,112,5,true);
+  for (const side of [-1,1]) {
+    for (const a of [-.93,.77]) {
+      const t=side>0?a:Math.PI-a;
+      const join=torus(spin,mm.ink,.0171,.00085,'y',SW.R*Math.cos(t),SW.R*Math.sin(t),0,24,6);
+      join.rotation.z=t;
+    }
+    // Thumb rest runs into the rim above each switch pack.
+    const arm = [[.051,.037,-.044,.029],[.09,.033,-.032,.026],
+      [.125,.029,-.021,.022],[.144,.03,-.02,.019],[.156,.048,-.032,.014],[.168,.055,-.04,.008]];
+    surf(spin,M.leather,arm.map(([x,y0,y1,z])=>rrect((y0-y1)/2,.017,.011)
+      .map(([y,h])=>[x*side,(y0+y1)/2+y,z-.017+h])),{wrap:true,caps:true});
+    const pad=grp(spin,side*.11,.002,.024);
+    pad.rotation.y=side*.12;
+    pad.rotation.z=-side*.065;
+    rbox(pad,mm.ink,.052,.055,.011,.005,0,0,.002);
+    const button=(x,y,w,h,label)=>{
+      rbox(pad,mm.trimDark,w,h,.008,.0025,x,y,.007);
+      if (!label) return;
+      const map=canvasTex(144,64,(g,W,H)=>{
+        g.fillStyle='#303235';g.fillRect(0,0,W,H);
+        g.fillStyle='#e3e7e8';g.textAlign='center';g.textBaseline='middle';
+        g.font='bold '+(label.length>2?28:43)+'px '+FONT;
+        g.fillText(label,W/2,H/2);
+      });
+      addMesh(pad,new THREE.PlaneGeometry(w-.003,h-.003),
+        new THREE.MeshStandardMaterial({map,roughness:.54}),x,y,.0112);
+    };
+    button(0,.0165,.046,.015,side<0?'CRUISE':'');
+    const legends=side<0?['+','0','−','↻']:['◀◀','+','▶▶','−'];
+    legends.forEach((l,j)=>button(j%2?.012:-.012,j<2?-.0005:-.017,.0228,.0153,l));
+  }
+  // Tapered loft instead of a separate bar suspended below the hub.
+  const shield=[[-.172,.029,.009],[-.161,.038,.021],[-.146,.043,.027],
+    [-.121,.046,.031],[-.081,.056,.037],[-.048,.071,.046],
+    [-.026,.083,.051],[.002,.084,.054],[.033,.084,.053],[.043,.08,.048],
+    [.048,.067,.042],[.05,.032,.036]];
+  surf(spin,M.dash,shield.map(([y,w,z])=>rrect(w,(z+.012)/2,.012,7)
+    .map(([x,d])=>[x,y,d+(z-.012)/2+.004*(1-(x/w)**2)])),{wrap:true,caps:true});
+  cyl(spin, M.plastic, .062, .05, .05, 'z', 0, 0, -.018, 32);
+  // The iron mark and enamel bar are part of the spinning airbag cover.
+  const badge=grp(spin,0,.009,.058);
+  cyl(badge,mm.ink,.0178,.0178,.0016,'z',0,0,0,40);
+  torus(badge,M.chrome,.016,.00165,'z',0,0,.0013,40,8);
+  flat(badge,M.aluTrim,[[.008,.012],[.014,.018],[.011,.021],[.021,.021],[.021,.011],[.018,.014],[.012,.008]],0,0,.0015);
+  addMesh(badge,new THREE.PlaneGeometry(.035,.0083),enamelBar(),0,0,.0032);
+  const stamp=canvasTex(256,40,(g,w,h)=>{
+    g.fillStyle='#303236';g.textAlign='center';g.textBaseline='middle';
+    g.font='bold 29px '+FONT;g.fillText('SRS AIRBAG',w/2,h/2);
+  });
+  const label=addMesh(spin,new THREE.PlaneGeometry(.039,.006),
+    new THREE.MeshStandardMaterial({map:stamp,alphaTest:.5}),0,-.116,.0368);
+  label.rotation.x=.15;
 
   // column, shroud and lower shaft
   const C = part('in_column', 'Steering column', 'interior',

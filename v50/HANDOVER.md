@@ -4,7 +4,11 @@
 
 PR #4 is open on `claude/stoic-heisenberg-3fk9zo`. Leave it unmerged until the owner approves. Read the latest commits first. The gallery renderer, rear details, flange and valve train are complete for this pass. Main and the live Pages site have not been changed.
 
-The owner moved the interior ahead of the auxiliary drive. Next, follow the early right-hand-drive cabin references for the wheel, instruments, vents and floating console. Refresh the gallery after the interior pass.
+The owner moved the interior ahead of the auxiliary drive. Next, rebuild the floating stack and manual console, then the upholstery and door cards. Refresh the gallery after the interior pass.
+
+## Driver controls
+
+The dashboard has paired rectangular centre and outer vents, a recessed glovebox latch, an arched instrument hood and red needles. The ignition moved between the wheel and stack. The wheel now has a full lower spoke, tapered pad, switch groups and a 380 mm rim. The interior camera sits slightly inboard to show both the instruments and manual controls. See research/Interior.md for references and assumptions. Four sightlines were rendered to choose the preset. checkV50() passed with the new key position check and 311 parts.
 
 ## Cabin sightlines
 

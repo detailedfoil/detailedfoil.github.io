@@ -327,7 +327,7 @@ export const VIEWS = {
   timing: {pos:[1.58,.562,1.53],target:[1.39,.524,.365],mode:'timing',fit:.86},
   drive: {pos:[3.57,1.32,-1.21],target:[1.36,.445,.006],mode:'drive',fit:1.13},
   under: {pos:[4.38,-1.37,1.34],target:[.35,.302,0],lift:1.55,fit:1.13},
-  interior: {pos:[-.164,1.184,.362],target:[.115,1.066,.292],fov:73,phoneFov:99},
+  interior: {pos:[-.373,1.066,.154],target:[.53,.813,.064],fov:61,phoneFov:99},
   boot: {pos:[-4.83,1.36,.74],target:[-1.66,.831,0],fit:1.12},
   wheel: {pos:[1.91,.52,2.13],target:[1.32,.358,.72],fit:.85},
 };

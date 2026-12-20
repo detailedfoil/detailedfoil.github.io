@@ -50,6 +50,9 @@ export async function checkV50(a = window.APP) {
       for (let i=0;i<p.count;i++)
         check(Math.abs(v.fromBufferAttribute(p,i).applyMatrix4(o.matrixWorld).z)>.45, 'clear windscreen');
     });
+    const key=bounds('in_ignition'), wheel=bounds('in_wheel');
+    check(key.min.z>bounds('in_stack').max.z && key.max.z<wheel.min.z,
+      'RHD ignition between centre stack and wheel');
     const skin = new THREE.Box3(), all = {};
     for (const id of PARTS.keys()) {
       all[id] = bounds(id);
