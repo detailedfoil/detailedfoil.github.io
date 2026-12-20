@@ -61,29 +61,40 @@ Changes in js/engine.js, named in `E` (figures in millimetres):
 - Selecting a piston now lists its ring widths, pin size and skirt class.
 - Reconstructed, not in the research: the ring centres (25.5, 20.5 and 15.5 mm above the pin axis, unchanged), the 3 mm radial ring wall, the 3.2 mm groove depth, the 0.02 mm axial groove clearance and the land diameter. Ring end gaps are not modelled.
 
-## Next task
+## Front plan shape
 
-Exterior, plan shape of both ends. This replaces the earlier nose note: the overhangs are not too long, the ends are too square in plan. Compare against the Volvo January 2004 sheet, page 2. Its side and plan line drawings are orthographic and carry printed dimension lines: 4,514 mm across x 22 to 763 px and 1,770 mm across y 452 to 743 px in the embedded 906 × 787 image. research/Geometry.md describes the overlay.
-
-Measured from the plan view, stroke centres, as half-widths in mm. Stations at the wheels are left out because the drawn tyres corrupt the edge trace.
+Branch `claude/stoic-heisenberg-3fk9zo`, not merged. The front corners were up to 205 mm too wide in plan against the January 2004 drawing. In js/body.js, `S.af` (corner depth) is now about 0.61 m at every height, up from 0.30 to 0.41 m at bumper height, and `S.nf` is 2.35 to 2.5, down from about 3. `S.wmax` tapers from 0.8745 m at X 1.62 to 0.805 m at X 2.4. Length, width and height are unchanged and `checkV50()` passes.
 
 | X (m) | 2.188 | 2.151 | 2.115 | 2.078 | 2.042 | 2.005 | 1.969 | 1.932 | 1.895 | 1.859 | 1.822 | 1.786 | 1.749 | 1.713 | 1.676 |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
 | Drawing | 210 | 423 | 509 | 576 | 630 | 671 | 703 | 727 | 751 | 776 | 792 | 815 | 836 | 855 | 864 |
-| Model | 408 | 609 | 714 | 756 | 804 | 825 | 846 | 862 | 868 | 874 | 876 | 877 | 880 | 885 | 878 |
+| Before | 408 | 609 | 714 | 756 | 804 | 825 | 846 | 862 | 868 | 874 | 876 | 877 | 880 | 885 | 878 |
+| Now | 271 | 407 | 506 | 569 | 628 | 664 | 703 | 741 | 767 | 793 | 818 | 833 | 850 | 869 | 869 |
+
+Half-widths in mm, measured from stroke centres. The drawing strokes are about 6 mm wide. Apart from the bumper tip (61 mm, two pixels from the end of the drawing), every station is now within 26 mm.
+
+Four chassis parts that sat inside the old square corner were pulled in, so they no longer show through the bumper. The impact bar in js/chassis.js is now straight across the middle and swept back at the ends, with shorter crash boxes. The lower corner plate moved 95 mm back, the side returns stop at 0.70 m, and the lower apron plate in the strut-tower group ends 25 mm inside the corner.
+
+The owner asked to keep to body shape for now and fit parts later. Still to fit, found with a front depth map of the bumper, wings, headlamps and bonnet against every vertex of the other parts: the washer bottle (`el_washer`, js/bay.js) stands 77 mm in front of the back of the left lower intake, so it shows through the opening. The undertray's shaped valance (`ch_undershield`) is 37 mm proud at the corners. The upper tie bar (`ch_slam`) is 4 mm above the narrower bonnet corners near the headlamps. The upper rail in `ch_tower_f*` is 5 mm behind the headlamp backs.
+
+## Next task
+
+Exterior, rear plan shape. Like the front, the rear is too square in plan. Measured as half-widths in mm against the same January 2004 drawing:
 
 | X (m) | −2.296 | −2.247 | −2.198 | −2.150 | −2.101 | −2.052 | −2.003 | −1.955 | −1.906 | −1.857 | −1.808 | −1.760 | −1.711 | −1.662 | −1.613 |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
 | Drawing | 522 | 540 | 616 | 660 | 692 | 718 | 741 | 760 | 776 | 791 | 797 | 810 | 821 | 833 | 841 |
 | Model | 569 | 735 | 807 | 850 | 865 | 873 | 875 | 868 | 869 | 869 | 870 | 875 | 878 | 880 | 880 |
 
-The front fits a near-elliptical corner about 0.6 m deep (exponent about 2.1 to 2.2, against the bumper-height `S.af` of 0.34 to 0.41 m and `S.nf` of about 3). The rear has a nearly flat bumper face about ±0.52 m wide, a corner, and then a long taper of the sides (`S.wmax` near the rear and `S.xtr`, `S.ar`, `S.nr`). Do the front first as one checkpoint, then the rear. Afterwards check the lamps, bumper openings, fog lamps, plate, arches, `checkV50()`, the panel clearance list and the brochure profile overlay again. The side view already fits the drawing apart from the top of the tailgate.
+The rear has a nearly flat bumper face about ±0.52 m wide, a corner, and then a long taper of the sides. That needs `S.wmax` to taper behind the rear wheels as well as changes to `S.xtr`, `S.ar` and `S.nr`. The tail lamps, tailgate edges and rear bumper are projected onto that surface, so check them afterwards. Use the scratchpad method in research/Geometry.md (orthographic overlay and half-width table), then `checkV50()`. The side view already fits the drawing apart from the top of the tailgate.
 
 Two follow-ups for a later pass. The fallback gallery in views/ still shows the earlier lamps: re-render it with a committed script so the 48 turntable framings can be repeated. The bonnet inner panel is 30 mm deep, so it now overlaps the release cable (12 mm below the skin) and the slam panel (20 mm below the skin). This is hidden while the bonnet is closed.
 
 The mechanical queue resumes afterwards with the rear crank flange: the 84 mm flange (`cyl(crank, …, 0.042, …)` centred at z −0.258) passes through the 72 mm rear end-plate bores of the block and bedplate. After that comes the valve train: 32 mm tappets and 8.68 and 9.05 mm peak cam lift (engx13 and engx14).
 
 ## Verification
+
+Front plan shape, tested in headless Chromium with SwiftShader: 311 parts, no build or console errors, and `checkV50()` passed. Front, three-quarter, plan and close-up renders were compared before and after. The bonnet and wing height map shows the same contacts at x < 1.06 m as before, plus the tie bar noted above.
 
 Headlamps and bonnet corners, tested in headless Chromium with SwiftShader: 311 parts, no build or console errors, and `checkV50()` passed (dimensions, opening panels, mirror, steering and indicators). In a side render matched to the brochure profile at the wheel centres, the model lamp now lies on the photo lamp. A 5 mm height map of the bonnet and wings, checked against every engine bay and chassis vertex, found no part above the closed panels in the changed area. The only contacts are at x < 1.06 m (door frames, cowl and firewall at the windscreen base) and match the unchanged code. Close-ups of the lamp, cowl corner, wing side and open bonnet were compared before and after. A speckled line along the bonnet-to-wing join near the cowl is present in both and was not changed.
 

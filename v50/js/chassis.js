@@ -1044,7 +1044,7 @@ function buildStructure(root,A,tpl) {
         rbx(tower,M.paintInner,.694,.027,.173,.013,1.373,.728,.700*s);
         rbx(tower,M.paintInner,.88,.284,.015,.005,1.426,.572,.558*s);
         rbx(tower,M.paintInner,.881,.037,.068,.012,1.42,.785,.718*s,0,0,-.2177);
-        rbx(tower,M.paintInner,.403,.036,.171,.011,1.806,.435,.588*s);
+        rbx(tower,M.paintInner,.35,.036,.171,.011,1.78,.435,.588*s);   // ends 25 mm inside the rounded bumper corner
       }else{
         rbx(tower,M.underseal,.671,.2,.05,.012,-1.32,.523,.573*s);
         rbx(tower,M.underseal,.312,.041,.156,.012,-1.37,.689,.619*s);
@@ -1059,9 +1059,11 @@ function buildStructure(root,A,tpl) {
   box(bulk,M.underseal,.129,.053,1.474,.977,.91,0);
   const front=p('slam','Front panel and bumper beam','Upper tie bar with the bonnet catch, radiator supports and lower impact bar.',.36,.04,0);
   rbx(front,M.paintInner,.056,.046,1.226,.014,1.956,.712,0);
-  rbx(front,M.aluDark,.073,.114,1.385,.011,2.058,.48,0);
+  // Impact bar: straight across the middle, ends swept back inside the rounded bumper corners.
+  beam(front,M.aluDark,[2.058,.48,-.47],[2.058,.48,.47],.073,.114,V(0,1,0),.011);
   for(let s of [-1,1]){
-    box(front,M.aluDark,.158,.081,.071,1.978,.452,s*.516);
+    beam(front,M.aluDark,[2.058,.48,s*.45],[1.94,.48,s*.655],.073,.114,V(0,1,0),.011);
+    box(front,M.aluDark,.096,.081,.071,1.947,.452,s*.516);
     box(front,M.paintInner,.049,.437,.05,1.962,.494,s*.449);
     for(let j=0;j<4;j++)bolt(front,M.zinc,.005,.005,'y',1.953,.738,s*(.065+.149*j));
   }
@@ -1079,8 +1081,8 @@ function buildStructure(root,A,tpl) {
 
   for(const side of [-1,1]){
     rbx(tray,M.underseal,.391,.075,.018,.007,1.859,.17,side*.521);
-    rbx(front,M.trim,.274,.022,.161,.008,1.964,.219,side*.624,0,side*.34,0);
-    rbx(front,M.underseal,.044,.185,.324,.018,1.871,.292,side*.614);
+    rbx(front,M.trim,.274,.022,.161,.008,1.869,.219,side*.624,0,side*.34,0);
+    rbx(front,M.underseal,.044,.185,.248,.018,1.85,.292,side*.576);
     for(const x of [1.08,1.46])box(front,M.underseal,.073,.083,.038,x,.178,side*.454);
   }
   const rear=p('rear','Rear floor and spare wheel well','A recessed tray below the boot carpet contains the compact spare. The rear bumper reinforcement sits behind the tailgate sill.',-.14,-.18,0);
