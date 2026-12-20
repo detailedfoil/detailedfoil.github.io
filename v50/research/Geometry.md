@@ -18,6 +18,10 @@ Vauxford’s [front](https://commons.wikimedia.org/wiki/File:2005_Volvo_V50_SE_1
 
 The UK MY05 brochure side profile (page 5) is a perspective photograph. Measured at the wheel centres, its bumper-to-bumper length is about 5% short of the printed 4,514 mm, which fits a camera roughly 13 m from the near wheel plane. Compare it with a model render from a level camera at 0.8 m height, 13 m outside the left wheel plane, scaled and shifted so that the two wheel centres coincide (829 px for the 2,640 mm wheelbase in a 300 dpi crop). On that basis the centreline bonnet, glass, pillars, beltline, arches and sills agree to within about 20 mm. The headlamp top is level at about 0.73 m and its rear tip sits at x ≈ 1.63 m. Absolute heights in the brochure front elevation depend on an unknown camera height, so use it for levels and proportions only.
 
+## Orthographic drawing overlay
+
+The January 2004 sheet (page 2) embeds a 906 × 787 px line drawing with side and plan views. The printed 4,514 mm length spans x 22 to 763 px, the 1,770 mm width spans y 452 to 743 px, and the 1,452 mm height runs from the ground line at y 270. Render the model with an orthographic camera, map it through those dimension lines, and compare outlines or half-widths at matching stations. Ignore stations at the wheels, where the drawn black tyres hide the body line. The wheelbase in the drawing is about 1.5% off the length scale, so keep the printed dimensions. The drawing is the better reference for plan shape. The brochure photograph carries perspective, and corner fullness in plan view changes how long the car looks in it.
+
 ## Validation
 
 Run the checks in the project README. Inspect the side elevation, rear three-quarter view, both signal phases and all open panels again after any surface changes. This is a reconstruction, with no factory surface CAD or scan of the individual car.

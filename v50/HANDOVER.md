@@ -63,7 +63,21 @@ Changes in js/engine.js, named in `E` (figures in millimetres):
 
 ## Next task
 
-Exterior, nose. In the brochure profile overlay (method in research/Geometry.md), the model's centreline silhouette runs 30 to 45 mm high between x ≈ 1.85 and 2.06 m, and its nose sits slightly further forward. From the windscreen to x ≈ 1.8 m it matches to within about 20 mm. The heights are close to the camera height, so they hold whatever the camera distance. The extra length does not, so measure it before acting on it. The likely change is to the front control points of `S.hb0` in js/body.js, keeping the grille top at about 0.734 m and avoiding a crease where the slope steepens. Recheck the bonnet inner clearance and the panel clearance list afterwards.
+Exterior, plan shape of both ends. This replaces the earlier nose note: the overhangs are not too long, the ends are too square in plan. Compare against the Volvo January 2004 sheet, page 2. Its side and plan line drawings are orthographic and carry printed dimension lines: 4,514 mm across x 22 to 763 px and 1,770 mm across y 452 to 743 px in the embedded 906 × 787 image. research/Geometry.md describes the overlay.
+
+Measured from the plan view, stroke centres, as half-widths in mm. Stations at the wheels are left out because the drawn tyres corrupt the edge trace.
+
+| X (m) | 2.188 | 2.151 | 2.115 | 2.078 | 2.042 | 2.005 | 1.969 | 1.932 | 1.895 | 1.859 | 1.822 | 1.786 | 1.749 | 1.713 | 1.676 |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| Drawing | 210 | 423 | 509 | 576 | 630 | 671 | 703 | 727 | 751 | 776 | 792 | 815 | 836 | 855 | 864 |
+| Model | 408 | 609 | 714 | 756 | 804 | 825 | 846 | 862 | 868 | 874 | 876 | 877 | 880 | 885 | 878 |
+
+| X (m) | −2.296 | −2.247 | −2.198 | −2.150 | −2.101 | −2.052 | −2.003 | −1.955 | −1.906 | −1.857 | −1.808 | −1.760 | −1.711 | −1.662 | −1.613 |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| Drawing | 522 | 540 | 616 | 660 | 692 | 718 | 741 | 760 | 776 | 791 | 797 | 810 | 821 | 833 | 841 |
+| Model | 569 | 735 | 807 | 850 | 865 | 873 | 875 | 868 | 869 | 869 | 870 | 875 | 878 | 880 | 880 |
+
+The front fits a near-elliptical corner about 0.6 m deep (exponent about 2.1 to 2.2, against the bumper-height `S.af` of 0.34 to 0.41 m and `S.nf` of about 3). The rear has a nearly flat bumper face about ±0.52 m wide, a corner, and then a long taper of the sides (`S.wmax` near the rear and `S.xtr`, `S.ar`, `S.nr`). Do the front first as one checkpoint, then the rear. Afterwards check the lamps, bumper openings, fog lamps, plate, arches, `checkV50()`, the panel clearance list and the brochure profile overlay again. The side view already fits the drawing apart from the top of the tailgate.
 
 Two follow-ups for a later pass. The fallback gallery in views/ still shows the earlier lamps: re-render it with a committed script so the 48 turntable framings can be repeated. The bonnet inner panel is 30 mm deep, so it now overlaps the release cable (12 mm below the skin) and the slam panel (20 mm below the skin). This is hidden while the bonnet is closed.
 
