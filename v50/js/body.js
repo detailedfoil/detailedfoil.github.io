@@ -60,7 +60,9 @@ function hBonnet(x, az) {
   const zr = lerp(0.36, 0.47, clamp((2.1 - x) / 1.05, 0, 1));
   const plat = 0.008 * sstep((zr - az) / 0.052 + 0.5) + .0038*Math.exp(-(((az-zr-.024)/.038)**2));
   const fr = clamp((x - 1.4) / 0.7, 0, 1);
-  return S.hb0(x) + plat - (0.030 + 0.025 * fr) * Math.pow(az / 0.74, 3);
+  // Front corners fall to the level headlamp tops (about 0.73 m in the UK brochure profile and front elevation).
+  const corner = 0.09 * sstep((x - 1.45) / 0.5) * clamp((az - 0.40) / 0.38, 0, 1) ** 2;
+  return S.hb0(x) + plat - (0.030 + 0.025 * fr) * Math.pow(az / 0.74, 3) - corner;
 }
 function hRoof(x, az) { const q2 = (az / 0.62) ** 2; return S.hr0(x) - 0.030 * q2 - 0.012 * q2 * q2 * q2; }
 function hTop(x, z) {
@@ -499,15 +501,16 @@ export function buildBody(ctx) {
   for (const s of [1, -1]) {
     const C = (FC[s] = {});
     const cL = [1.80, 0.62, 0.45];
-    C.lampTop = RP(cL, [[2.138, 0.722, 0.40], [2.09, 0.742, 0.53], [2.00, 0.768, 0.645], [1.88, 0.805, 0.725], [1.735, 0.848, 0.778]], s);
-    C.lampBot = RP(cL, [[2.168, 0.572, 0.385], [2.15, 0.585, 0.53], [2.08, 0.605, 0.655], [1.97, 0.638, 0.765], [1.875, 0.672, 0.828]], s);
+    // Level top edge under the bonnet; the lower edge tapers up to a tip above the front of the arch (brochure profile).
+    C.lampTop = RP(cL, [[2.138, 0.722, 0.40], [2.09, 0.726, 0.53], [2.00, 0.729, 0.645], [1.90, 0.732, 0.725], [1.80, 0.736, 0.77]], s);
+    C.lampBot = RP(cL, [[2.168, 0.572, 0.385], [2.15, 0.580, 0.53], [2.06, 0.596, 0.67], [1.90, 0.620, 0.79], [1.72, 0.648, 0.835], [1.64, 0.672, 0.845]], s);
     C.LA = C.lampBot[0]; C.LB = C.lampTop[0]; C.LC = last(C.lampTop); C.LD = last(C.lampBot);
-    C.lampRear = ends(RP(cL, [[1.875, 0.672, 0.828], [1.83, 0.73, 0.842], [1.78, 0.80, 0.82], [1.735, 0.848, 0.778]], s), C.LD, C.LC);
+    C.lampRear = ends(RP(cL, [[1.64, 0.672, 0.845], [1.648, 0.702, 0.845], [1.70, 0.724, 0.83], [1.80, 0.736, 0.77]], s), C.LD, C.LC);
     C.lampIn = ends(RP(cL, [[2.168, 0.572, 0.385], [2.155, 0.65, 0.392], [2.138, 0.722, 0.40]], s), C.LA, C.LB);
     C.AR0 = sideHit(...archXY(1.32, 40), s);
     C.joint = ends(sline(C.AR0, C.LD, 16), C.AR0, C.LD);
     C.BR = topHit(1.05, 0.745 * s);
-    C.bonSide = ends(TV([[1.735, 0.778], [1.55, 0.774], [1.3, 0.764], [1.05, 0.745]], s), C.LC, C.BR);
+    C.bonSide = ends(TV([[1.80, 0.770], [1.60, 0.775], [1.3, 0.764], [1.05, 0.745]], s), C.LC, C.BR);
     C.doorF = SV([[0.895, 0.29], [0.925, S.belt(0.925)]], s, true);
     C.DF0 = C.doorF[0]; C.DF1 = last(C.doorF);
     C.cowlCorner = ends(sline(C.DF1, C.BR, 10), C.DF1, C.BR);

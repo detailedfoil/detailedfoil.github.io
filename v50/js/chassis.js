@@ -1040,9 +1040,10 @@ function buildStructure(root,A,tpl) {
       const tower=p('tower_'+(front?'f':'r')+key,(front?'Front strut tower':'Rear wheel housing')+', '+side,'Pressed panels tie the suspension mount to the load-bearing shell.',0,.18,.29*s);
       if(front){
         lathe(tower,M.paintInner,[[.074,.701],[.126,.677],[.138,.694],[.112,.813],[.084,.836],[.029,.837],[.03,.828],[.079,.825],[.102,.807],[.125,.694],[.074,.701]],'y',1.30,0,s*.56,32);
-        rbx(tower,M.paintInner,.77,.027,.173,.013,1.411,.728,.700*s);
+        // Upper apron and rail stop short of the lowered bonnet corners above the headlamps.
+        rbx(tower,M.paintInner,.694,.027,.173,.013,1.373,.728,.700*s);
         rbx(tower,M.paintInner,.88,.284,.015,.005,1.426,.572,.558*s);
-        rbx(tower,M.paintInner,.93,.037,.068,.012,1.444,.801,.718*s,0,0,-.17);
+        rbx(tower,M.paintInner,.881,.037,.068,.012,1.42,.785,.718*s,0,0,-.2177);
         rbx(tower,M.paintInner,.403,.036,.171,.011,1.806,.435,.588*s);
       }else{
         rbx(tower,M.underseal,.671,.2,.05,.012,-1.32,.523,.573*s);

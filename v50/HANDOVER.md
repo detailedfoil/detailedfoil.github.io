@@ -4,14 +4,19 @@
 
 The 2004 UK Volvo V50 2.4i SE has right-hand drive, a five-speed manual and 311 selectable parts. The current branch includes the revised door openings and hinges, front and rear glass, roof rails, side and interior pillar trims, grille and lower intakes, lamp housings, hatch, rear bumper and sculpted wheels. See research/Geometry.md for the drawings, photographic references and estimated stations. All 48 exterior frames and eight other views have been rendered again.
 
-## In progress: headlamp outline
+## Headlamps and bonnet front corners
 
-Branch `claude/stoic-heisenberg-3fk9zo`. The owner asked for exterior work first. This session can now reach volvoclub.org.uk and Wikimedia Commons. Findings before any change:
+On branch `claude/stoic-heisenberg-3fk9zo`, not merged yet. The owner asked for exterior work first. This session can reach volvoclub.org.uk and Wikimedia Commons. See research/Geometry.md for the overlay method.
 
-- Method: the UK MY05 brochure side profile (page 5) was overlaid on a model render of the same side, taken from a level camera 13 m out and aligned at the two wheel centres (829 px for the 2,640 mm wheelbase). Arches, sills, beltline, glass, pillars and roof agree to within a few pixels.
-- Headlamps: in the side profile the real lamp's top edge is level at about 0.73 m, its lower edge tapers upward towards the rear, and its rear tip sits about 0.32 m ahead of the front wheel centre (x ≈ 1.64 m). In js/body.js `C.lampTop` climbs from 0.722 m at the grille to 0.848 m at x = 1.735 m, and `C.lampBot` from 0.572 to 0.672 m, so the model's lamps sweep up steeply. The brochure front elevation and the Commons front three-quarter photo both show level lamp edges.
-- Grille: its size matches the brochure front elevation. The brochure and the Commons photo show a body-coloured gap of roughly 100 mm between the grille surround and the lamp's inner end. The model's gap is about 50 mm. This needs a new bumper filler panel between the grille aperture and the lamp, so it is left for the next pass.
-- Brochure heights carry perspective of unknown camera height and distance, so absolute heights are kept unless the side and front references agree.
+Before the change, the model's headlamps swept steeply upward: the top edge climbed from 0.726 m beside the grille to 0.837 m at the outer corner, and the rear end sat at x = 1.721 m. In the UK MY05 brochure profile the lamp top is level at about 0.73 m, the lower edge tapers up to a tip above the front of the wheel arch at x ≈ 1.63 m, and the brochure front elevation and Commons front photo both show level lamp edges. The bonnet centreline already matched the brochure silhouette to within about 20 mm, so the error was only at the outer front corners.
+
+Changes:
+
+- js/body.js `hBonnet`: a `corner` term lowers the outer front corners by up to 90 mm, fading out behind x = 1.45 m and inboard of 0.40 m. The bonnet centreline, cowl, struts and engine clearance zones are unchanged.
+- js/body.js `C.lampTop`, `C.lampBot`, `C.lampRear`, `C.bonSide`: the lamp opening now has a level top edge, a lower edge tapering to the rear tip, and the bonnet side line starting at the new corner. The wing-to-bumper joint is now the short line from the lamp tip to the arch.
+- js/chassis.js front strut tower: the upper apron box now ends at x = 1.72 m and the sloping upper rail drops to 0.69 m at x = 1.85 m, so neither shows through the lowered corners.
+
+Measured from the built mesh, including the lamp trim: the lamp top now sits between 0.719 and 0.752 m from x = 1.65 to 2.10 m, and the rear tip is at x = 1.625 m.
 
 ## Main journals and piston pins
 
@@ -43,9 +48,16 @@ Changes in js/engine.js, named in `E` (figures in millimetres):
 
 ## Next task
 
-The exterior comes first for now, at the owner's request. See the exterior section of this handover for the current task. The mechanical queue resumes afterwards with the rear crank flange: the 84 mm flange (`cyl(crank, …, 0.042, …)` centred at z −0.258) passes through the 72 mm rear end-plate bores of the block and bedplate. After that comes the valve train: 32 mm tappets and 8.68 and 9.05 mm peak cam lift (engx13 and engx14).
+Exterior, front end. In js/body.js, widen the body-coloured gap between the grille surround and each headlamp's inner end from about 50 mm to about 100 mm, as the brochure front elevation and the Commons front photo show. That needs a separate grille-aperture side curve and a small bumper filler patch between it and `C.lampIn`, with `bonFront` and the `bumpU` top edge following. Keep the level lamp tops, the grille size and the bonnet centreline. Then look at the nose: in the brochure profile overlay, the model's bumper top over its first 150 mm is 30 to 45 mm higher and slightly longer than the photo's.
+
+Two follow-ups for a later pass. The fallback gallery in views/ still shows the earlier lamps: re-render it with a committed script so the 48 turntable framings can be repeated. The bonnet inner panel is 30 mm deep, so it now overlaps the release cable (12 mm below the skin) and the slam panel (20 mm below the skin). This is hidden while the bonnet is closed.
+
+The mechanical queue resumes afterwards with the rear crank flange: the 84 mm flange (`cyl(crank, …, 0.042, …)` centred at z −0.258) passes through the 72 mm rear end-plate bores of the block and bedplate. After that comes the valve train: 32 mm tappets and 8.68 and 9.05 mm peak cam lift (engx13 and engx14).
 
 ## Verification
+
+Headlamps and bonnet corners, tested in headless Chromium with SwiftShader: 311 parts, no build or console errors, and `checkV50()` passed (dimensions, opening panels, mirror, steering and indicators). In a side render matched to the brochure profile at the wheel centres, the model lamp now lies on the photo lamp. A 5 mm height map of the bonnet and wings, checked against every engine bay and chassis vertex, found no part above the closed panels in the changed area. The only contacts are at x < 1.06 m (door frames, cowl and firewall at the windscreen base) and match the unchanged code. Close-ups of the lamp, cowl corner, wing side and open bonnet were compared before and after. A speckled line along the bonnet-to-wing join near the cowl is present in both and was not changed.
+
 
 Piston rings, tested in headless Chromium with SwiftShader: 311 parts, no build or console errors, and `checkV50()` passed. In the cutaway, over 720° in 5° steps, every piston travelled 90 mm, the pins stayed on the small ends and the big ends on the crankpins (zero offset). Sampled every 90°, no piston, ring or boss vertex came further than 41.495 mm from its cylinder axis, inside the 41.5 mm liner radius. A close-up with the block hidden shows the three rings in their grooves, widening from top to bottom. The fallback gallery images were not rendered again.
 

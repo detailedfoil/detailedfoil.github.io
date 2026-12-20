@@ -14,6 +14,10 @@ The model places the centre post 214 mm behind the axle midpoint, the rear door 
 
 Vauxford’s [front](https://commons.wikimedia.org/wiki/File:2005_Volvo_V50_SE_1.8_Front.jpg) and [rear](https://commons.wikimedia.org/wiki/File:2005_Volvo_V50_SE_1.8_Rear.jpg) photographs show a UK 2005 1.8 SE. They inform common early body details, including the headlamp bowls, lower intakes, side mouldings, quarter glass, rear lamp lenses and hatch garnish. They do not establish the engine, paint, wheel options or exhaust of this car. The images remain at their source.
 
+## Brochure profile overlay
+
+The UK MY05 brochure side profile (page 5) is a perspective photograph. Measured at the wheel centres, its bumper-to-bumper length is about 5% short of the printed 4,514 mm, which fits a camera roughly 13 m from the near wheel plane. Compare it with a model render from a level camera at 0.8 m height, 13 m outside the left wheel plane, scaled and shifted so that the two wheel centres coincide (829 px for the 2,640 mm wheelbase in a 300 dpi crop). On that basis the centreline bonnet, glass, pillars, beltline, arches and sills agree to within about 20 mm. The headlamp top is level at about 0.73 m and its rear tip sits at x ≈ 1.63 m. Absolute heights in the brochure front elevation depend on an unknown camera height, so use it for levels and proportions only.
+
 ## Validation
 
 Run the checks in the project README. Inspect the side elevation, rear three-quarter view, both signal phases and all open panels again after any surface changes. This is a reconstruction, with no factory surface CAD or scan of the individual car.
