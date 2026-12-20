@@ -39,7 +39,9 @@ export function initUI(APP) {
     ['view', 'View'], ['parts', 'Parts'], ['engine', 'Engine'], ['drive', 'Drive'], ['body', 'Doors'], ['jobs', 'Jobs'], ['explode', 'Explode'], ['lift', 'Lift'], ['more', 'More'],
   ];
   let openTab=null,job=null,step=-1,blipT,engineDisplay=null;
-  const presets=[['front34','Front three-quarter'],['rear34','Rear three-quarter'],['side','Side profile'],['front','Front'],['rear','Rear'],['top','Top'],['bay','Engine bay'],['engine','Engine detail'],['section','Engine cutaway'],['timing','Timing belt'],['gearbox','Inside the M56'],['drive','Powertrain'],['interior',"Driver's seat"],['boot','Boot'],['wheel','Front wheel'],['under','Underneath']];
+  const presets=[['front34','Front three-quarter'],['rear34','Rear three-quarter'],['side','Side profile'],['front','Front'],['rear','Rear'],['top','Top'],['bay','Engine bay'],['engine','Engine detail'],['section','Engine cutaway'],['timing','Timing belt'],['gearbox','Inside the M56'],['drive','Powertrain'],
+    ['interior','Cabin'],['driver',"Driver's seat"],['console','Centre console'],['seats','Front seat'],['bench','Rear seats'],
+    ,['boot','Boot'],['wheel','Front wheel'],['under','Underneath']];
   const sceneName=()=>presets.find(x=>x[0]===view.current)?.[1]||'Part detail';
   const labelView=()=>{
     $('shot-label').textContent=sceneName();
@@ -118,7 +120,8 @@ export function initUI(APP) {
       for(const [k,n] of items)r.appendChild(btn(n,()=>{toggleTab(null);go(k);},view.current===k?'on':''));
       b.appendChild(r);
     };
-    add('Exterior',presets.slice(0,6));add('Mechanical',presets.slice(6,12));add('Details',presets.slice(12));
+    add('Exterior',presets.slice(0,6));add('Mechanical',presets.slice(6,12));add('Interior',presets.slice(12,17));
+    add('Details',presets.slice(17));
     b.appendChild(lbl('Display'));
     b.appendChild(row(
       toggleBtn('X-ray body', () => view.ghostBody, (v) => APP.setGhost(v)),

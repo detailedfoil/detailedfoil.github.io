@@ -8,7 +8,8 @@ from playwright.sync_api import sync_playwright
 
 VIEWS = Path(__file__).resolve().parents[1] / 'views'
 FRAMES = [f'spin{i}' for i in range(48)] + [
-    'open', 'bay', 'boot', 'interior', 'under', 'brakes', 'exploded', 'dark',
+    'open', 'bay', 'boot', 'interior', 'driver', 'console', 'seats', 'bench',
+    'under', 'brakes', 'exploded', 'dark',
     'section', 'timing', 'drive', 'gearbox',
 ]
 
@@ -26,7 +27,8 @@ CAPTURE = """async name => {
         open:{view:'front34',cam:orbit(0,1.17,.198,.983),state:{doors}},
         bay:{view:'bay',state:{doors:{bonnet:1}}},
         boot:{view:'boot',state:{doors:{tailgate:1}}},
-        interior:{view:'interior'},
+        interior:{view:'interior'}, driver:{view:'driver'}, console:{view:'console'},
+        seats:{view:'seats'}, bench:{view:'bench'},
         under:{view:'under'},
         brakes:{view:'wheel',hideParts:['wh_fr']},
         exploded:{view:'front34',explode:.85,cam:orbit(0,1.32,.298,1.195)},

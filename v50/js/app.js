@@ -327,7 +327,13 @@ export const VIEWS = {
   timing: {pos:[1.58,.562,1.53],target:[1.39,.524,.365],mode:'timing',fit:.86},
   drive: {pos:[3.57,1.32,-1.21],target:[1.36,.445,.006],mode:'drive',fit:1.13},
   under: {pos:[4.38,-1.37,1.34],target:[.35,.302,0],lift:1.55,fit:1.13},
-  interior: {pos:[-.373,1.066,.154],target:[.53,.813,.064],fov:61,phoneFov:99},
+  // In-cabin viewpoints stay between the seats and glass. Moving the
+  // camera back to fit portrait screens would put it inside a headrest.
+  interior: {cabin:true,pos:[-.373,1.066,.154],target:[.53,.813,.064],fov:61,phoneFov:101,phoneTarget:[.53,.823,.215]},
+  driver: {cabin:true,pos:[-.21,1.077,.37],target:[.53,.829,.368],fov:56,phoneFov:84},
+  console: {cabin:true,pos:[-.212,1.178,.22],target:[.455,.656,-.016],fov:51,phoneFov:68},
+  seats: {cabin:true,pos:[.368,1.201,-.247],target:[-.114,.689,.368],fov:65,phoneFov:86,phoneTarget:[-.054,.689,.40]},
+  bench: {cabin:true,pos:[-.464,1.146,0],target:[-1.02,.81,0],fov:71,phoneFov:107},
   boot: {pos:[-4.83,1.36,.74],target:[-1.66,.831,0],fit:1.12},
   wheel: {pos:[1.91,.52,2.13],target:[1.32,.358,.72],fit:.85},
 };
@@ -351,7 +357,8 @@ function setView(name,instant=false) {
   const pos=V(...v.pos).add(offset),target=V(...v.target).add(offset);
   const aspect=camera.aspect||1;
   const fov=(v.fov?(aspect<1?v.phoneFov:v.fov):name==='under'&&aspect<1?82:aspect<1?50:38);
-  const k=name==='interior'?1:name==='top'?Math.max(1,.45/aspect)*Math.tan(19*D2R)/Math.tan(fov*.5*D2R):Math.max(1,(v.fit||1)/aspect)*Math.tan(19*D2R)/Math.tan(fov*.5*D2R);
+  if(aspect<1 && v.phoneTarget) target.fromArray(v.phoneTarget).add(offset);
+  const k=v.cabin?1:name==='top'?Math.max(1,.45/aspect)*Math.tan(19*D2R)/Math.tan(fov*.5*D2R):Math.max(1,(v.fit||1)/aspect)*Math.tan(19*D2R)/Math.tan(fov*.5*D2R);
   pos.sub(target).multiplyScalar(Math.min(4,k)).add(target);
   goTo({pos,target,fov},instant);
 }
@@ -461,13 +468,13 @@ function compose(dt){
   const compact=h<610&&w>h;
   if(w>=h)z=compact?.79:.94;
   if(view.current==='top'){z*=.79;y=h*.067;}
-  if(view.current==='interior'||view.current==='bay'||view.current==='engine'){z=1;y=0;}
+  if(VIEWS[view.current]?.cabin||view.current==='bay'||view.current==='engine'){z=1;y=0;}
   if(panel){
     const r=panel.getBoundingClientRect();
     if(r.width<w*.55&&r.left>w*.4){ x=(w-r.left)/2;z=Math.min(compact?.88:1,(r.left-20)/(Math.min(w,h*1.5))); }
     else{y=Math.max(0,(h-r.top-45)/2);z=Math.min(1,(r.top-64)/(.82*h));}
-    if(w<h&&view.current!=='top'&&view.current!=='interior')z=Math.min(1,(r.top-48)/(w*.99));
-    if(view.current==='interior')z=1;
+    if(w<h&&view.current!=='top'&&!VIEWS[view.current]?.cabin)z=Math.min(1,(r.top-48)/(w*.99));
+    if(VIEWS[view.current]?.cabin)z=1;
   }
   z=clamp(z,.48,1);
   const k=1-Math.exp(-dt*14);

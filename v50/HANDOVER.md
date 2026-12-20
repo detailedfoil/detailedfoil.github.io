@@ -4,7 +4,11 @@
 
 PR #4 is open on `claude/stoic-heisenberg-3fk9zo`. Leave it unmerged until the owner approves. Read the latest commits first. The gallery renderer, rear details, flange and valve train are complete for this pass. Main and the live Pages site have not been changed.
 
-The owner moved the interior ahead of the auxiliary drive. Next, add close-up views of the manual controls and seats. Refresh the gallery after the interior pass.
+The owner moved the interior ahead of the auxiliary drive. Next, export the fallback gallery from this revision and add the extra cabin thumbnails to js/gallery.js alongside the rendered files.
+
+## Cabin cameras
+
+View → Interior has Cabin, Driver's seat, Centre console, Front seat and Rear seats. All five cameras keep their position in the cabin on a phone. The portrait field of view and aim change to keep the subject in frame. A local WebGL pass rendered all five at 1280 × 820 and 390 × 844 without GL errors and passed checkV50(). The renderer includes the four extra details as driver, console, seats and bench. The fallback UI still uses the previous views until the next export.
 
 ## Seats, belts and door cards
 
