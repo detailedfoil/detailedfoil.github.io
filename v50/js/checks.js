@@ -31,9 +31,9 @@ export async function checkV50(a = window.APP) {
     a.root.updateMatrixWorld(true);
     check(!a.buildErrors.length && !Object.values(a.modules).some(m => m?._err), 'module errors');
   };
-  const lit = id => {
+  const lit = (id, threshold=3) => {
     let yes = false;
-    PARTS.get(id).traverse(o => { if (o.material?.emissiveIntensity > 3) yes = true; });
+    PARTS.get(id).traverse(o => { if (o.material?.emissiveIntensity > threshold) yes = true; });
     return yes;
   };
   try {
@@ -76,6 +76,11 @@ export async function checkV50(a = window.APP) {
     for (const side of ['l','r']) check(lit('b_mirror_'+side), 'hazard ' + side);
     await frame({state:{blink:false,lights:{hazard:1}}});
     check(!lit('b_mirror_r') && !lit('b_mirror_l'), 'hazards off phase');
+    await frame({state:{lights:{reverse:1}}});
+    for (const side of ['l','r']) check(lit('b_taillamp_'+side,2), 'reverse '+side);
+    check(!lit('b_tailgate',2), 'reverse isolated from plate lamps');
+    await frame({state:{lights:{brake:1}}});
+    for (const side of ['l','r']) check(lit('b_taillamp_'+side), 'brake '+side);
     return {parts:PARTS.size, mm:measurements, movingParts:'passed'};
   } finally { await frame({}); }
 }

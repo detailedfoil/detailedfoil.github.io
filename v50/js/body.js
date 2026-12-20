@@ -217,7 +217,12 @@ function patch(parent, mat, B, R, T, L, o = {}) {
         p = V(0, 0, 0)
           .addScaledVector(b[i], 1 - tt).addScaledVector(t[i], tt).addScaledVector(l[j], 1 - s).addScaledVector(r[j], s)
           .addScaledVector(c00, -(1 - s) * (1 - tt)).addScaledVector(c10, -s * (1 - tt)).addScaledVector(c01, -(1 - s) * tt).addScaledVector(c11, -s * tt);
-        if (doProj) proj(p);
+        if (o.horizontal) {
+          // At the bumper step, projecting along the normal can send adjacent
+          // rows past each other. Keep the interpolated height on each ray.
+          const centre=V(-1.95,p.y,0);
+          p=exitHit(centre,p.sub(centre).normalize());
+        } else if (doProj) proj(p);
       }
       P.push(p);
     }
@@ -488,7 +493,7 @@ export function buildBody(ctx) {
   const pBon = part('b_bonnet', 'Bonnet', 'body', 'Steel bonnet with an inner stiffening panel, hinged at the back next to the scuttle. The two raised creases on top line up with the sides of the grille.', root, { explode: V(0.3, 0.7, 0) });
   const bon = pivot(pBon, 1.07, 0.958, 0);
   const pBumpF = part('b_bumper_f', 'Front bumper', 'body', 'Painted plastic bumper cover over an impact beam and foam absorber. It carries the lower air intake, the fog lamps and the front number plate.', root, { explode: V(0.6, -0.05, 0) });
-  const pBumpR = part('b_bumper_r', 'Rear bumper', 'body', 'Painted plastic cover over the rear impact beam, with an unpainted black lower section that shrugs off stone chips and parking knocks. A dark scuff strip protects the loading edge.', root, { explode: V(-0.6, -0.05, 0) });
+  const pBumpR = part('b_bumper_r', 'Rear bumper', 'body', 'Painted plastic cover over the rear impact beam, with an unpainted black lower section that shrugs off stone chips and parking knocks. A grey rub strip protects the loading edge. Two parking sensors sit below it.', root, { explode: V(-0.6, -0.05, 0) });
   const pRoof = part('b_roof', 'Roof panel', 'body', 'Steel roof panel welded to the body sides. The black channels along each edge hide the joints and carry the roof rail mountings.', root, { explode: V(0, 0.7, 0) });
   const pWs = part('b_windscreen', 'Windscreen', 'body', 'Laminated glass bonded into the body, so it also adds a lot of stiffness to the shell. The black band round the edge protects the adhesive from sunlight and hides it.', root, { explode: V(0.45, 0.5, 0), specs: [['Glass', 'Laminated']] });
   const pTg = part('b_tailgate', 'Tailgate', 'body', 'Steel tailgate hinged at the roof and lifted by two gas struts. It carries the rear window, the wiper, the number plate and the roof spoiler.', root, { explode: V(-0.7, 0.3, 0) });
@@ -620,14 +625,19 @@ export function buildBody(ctx) {
     const raw = RV([[0.565, 0.64], [0.565, 1.10], [0.553, 1.25], [0.54, 1.32]], s);
     R.TSE = cat(raw, sline(last(raw), R.TGC, 8));
     [R.tseLow, R.tseUp] = splitAt(R.TSE, (p) => p.y - 0.96);
-    [R.tseLamp, R.tseAbove] = splitAt(R.TSE, (p) => p.y - 1.09);
+    [R.tseLamp, R.tseAbove] = splitAt(R.TSE, (p) => p.y - 1.04);
     R.TA = R.TSE[0]; R.TB = last(R.tseLamp);
     // The lamps wrap round the rounded corner onto the side at X -1.98, where the corner meets the tapering side.
     const XL = -1.98;
     R.TC = sideHit(XL, S.belt(XL), s); R.TD = sideHit(XL, 0.648, s);
-    const cT = [-2.05, 0.85, 0.62];
-    R.lampTop = ends(RP(cT, [[-2.262, 1.09, 0.566], [-2.235, 1.093, 0.66], [-2.17, 1.075, 0.76], [-2.06, 1.05, 0.82], [XL, 1.037, 0.85]], s), R.TB, R.TC);
-    R.lampBot = ends(RP(cT, [[-2.24, 0.64, 0.566], [-2.21, 0.642, 0.66], [-2.15, 0.644, 0.74], [-2.06, 0.646, 0.80], [XL, 0.648, 0.83]], s), R.TA, R.TD);
+    // A 3D ray from mid-lamp swung the foot up into the red lens. Cast in
+    // horizontal planes so each row keeps its height as it rounds the corner.
+    R.lampRow = (a,b) => crv(t => {
+      const q = a.clone().lerp(b,t), origin = V(-1.83,q.y,.42*s);
+      return exitHit(origin,q.sub(origin).normalize());
+    },48);
+    R.lampTop = R.lampRow(R.TB,R.TC);
+    R.lampBot = R.lampRow(R.TA,R.TD);
     R.lampFront = ends(SV([[XL, S.belt(XL)], [XL + 0.008, 0.85], [XL, 0.648]], s), R.TC, R.TD);
     const ax = archXY(-1.32, angR(0.60));
     R.ARr = sideHit(ax[0], ax[1], s);
@@ -752,7 +762,7 @@ export function buildBody(ctx) {
     const L57 = hz(0.57);
     const Lc = ends(RV([[0, 0.36], [0, 0.57]], 1, true), L36[0], L57[0]), Lc2 = ends(RV([[0, 0.57], [0, top[0].y]], 1, true), L57[0], top[0]);
     quad(pBumpR, P, L36, arc(-1.32, angR(0.36), angR(0.57), s), L57, Lc, { gap: [0, G, 0, 0], fl: [0, 0.03, 0, 0], flMat: GM, tag: 'bumpRU' });
-    quad(pBumpR, P, L57, arc(-1.32, angR(0.57), angR(0.60), s), cat(top, R.lampBot, rev(R.bumpSide)), Lc2, { gap: [0, G, G, 0], fl: [0, 0.03, FLD, 0], flMat: GM, tag: 'bumpRS', res: 0.006 });
+    quad(pBumpR, P, L57, arc(-1.32, angR(0.57), angR(0.60), s), cat(top, R.lampBot, rev(R.bumpSide)), Lc2, { gap: [0, G, G, 0], fl: [0, 0.03, FLD, 0], flMat: GM, tag: 'bumpRS', res: 0.006, nv: 9, horizontal: true });
     quad(pBumpR, M.texturedBlack, L245, arc(-1.32, angR(0.245), angR(0.36), s), L36, ends(RV([[0, 0.245], [0, 0.36]], 1, true), L245[0], L36[0]), { gap: [0, G, 0, 0], fl: [0.04, 0.03, 0, 0], flMat: M.texturedBlack, tag: 'bumpRL' });
   }
   // Closures, trim, lighting and moving parts. All positions are car coordinates
@@ -823,7 +833,7 @@ export function buildBody(ctx) {
   const red=lit(M.redLens,0xff1306);red.color.setHex(0x9f030b);red.opacity=.976;red.roughness=.26;
   const loadGrey=M.texturedBlack.clone();loadGrey.color.setHex(0x4a4d50);loadGrey.roughness=.95;
   const stop=red.clone(),reverse=lit(M.clearLens,0xfff7da),rearFog=red.clone(), upperClear=lit(M.clearLens,0xffe5de);
-  upperClear.opacity=.85;reverse.color.setHex(0x909598);reverse.opacity=.89;reverse.roughness=.15;
+  upperClear.opacity=.85;upperClear.color.setHex(0xaeb6ba);reverse.color.setHex(0x909598);reverse.opacity=.89;reverse.roughness=.15;
   const lightInner=lit(M.reflector,0xe4efff);lightInner.color.setHex(0x626973);lightInner.roughness=.23;
   const brightBeam=lit(M.lampOff,0xffefcf),dipped=lit(M.lampOff,0xe2edff),fog=lit(M.lampOff,0xffefbf);fog.color.setHex(0x404348);fog.metalness=.7;
   dipped.color.setHex(0x142337);dipped.metalness=.39;dipped.roughness=.09;brightBeam.color.setHex(0x818a94);brightBeam.metalness=.64;const reflector=M.reflector.clone();reflector.side=THREE.DoubleSide;
@@ -843,7 +853,7 @@ export function buildBody(ctx) {
     const C=FC[s],R=RC[s],A=HL[s],T=TL[s],k=sk(s);
     const indicator=lamps[s]=lit(M.amberLens,0xff7600);indicator.color.setHex(0x8d3609);indicator.opacity=.82;
     // Clear side and rear repeaters use an amber bulb under a clear fluted lens.
-    const signal=lit(M.clearLens,0xff6a04);signal.opacity=.91;signal.color.setHex(0xc2c8ca);
+    const signal=lit(M.clearLens,0xff6a04);signal.opacity=.91;signal.color.setHex(0xa7b1b6);
     signals[s]=signal;
     const outlineH=[C.lampBot,C.lampRear,C.lampTop,C.lampIn];
     const hull=outline(outlineH);
@@ -874,7 +884,7 @@ export function buildBody(ctx) {
     quad(pBumpF,P,...cover,{off:.003,res:.01});
     trim(pBumpF,GM,outline(cover),.0015,.004);
     moulding(pBumpF,trimStart(RH(1.72,.485,0,98,s),q=>Math.abs(q.z)-.358).filter(q=>q.x>1.695),.0078);
-    moulding(pBumpR,RH(-1.95,.512,180,92,s).filter(q=>q.x< -1.882&&Math.abs(q.z)>.45),.007);   // the grey rub strip covers the back
+    moulding(pBumpR,RH(-1.95,.512,180,92,s).filter(q=>q.x< -1.882&&Math.abs(q.z)>.475),.007);   // the grey rub strip covers the back
     for(let j=0;j<4;j++)trim(A,bright,resample(C.lampBot,36).slice(1,34),.0018,-.012-j*.007);
     const b=BF[s];
     // Radiused outer ends and the sloping inner divider of the lower intakes.
@@ -897,27 +907,60 @@ export function buildBody(ctx) {
     const tc=[R.lampBot,rev(R.lampFront),R.lampTop,R.tseLamp];
     quad(T,M.satin,...tc,{off:-.015});
     flange(T,M.trim,outline(tc),null,.02);trim(T,dark,outline(tc),.005,.001);
-    const lo=resample(R.lampBot,25),hi=resample(R.lampTop,25);
-    const band=t=>lo.map((q,i)=>proj(q.clone().lerp(hi[i],t)));
-    const cell=(a,b,m,from=0,to=24)=>{
+    // One clear band round the corner. Only the outboard part flashes amber.
+    const band=t=>R.lampRow(rearHit(lerp(R.TA.y,R.TB.y,t),.565*s),
+      sideHit(lerp(R.TD.x,R.TC.x,t)+.008*Math.sin(Math.PI*t),lerp(R.TD.y,R.TC.y,t),s));
+    const cell=(a,b,m,from=0,to=48)=>{
       const u=band(a).slice(from,to+1),v=band(b).slice(from,to+1);
       const l=sline(u[0],v[0],6),r=sline(last(u),last(v),6);
-      quad(T,m,u,r,v,l,{off:.0035,res:.013,gap:[.002,.001,.002,.001]});
-      trim(T,dark,u,.002,.004);
-      for(let j=1;j<4;j++)trim(T,m,band(lerp(a,b,j/4)).slice(from,to+1),.0014,.004);
+      quad(T,m,u,r,v,l,{off:.0035,res:.009,tag:'lampCell'});
+      trim(T,dark,u,.001,.004);
+      const rows=Math.round((b-a)*29);
+      for(let j=1;j<rows;j++)trim(T,m,band(lerp(a,b,j/rows)).slice(from,to+1),.0009,.004);
     };
-    cell(.005,.19,s===1?rearFog:red);cell(.19,.375,reverse,0,10);cell(.19,.375,signal,10,24);
-    cell(.375,.65,stop);cell(.65,.995,red);
-    const centre=rearHit(.751,s*.656),ringGroup=grp(T,...centre.clone().addScaledVector(nrm(centre),.009).toArray());
-    ringGroup.quaternion.setFromUnitVectors(V(1,0,0),nrm(centre));
-    cyl(ringGroup,reverse,.059,.059,.007,'x',.003,0,0,40);
-    torus(ringGroup,bright,.056,.003,'x',.008,0,0,36,7);
-    torus(ringGroup,reverse,.04,.003,'x',.009,0,0,32,6);
-    // Continue the red spine from the shoulder into the narrow D-pillar.
-    const high=RV([[.562,1.035],[.552,1.211],[.524,1.334],[.497,1.375]],s);
-    const shoulder=RV([[.745,1.048],[.69,1.105],[.665,1.189],[.598,1.331],[.551,1.377]],s);
-    const join=RV([[.562,1.035],[.645,1.046],[.715,1.046],[.745,1.048]],s);
-    const strip=[join,shoulder,sline(last(high),last(shoulder)),high];
+    const clear=signal.clone();
+    cell(0,.20,s===1?rearFog:red);
+    cell(.20,.395,clear,0,18);cell(.20,.395,signal,18);
+    cell(.395,.70,stop);cell(.70,1,red);
+
+    // Fit the round reverse optic to the same curved surface as the band.
+    // Elevation and size are proportions from the early SE reference.
+    const centre=rearHit(.759,s*.630),normal=nrm(centre);
+    const across=V(0,1,0).cross(normal).normalize(),up=normal.clone().cross(across);
+    const lensPoint=(r,a,h)=>{
+      const p=proj(centre.clone().addScaledVector(across,r*Math.cos(a)).addScaledVector(up,r*Math.sin(a)));
+      return p.addScaledVector(nrm(p),h);
+    };
+    const rim=(r,h)=>crv(t=>lensPoint(r,tau*t,h),64);
+    const reverseLens=grp(T);
+    const rings=[.014,.028,.042,.051];
+    const pos=lensPoint(0,0,.012).toArray(),idx=[];
+    rings.forEach((r,j)=>{
+      for(let i=0;i<64;i++){
+        pos.push(...lensPoint(r,i*tau/64,.012-.004*(r/.051)**2).toArray());
+        const a=1+j*64+i,b=1+j*64+(i+1)%64;
+        if(j)idx.push(a-64,a,b,a-64,b,b-64);
+        else idx.push(0,a,b);
+      }
+    });
+    const disc=new THREE.BufferGeometry();
+    disc.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));
+    disc.setIndex(idx);disc.computeVertexNormals();
+    addMesh(reverseLens,disc,reverse);
+    for(const [r,h,d,m] of [[.053,.007,.002,dark],[.0505,.008,.0025,bright],[.044,.009,.0015,clear],[.028,.011,.001,clear]])
+      sweep(reverseLens,m,rim(r,h),ellProf(d*2,d*2,8),q=>nrm(q));
+    for(let j=-6;j<=6;j++){
+      const x=.006*j,y=Math.sqrt(.042**2-x*x);
+      const rib=crv(t=>{
+        const v=y*(2*t-1),r=Math.hypot(x,v);
+        return lensPoint(r,Math.atan2(v,x),.0125-.004*(r/.051)**2);
+      },10);
+      sweep(reverseLens,reverse,rib,ellProf(.0018,.0018,6),q=>nrm(q));
+    }
+    // Continue the red spine from the shared top seam into the D-pillar.
+    const high=ends(RV([[.565,1.04],[.552,1.211],[.524,1.334],[.497,1.375]],s),R.TB);
+    const shoulder=ends(RV([[Math.abs(R.TC.z),R.TC.y],[.69,1.105],[.665,1.189],[.598,1.331],[.551,1.377]],s),R.TC);
+    const strip=[R.lampTop,shoulder,sline(last(high),last(shoulder)),high];
     quad(T,red,...strip,{off:.008,res:.009});
     trim(T,dark,cat(shoulder,sline(last(shoulder),last(high)),rev(high)),.003,.011);
     // Wide fluted clear panel tapering to the red shoulder spine.
@@ -928,12 +971,19 @@ export function buildBody(ctx) {
       const t=j/11;
       trim(T,upperClear,RV([[.573+.103*t,1.102],[.566+.074*t,1.183],[.557+.05*t,1.248]],s),.0012,.017);
     }
-    for(let j=0;j<22;j++){
-      let u=j*tau/22;
-      box(ringGroup,bright,.002,.0015,.016,.008,.045*Math.cos(u),.045*Math.sin(u),u+Math.PI*.5,0,0);
-    }
+    // Modelled locations only. No factory sensor coordinates are available.
+    const socket=rearHit(.440,.32*s),axis=nrm(socket);
+    const sensor=grp(pBumpR,...socket.toArray());
+    sensor.quaternion.setFromUnitVectors(V(1,0,0),axis);
+    cyl(sensor,dark,.012,.012,.004,'x',0,0,0,32);
+    torus(sensor,M.trim,.0107,.0013,'x',.002,0,0,32,8);
+    cyl(sensor,P,.0086,.0086,.002,'x',.002,0,0,32);
+    // A short black return around the end of the grey insert, tucked into the side moulding.
+    const end=RV([[.461,.572],[.478,.572],[.484,.566],[.484,.490],[.478,.484],[.461,.484]],s);
+    sweep(pBumpR,dark,end.map(q=>q.clone().addScaledVector(nrm(q),.004)),
+      ellProf(.009,.007),q=>nrm(q),true,true);
     // Grey textured rub strip in one piece across the back, between the corner towers, standing about 7 mm proud
-    // below the load ledge. The owner's photos, cast onto this skin through the camera fitted to the plate, put the grey
+    // below the load ledge. Measurements from owner supplied photos (not in the repository) put the grey
     // band at about 0.485 to 0.575 m and 0.48 m out each side; the side drawing draws its edges at 0.49 and 0.55 to 0.57 m.
     if(s>0)sweep(pBumpR,loadGrey,RV([[-.48,.528],[.48,.528]],1,true).map(q=>q.addScaledVector(nrm(q),-.001)),
       [[-.044,-.02],[-.044,.002],[-.04,.0055],[-.034,.007],[.034,.007],[.04,.0055],[.044,.002],[.044,-.02]],q=>nrm(q),true,true);
@@ -1066,7 +1116,8 @@ export function buildBody(ctx) {
   // as the phone lens is not calibrated).
   lettering('VOLVO',.892,0,.168,.045);lettering('V50',.749,-.479,.104,.049);lettering('2.4i',.755,.525,.068,.038);
 
-  for (const s of [-1,1])rbox(tg.g,reverse,.012,.008,.06,.003,rearHit(.85,0).x-.002,.847,.124*s);   // plate lamps under the bar
+  const plateLight=lit(M.clearLens,0xfff7da);
+  for (const s of [-1,1])rbox(tg.g,plateLight,.012,.008,.06,.003,rearHit(.85,0).x-.002,.847,.124*s);   // plate lamps under the bar
   for(const s of [1,-1]){
     const jet=topHit(1.153,.407*s);
     rbox(bon.g,M.trim,.026,.012,.022,.005,jet.x,jet.y+.003,jet.z,0,0,-.15);
@@ -1109,6 +1160,7 @@ export function buildBody(ctx) {
     brightBeam.emissiveIntensity=l.head===2?6:0;dipped.emissiveIntensity=l.head?3.5:0;
     lightInner.emissiveIntensity=l.head===2?1.55:l.head?.7:0;fog.emissiveIntensity=l.fog?4:0;
     upperClear.emissiveIntensity=l.brake?.64:0;red.emissiveIntensity=l.head?.67:0;stop.emissiveIntensity=l.brake?3.6:l.head?.58:0;
+    plateLight.emissiveIntensity=l.head?1:0;
     reverse.emissiveIntensity=l.reverse?2.8:0;rearFog.emissiveIntensity=l.fog?2.8:red.emissiveIntensity;
     if(state.wipers||phase>0){phase+=dt*4.5;if(phase>=tau)phase=state.wipers?phase%tau:0}
     const sweepK=.5-.5*Math.cos(phase);

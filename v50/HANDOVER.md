@@ -4,7 +4,17 @@
 
 Work continues on `claude/stoic-heisenberg-3fk9zo` from 9a29028. Leave PR #4 open for owner approval. Follow README.md to run scripts/render_gallery.py. It uses the workshop's test API and the earlier orbit camera formula. Frame 0 is front three-quarter, 6 is the driver's side, 18 is the rear and 42 is the front. Render all frames after body changes and refresh affected views after mechanical changes.
 
-Chromium with SwiftShader passed checkV50() on the starting mesh (311 parts, 4514.39 × 1769.97 × 1452 mm). The script in 680bb38 rendered the full gallery. All 60 images decoded at 1280 × 820, the contact sheet showed the full orbit without clipping, and the catalogue contains 311 named parts. Next, address the rear bumper and lamps.
+Chromium with SwiftShader passed checkV50() on the starting mesh (311 parts, 4514.39 × 1769.97 × 1452 mm). The script in 680bb38 rendered the full gallery. All 60 images decoded at 1280 × 820, the contact sheet showed the full orbit without clipping, and the catalogue contains 311 named parts.
+
+## Rear lamp and bumper checkpoint
+
+In js/body.js the previous projection pushed the middle of the lamp foot up to 739 mm and the upper seam down to 933 mm. Horizontal rays now hold the shared lower edge at 640–648 mm and the shoulder seam at 1035–1040 mm. The upper bumper uses the same projection between its boundary curves. A local check of triangle winding against the body field found one reversed triangle per side on the old upper bumper and zero on either revised patch. The rear, right three-quarter and under-lamp close-ups were inspected.
+
+The red cells now surround one continuous lower clear band. The circular reverse lens follows the corner, the outboard indicator flashes independently, and reverse no longer illuminates the plate lamps. The separate upper clear insert visible in the early UK SE reference is retained. See the Vauxford rear reference in research/Geometry.md. The exact insert, lens centre, fluting and seam heights are reconstructions.
+
+The two parking sensors sit below the grey insert. The sensor diameter (24 mm including rim), centres (440 mm high, 320 mm either side of centre) and black end return sections are illustrative. There are no measured locations for them in the project. The source for the existing measurements is owner supplied photos (not in the repository). Do not infer factory dimensions from this trim.
+
+Chromium with SwiftShader passed the extended checkV50() including the reverse, plate lamp isolation and brake light checks. The 311 parts measure 4514.15 × 1769.97 × 1452 mm excluding mirrors, handles and rails. Next, refresh the gallery for these changes and check the flywheel flange against both rear end plates.
 
 ## Rebuilt exterior
 
@@ -126,7 +136,7 @@ Branch `claude/stoic-heisenberg-3fk9zo`, not merged. Moving the tailgate panel f
 
 The lamp feet now stand 50 to 57 mm proud of the bumper between X −2.0 and −2.15 m. Earlier plan tables in this file used 10 mm mesh bins widened by one bin either side, which reads up to about 10 mm wide at the corners; this table does not. With the plate camera refitted to the plate's new position (face at X −2.218 m), the model's right lamp and bumper corner now sit on the photo's within about 10 px at half resolution.
 
-The upper part of the rear bumper is split at the scuff strip (0.57 m) into its own patch at 6 mm resolution (`bumpRS`), because the single patch folded in the step. A small crinkle remains along the top edge under the outer corner of each lamp foot. The rear corner parameters fade back to the earlier ones between 0.95 and 1.25 m; the corner shoulder above the lamps is about 50 mm fuller than before at 1.08 to 1.13 m. Roof edge, rail mount and tailgate hinge heights are unchanged.
+The upper part of the rear bumper is split at the scuff strip (0.57 m) into its own patch at 6 mm resolution (`bumpRS`), because the single patch folded in the step. A small crinkle at the top edge was corrected in the later rear lamp and bumper checkpoint. The rear corner parameters fade back to the earlier ones between 0.95 and 1.25 m; the corner shoulder above the lamps is about 50 mm fuller than before at 1.08 to 1.13 m. Roof edge, rail mount and tailgate hinge heights are unchanged.
 
 Done: the parts that stood out of the rear after this change are refitted; see Parts refitted to the new body.
 
@@ -164,7 +174,7 @@ The owner's photos, cast onto this skin through the camera fitted to the plate, 
 - Badges back-projected from the most square-on photo: VOLVO in serif capitals at 0.892 m on the bar, 168 mm wide; V50 at (0.749 m, z −0.479), 104 mm wide; 2.4i at (0.755 m, z 0.525), 68 mm wide. Heights hold within about 5 mm. Side positions hold within about 20 mm, as the phone lens is not calibrated. The VOLVO letters measured 24 mm left of the plate's centre, so the plate may be mounted off centre; the letters stay centred.
 - The handle bar is a slim moulding about 12 mm proud of the skin (was 28 mm) and 765 mm wide (was 715 mm). It shows no chrome strip on the owner's car, so none is drawn. The plate lamps sit under the bar.
 
-Not modelled: the two parking sensors on the bumper face below the strip (an option on the owner's car), the crease at about 0.42 m, and the black rim round each end of the strip at the corner towers.
+See the later rear lamp and bumper checkpoint for the sensors and black end rims. The crease at about 0.42 m remains unmeasured.
 
 ## Parts refitted to the new body
 
@@ -190,7 +200,7 @@ Body shape first, then fit the parts. The owner prefers this order, so parts are
    - Both the old square rear and the new taper were tested over a range of focal lengths, since the photos carry no EXIF data. The old rear is too wide at every one. The foot of each tail lamp stands about 5 to 6 cm further out than the bumper corner below it. The plan drawing fixes the outer outline, so the lamp foot should carry that outline, and the bumper corners should step in under it between X −2.0 and −2.2 m. Done: see Rear corners.
    - A square-on photo from 4 to 5 m behind at about 1 m height, on the 1× lens, would pin the focal length down and confirm the step.
 4. Done: the parts are fitted to the new body (see Parts refitted to the new body). The 48 turntable framings and 12 detail views now have a committed renderer (see README.md).
-5. Small rear items left: the parking sensors, the black rim at each end of the rub strip, and a small crinkle along the bumper's top edge under the outer corner of each lamp foot. The tail lamp graphics also differ from the photos (red with a clear band and a round reverse lens on the owner's car).
+5. Done: rear parking sensors, rub strip ends, bumper top and lamp optics. See the rear lamp and bumper checkpoint for evidence limits.
 
 The bonnet inner panel is 30 mm deep, so it overlaps the release cable (12 mm below the skin) and the slam panel (20 mm below the skin). This is hidden while the bonnet is closed.
 
