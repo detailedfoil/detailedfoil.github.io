@@ -20,7 +20,7 @@ The red cells now surround one continuous lower clear band. The circular reverse
 
 The two parking sensors sit below the grey insert. The sensor diameter (24 mm including rim), centres (440 mm high, 320 mm either side of centre) and black end return sections are illustrative. There are no measured locations for them in the project. The source for the existing measurements is owner supplied photos (not in the repository). Do not infer factory dimensions from this trim.
 
-Chromium with SwiftShader passed the extended checkV50() including the reverse, plate lamp isolation and brake light checks. The 311 parts measure 4514.15 × 1769.97 × 1452 mm excluding mirrors, handles and rails. The gallery refresh for this change is pending.
+Chromium with SwiftShader passed the extended checkV50() including the reverse, plate lamp isolation and brake light checks. The 311 parts measure 4514.15 × 1769.97 × 1452 mm excluding mirrors, handles and rails. The full gallery was rendered again with the revised rear. The rear, both three-quarter views and the night lights were checked. The crank and valve views will follow the mechanical changes.
 
 ## Rebuilt exterior
 
