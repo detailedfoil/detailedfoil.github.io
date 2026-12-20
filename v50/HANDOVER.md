@@ -1,5 +1,11 @@
 # Current V50 handover
 
+## Rear crank flange
+
+On PR #4 the original 84 mm flange and 72 mm timing-end openings are unchanged. In js/engine.js both rear half-bores use a shared radius derived from the flange. It allows 0.05 mm radial clearance at the closest point of each polygon flat, accounting for the 16 segments in each half. That gap is a modelling choice. No factory rear bore or seal dimensions are established here.
+
+The new js/engine-checks.js reads the baked flange and both faces of each end plate. On the previous mesh it reported 6.173 mm interference at the flats. On this mesh checkV50() in Chromium reported 0.050 mm clearance at both halves, 311 parts and the same outside dimensions. Next, check valve train dimensions and motion.
+
 ## Gallery renderer on PR #4
 
 Work continues on `claude/stoic-heisenberg-3fk9zo` from 9a29028. Leave PR #4 open for owner approval. Follow README.md to run scripts/render_gallery.py. It uses the workshop's test API and the earlier orbit camera formula. Frame 0 is front three-quarter, 6 is the driver's side, 18 is the rear and 42 is the front. Render all frames after body changes and refresh affected views after mechanical changes.
@@ -14,7 +20,7 @@ The red cells now surround one continuous lower clear band. The circular reverse
 
 The two parking sensors sit below the grey insert. The sensor diameter (24 mm including rim), centres (440 mm high, 320 mm either side of centre) and black end return sections are illustrative. There are no measured locations for them in the project. The source for the existing measurements is owner supplied photos (not in the repository). Do not infer factory dimensions from this trim.
 
-Chromium with SwiftShader passed the extended checkV50() including the reverse, plate lamp isolation and brake light checks. The 311 parts measure 4514.15 × 1769.97 × 1452 mm excluding mirrors, handles and rails. Next, refresh the gallery for these changes and check the flywheel flange against both rear end plates.
+Chromium with SwiftShader passed the extended checkV50() including the reverse, plate lamp isolation and brake light checks. The 311 parts measure 4514.15 × 1769.97 × 1452 mm excluding mirrors, handles and rails. The gallery refresh for this change is pending.
 
 ## Rebuilt exterior
 
@@ -204,7 +210,7 @@ Body shape first, then fit the parts. The owner prefers this order, so parts are
 
 The bonnet inner panel is 30 mm deep, so it overlaps the release cable (12 mm below the skin) and the slam panel (20 mm below the skin). This is hidden while the bonnet is closed.
 
-The mechanical queue resumes afterwards with the rear crank flange: the 84 mm flange (`cyl(crank, …, 0.042, …)` centred at z −0.258) passes through the 72 mm rear end-plate bores of the block and bedplate. After that comes the valve train: 32 mm tappets and 8.68 and 9.05 mm peak cam lift (engx13 and engx14).
+The rear flange now clears both rear plates. Next, bring the valve train into line with the existing W193 transcription, then refresh the affected mechanical views.
 
 ## Verification
 

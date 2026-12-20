@@ -131,8 +131,14 @@ export function buildEngine(PT) {
   const wall = [[0.092, 0], [0.100, 0], [0.098, 0.03], [0.072, 0.10], [0.072, D8], [0.064, D8], [0.064, 0.10], [0.090, 0.03]];
   extrude(blk, alu, shape(wall), BZ1 - BZ0, 'z', 0, 0, 0);
   extrude(blk, alu, shape(wall.map(([x, y]) => [-x, y]).reverse()), BZ1 - BZ0, 'z', 0, 0, 0);
-  const endPlate = [[-0.100, 0], [-0.036, 0], ...circlePts(0, 0, 0.036, 16, Math.PI, 0).slice(1), [0.036, 0], [0.100, 0], [0.098, 0.03], [0.072, 0.10], [0.072, DECK], [-0.072, DECK], [-0.072, 0.10], [-0.098, 0.03]];
-  for (const z of [BZ1 - 0.006, BZ0 + 0.006]) extrude(blk, alu, shape(endPlate), 0.012, 'z', 0, 0, z);
+  // The 84 mm model flange passes through the rear casting. Allow 0.05 mm
+  // radial display clearance at the polygon flats, not just at the vertices.
+  // No seal or factory housing dimension is implied by this construction.
+  const flangeR = 0.042, halfSegments = 16;
+  const rearR = (flangeR + 0.00005) / Math.cos(Math.PI / (2 * halfSegments));
+  const ends = [[BZ1 - 0.006, 0.036], [BZ0 + 0.006, rearR]];
+  const endPlate = r => [[-0.100, 0], [-r, 0], ...circlePts(0, 0, r, halfSegments, Math.PI, 0).slice(1), [r, 0], [0.100, 0], [0.098, 0.03], [0.072, 0.10], [0.072, DECK], [-0.072, DECK], [-0.072, 0.10], [-0.098, 0.03]];
+  for (const [z, r] of ends) extrude(blk, alu, shape(endPlate(r)), 0.012, 'z', 0, 0, z);
   const bulk = [[-0.090, 0], [-E.MAIN_HSG, 0], ...circlePts(0, 0, E.MAIN_HSG, 14, Math.PI, 0).slice(1), [E.MAIN_HSG, 0], [0.090, 0], [0.088, 0.03], [0.064, 0.09], [-0.064, 0.09], [-0.088, 0.03]];
   for (const z of MAINZ) extrude(blk, alu, shape(bulk), 0.018, 'z', 0, 0, z);
   const deckHoles = CYLZ.map((zc) => circlePts(0, -zc, 0.0415, 40));
@@ -153,8 +159,8 @@ export function buildEngine(PT) {
   const bw = [[0.088, -0.065], [0.096, -0.065], [0.100, 0], [0.092, 0]];
   extrude(bed, alu, shape(bw), BZ1 - BZ0, 'z', 0, 0, 0);
   extrude(bed, alu, shape(bw.map(([x, y]) => [-x, y]).reverse()), BZ1 - BZ0, 'z', 0, 0, 0);
-  const bend = [[-0.096, -0.065], [0.096, -0.065], [0.100, 0], [0.036, 0], ...circlePts(0, 0, 0.036, 16, 0, -Math.PI).slice(1), [-0.036, 0], [-0.100, 0]];
-  for (const z of [BZ1 - 0.006, BZ0 + 0.006]) extrude(bed, alu, shape(bend), 0.012, 'z', 0, 0, z);
+  const lowerPlate = r => [[-0.096, -0.065], [0.096, -0.065], [0.100, 0], [r, 0], ...circlePts(0, 0, r, halfSegments, 0, -Math.PI).slice(1), [-r, 0], [-0.100, 0]];
+  for (const [z, r] of ends) extrude(bed, alu, shape(lowerPlate(r)), 0.012, 'z', 0, 0, z);
   const cap = [[-0.088, -0.060], [0.088, -0.060], [0.090, 0], [E.MAIN_HSG, 0], ...circlePts(0, 0, E.MAIN_HSG, 14, 0, -Math.PI).slice(1), [-E.MAIN_HSG, 0], [-0.090, 0]];
   for (const z of MAINZ) {
     extrude(bed, alu, shape(cap), 0.018, 'z', 0, 0, z);
@@ -194,7 +200,7 @@ export function buildEngine(PT) {
     }
   });
   cyl(crank, M.steel, 0.021, 0.021, 0.12, 'z', 0, 0, 0.29, 24);
-  cyl(crank, M.steel, 0.042, 0.042, 0.04, 'z', 0, 0, -0.258, 28);
+  cyl(crank, M.steel, flangeR, flangeR, 0.04, 'z', 0, 0, -0.258, 28);
   // crank timing gear
   const ctg = addMesh(crank, gearGeo(0.031, 0.024, 21, 0.003), M.steel, 0, 0, TZ);
   // ===== flywheel
