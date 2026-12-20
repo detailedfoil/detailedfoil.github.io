@@ -872,7 +872,7 @@ function rearSeats(K) {
 }
 
 // ================================================================= seat belts
-const B_X = 0.0;
+const B_X = -.214;
 function seatBelts(K) {
   const { root, mm } = K;
   const web = (p, pts, side, w = 0.047, t = 0.0012, n = 26) => addMesh(p, sweepGeo(spath(pts, n), [[-w / 2, -t], [w / 2, -t], [w / 2, t], [-w / 2, t]], () => v3(side)), mm.belt);
@@ -886,7 +886,7 @@ function seatBelts(K) {
     const z = (v) => side * v;
     rbox(P, M.plastic, 0.03, 0.15, 0.01, 0.005, B_X, 1.17, z(0.735));
     rbox(P, M.plasticGrey, 0.055, 0.034, 0.016, 0.006, B_X, 1.215, z(0.727));
-    web(P, [[B_X - 0.004, 1.2, z(0.722)], [B_X - 0.012, 0.95, z(0.734)], [-0.07, 0.68, z(0.732)], [-0.13, 0.45, z(0.712)], [-0.19, 0.335, z(0.698)]], [1, 0, 0]);
+    web(P, [[B_X - 0.004, 1.2, z(0.722)], [B_X - 0.012, 0.95, z(0.734)], [-.219,.68,z(.732)],[-.222,.45,z(.712)],[-.235,.335,z(.698)]], [1, 0, 0]);
     tongue(P, -0.068, 0.67, z(0.738), 0.25);
     box(P, M.steelDark, 0.05, 0.03, 0.006, -0.205, 0.322, z(0.695));
     buckle(P, -0.135, 0.455, z(0.118));
@@ -909,7 +909,7 @@ function seatBelts(K) {
 const BS = {
   belt: mono([[-2.5, 1.035], [-1.95, 1.035], [-1.6, 1.025], [-0.9, 1.006], [0, 0.99], [0.93, 0.97], [1.3, 0.958]]),
   yc: mono([[-2.5, 0.93], [-1.95, 0.918], [-1.4, 0.902], [-0.9, 0.89], [0, 0.877], [0.9, 0.864], [1.5, 0.852], [2.0, 0.842], [2.4, 0.835]]),
-  wmax: mono([[-2.5, 0.880], [-2.0, 0.884], [-1.4, 0.885], [-0.9, 0.882], [0, 0.879], [0.9, 0.877], [1.6, 0.874], [2.0, 0.870], [2.4, 0.866]]),
+  wmax: mono([[-2.5,.853],[-2.1,.865],[-1.73,.871],[-1.55,.8765],[-1.28,.8766],[-.9,.873],[0,.872],[.9,.873],[1.2,.8766],[1.5,.8766],[1.75,.871],[1.88,.865],[2.4,.851]]),
   dLow: mono([[0.10, 0.16], [0.17, 0.085], [0.195, 0.055], [0.215, 0.036], [0.24, 0.022], [0.28, 0.012], [0.34, 0.006], [0.45, 0.002], [0.58, 0], [2, 0]]),
   dUp: mono([[-1, 0], [-0.3, 0], [-0.15, 0.002], [-0.07, 0.0065], [-0.02, 0.0115], [-0.006, 0.0145], [0.0, 0.0165], [0.008, 0.0205], [0.03, 0.029], [0.07, 0.042], [0.12, 0.058], [0.18, 0.080], [0.26, 0.112], [0.40, 0.18]]),
   kUp: mono([[-2.5, 0.75], [-2.0, 0.6], [-1.6, 0.55], [-1.2, 0.7], [-0.9, 1.0], [0.9, 1.0], [1.3, 1.15], [2.4, 1.2]]),
@@ -924,15 +924,15 @@ function bodyW(x, y) {
   const wLow = (xx, yy) => BS.wmax(xx) - BS.dLow(yy) - BS.kUp(xx) * BS.dUp(yy - BS.yc(xx));
   const b = BS.belt(x);
   let W;
-  if (y > b) { const wb = wLow(x, b), wt = BS.wtop(x), t = (y - b) / (1.38 - b); W = wb + (wt - wb) * t + 0.024 * t * (1 - t); } else W = wLow(x, y);
+  if (y > b) { const wb = wLow(x, b), wt = BS.wtop(x), t = (y - b) / (1.38 - b); W = wb + (wt - wb) * t + 0.048 * t * (1 - t); } else W = wLow(x, y);
   const x0r = BS.xtr(y) + BS.ar(y);
   if (x < x0r) { const u = (x0r - x) / BS.ar(y); if (u >= 1) return 0; W *= Math.pow(1 - Math.pow(u, BS.nr(y)), 1 / BS.nr(y)); }
   return W;
 }
 const roofY = (x, az) => { const q2 = (az / 0.62) ** 2; return BS.hr0(x) - 0.030 * q2 - 0.012 * q2 * q2 * q2; };
 function wsY(x, az) {
-  const q = (az / 0.78) ** 2, q2 = (az / 0.62) ** 2, xb = 0.955 - 0.075 * q, yb = 0.978 + 0.008 * q, xt = 0.275 - 0.06 * q2, yt = 1.418 - 0.012 * q2;
-  const u = (xb - x) / (xb - xt); return yb + (yt - yb) * u + 0.048 * u * (1 - u);
+  const q = (az / 0.78) ** 2, q2 = (az / 0.62) ** 2, xb = 0.955 - 0.075 * q, yb = 0.978 + 0.008 * q, xt = 0.14 - 0.06 * q2, yt = 1.418 - 0.012 * q2;
+  const u = (xb - x) / (xb - xt); return yb + (yt - yb) * u + 0.102 * u * (1 - u);
 }
 function bisect(f, a, b, n = 30) { let fa = f(a); for (let i = 0; i < n; i++) { const m = (a + b) / 2, fm = f(m); if ((fm > 0) === (fa > 0)) { a = m; fa = fm; } else b = m; } return (a + b) / 2; }
 
@@ -1062,14 +1062,14 @@ function pillarTrims(K) {
     const path = [];
     for (let i = 0; i <= 10; i++) { const y = lerp(0.99, 1.355, i / 10); path.push([B_X, y, s * (bodyW(B_X, y) - 0.032)]); }
     strip(B, path, (t) => lerp(0.1, 0.075, t), 0.016, V(0, 0, -s));
-    const lw = bodyW(B_X, 0.6) - 0.05;
+    const lw = bodyW(B_X, 0.6) - 0.104;
     soft(B, mm.trimDark, 0.11, 0.66, 0.04, 0.012, B_X, 0.66, s * (lw + 0.02), [2, 6, 1], (v) => { v.x *= 1 - 0.15 * clamp((v.y + 0.33) / 0.66, 0, 1); });
   }
   // C-pillars behind the rear doors
   const C = part('in_pillar_c', 'C-pillar trims', 'interior', 'Trims on the pillars behind the rear doors, carrying the upper anchors of the rear outer seat belts.', root, { explode: V(-0.05, 0.05, 0) });
   for (const s of [-1, 1]) {
     const path = [];
-    for (let i = 0; i <= 10; i++) { const y = lerp(1.0, 1.36, i / 10); path.push([-0.93 - 0.05 * (1 - i / 10), y, s * (bodyW(-0.95, y) - 0.034)]); }
+    for (let i = 0; i <= 10; i++) { const y = lerp(1.0, 1.36, i / 10); path.push([-1.06 - 0.035 * (1 - i / 10), y, s * (bodyW(-1.08, y) - 0.034)]); }
     strip(C, path, (t) => lerp(0.15, 0.08, t), 0.018, V(0, 0, -s));
   }
   // D-pillars: wide trims that wrap round the rear corners to the tailgate opening

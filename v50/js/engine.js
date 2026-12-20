@@ -16,6 +16,8 @@ export const E = {
   CAMX: 0.066, CAMY: 0.335, TZ: 0.300, AZ: 0.352,
   PT_POS: [1.40, 0.40, 0.12],
   LIFT_IN: 0.0095, LIFT_EX: 0.0090,
+  // W193 (engx18, engx09): 65 mm main journals, 21 x 57 mm piston pins. MAIN_HSG (shell seat) is reconstructed.
+  MAIN_R: 0.0325, MAIN_HSG: 0.034, PIN_R: 0.0105, PIN_L: 0.057,
 };
 E.DECK = E.CR + E.ROD + E.COMPH + 0.002;
 E.HY0 = E.DECK + 0.0015;
@@ -127,7 +129,7 @@ export function buildEngine(PT) {
   extrude(blk, alu, shape(wall.map(([x, y]) => [-x, y]).reverse()), BZ1 - BZ0, 'z', 0, 0, 0);
   const endPlate = [[-0.100, 0], [-0.036, 0], ...circlePts(0, 0, 0.036, 16, Math.PI, 0).slice(1), [0.036, 0], [0.100, 0], [0.098, 0.03], [0.072, 0.10], [0.072, DECK], [-0.072, DECK], [-0.072, 0.10], [-0.098, 0.03]];
   for (const z of [BZ1 - 0.006, BZ0 + 0.006]) extrude(blk, alu, shape(endPlate), 0.012, 'z', 0, 0, z);
-  const bulk = [[-0.090, 0], [-0.032, 0], ...circlePts(0, 0, 0.032, 14, Math.PI, 0).slice(1), [0.032, 0], [0.090, 0], [0.088, 0.03], [0.064, 0.09], [-0.064, 0.09], [-0.088, 0.03]];
+  const bulk = [[-0.090, 0], [-E.MAIN_HSG, 0], ...circlePts(0, 0, E.MAIN_HSG, 14, Math.PI, 0).slice(1), [E.MAIN_HSG, 0], [0.090, 0], [0.088, 0.03], [0.064, 0.09], [-0.064, 0.09], [-0.088, 0.03]];
   for (const z of MAINZ) extrude(blk, alu, shape(bulk), 0.018, 'z', 0, 0, z);
   const deckHoles = CYLZ.map((zc) => circlePts(0, -zc, 0.0415, 40));
   extrude(blk, alu, shape([[-0.072, -BZ1], [0.072, -BZ1], [0.072, -BZ0], [-0.072, -BZ0]], deckHoles), 0.008, 'y', 0, DECK - 0.004, 0);
@@ -149,10 +151,10 @@ export function buildEngine(PT) {
   extrude(bed, alu, shape(bw.map(([x, y]) => [-x, y]).reverse()), BZ1 - BZ0, 'z', 0, 0, 0);
   const bend = [[-0.096, -0.065], [0.096, -0.065], [0.100, 0], [0.036, 0], ...circlePts(0, 0, 0.036, 16, 0, -Math.PI).slice(1), [-0.036, 0], [-0.100, 0]];
   for (const z of [BZ1 - 0.006, BZ0 + 0.006]) extrude(bed, alu, shape(bend), 0.012, 'z', 0, 0, z);
-  const cap = [[-0.088, -0.060], [0.088, -0.060], [0.090, 0], [0.032, 0], ...circlePts(0, 0, 0.032, 14, 0, -Math.PI).slice(1), [-0.032, 0], [-0.090, 0]];
+  const cap = [[-0.088, -0.060], [0.088, -0.060], [0.090, 0], [E.MAIN_HSG, 0], ...circlePts(0, 0, E.MAIN_HSG, 14, 0, -Math.PI).slice(1), [-E.MAIN_HSG, 0], [-0.090, 0]];
   for (const z of MAINZ) {
     extrude(bed, alu, shape(cap), 0.018, 'z', 0, 0, z);
-    ring(bed, M.brass, 0.0321, 0.0335, 0.018, 'z', 0, 0, z, 32);
+    ring(bed, M.brass, E.MAIN_R + 0.00005, E.MAIN_HSG, 0.018, 'z', 0, 0, z, 32);
     for (const s of [1, -1]) bolt(bed, M.steelDark, 0.005, 0.01, 'y', s * 0.05, -0.066, z);
   }
   // ===== oil sump
@@ -176,7 +178,7 @@ export function buildEngine(PT) {
     'Forged steel crank with five throws spaced 72 degrees apart and counterweights on the webs. It turns the up-and-down movement of the pistons into rotation and drives the timing belt from its front end.', PT,
     { explode: V(0, -0.08, 0), specs: specs({ 'Throw spacing': '72 degrees', 'Main bearings': '6', 'Firing order': '1-2-4-5-3' }) });
   const crank = dyn(grp(crankP));
-  for (const z of MAINZ) cyl(crank, M.steel, 0.032, 0.032, 0.02, 'z', 0, 0, z, 28);
+  for (const z of MAINZ) cyl(crank, M.steel, E.MAIN_R, E.MAIN_R, 0.02, 'z', 0, 0, z, 28);
   const web = [...circlePts(0, CR, 0.032, 18, 20 * D2R, 160 * D2R), [-0.038, 0.0], ...circlePts(0, 0, 0.072, 22, 192 * D2R, 348 * D2R), [0.038, 0.0]];
   E.CYLZ.forEach((zc, k) => {
     const a = (E.FIRE[k] % 360) * D2R;
@@ -211,7 +213,12 @@ export function buildEngine(PT) {
     const pm = dyn(grp(pp, 0, 0, zc));
     addMesh(pm, pistonGeo, M.alu);
     for (const y of [0.0255, 0.0205, 0.0155]) cyl(pm, M.steelDark, 0.04155, 0.04155, 0.0016, 'y', 0, y, 0, 40, true);
-    cyl(pm, M.steel, 0.011, 0.011, 0.066, 'z', 0, 0, 0, 16);
+    cyl(pm, M.steel, E.PIN_R, E.PIN_R, E.PIN_L, 'z', 0, 0, 0, 16);
+    // pin bosses: bore matches the pin, outer shape reconstructed; inner faces clear the 22 mm small end
+    for (const s of [1, -1]) {
+      ring(pm, M.alu, E.PIN_R + 0.00005, 0.0165, E.PIN_L / 2 - 0.0125, 'z', 0, 0, s * (0.0125 + E.PIN_L / 2) / 2, 20);
+      box(pm, M.alu, 0.02, 0.0075, E.PIN_L / 2 - 0.0125, 0, 0.01525, s * (0.0125 + E.PIN_L / 2) / 2);
+    }
     cyl(pm, M.aluDark, 0.03, 0.03, 0.001, 'y', 0, 0.0313, 0, 30); // carbon on crown
     anim.pistons.push({ m: pm, zc, k });
     const rp = part('eng_rod' + (k + 1), 'Connecting rod ' + (k + 1), 'engine',
@@ -219,7 +226,7 @@ export function buildEngine(PT) {
       { explode: V(0.2, -0.06, 0) });
     const rm = dyn(grp(rp, 0, 0, zc));
     ring(rm, M.steel, 0.0252, 0.034, 0.022, 'z', 0, 0, 0, 28);
-    ring(rm, M.steel, 0.0112, 0.0165, 0.022, 'z', 0, ROD, 0, 20);
+    ring(rm, M.steel, E.PIN_R + 0.00005, 0.0165, 0.022, 'z', 0, ROD, 0, 20);
     extrude(rm, M.steel, rodBeam, 0.012, 'z', 0, 0, 0);
     for (const s of [1, -1]) {
       extrude(rm, M.steel, shape([[s * 0.013, 0.03], [s * 0.017, 0.03], [s * 0.011, ROD - 0.016], [s * 0.008, ROD - 0.016]]), 0.022, 'z', 0, 0, 0);

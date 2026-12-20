@@ -154,7 +154,7 @@ function cutVariant(m, capColor = '0.78,0.16,0.10') {
 export function initMaterials() {
   const S = (o) => new THREE.MeshStandardMaterial(o);
   const P = (o) => new THREE.MeshPhysicalMaterial(o);
-  M.paint = P({ color: 0x0c1015, metalness: .36, roughness: .29, clearcoat: .88, clearcoatRoughness: .115, side: THREE.DoubleSide });
+  M.paint = P({ color: 0x10141a, metalness: .34, roughness: .245, clearcoat: .93, clearcoatRoughness: .108, side: THREE.DoubleSide });
   M.paintInner = S({ color: 0x0d0e10, metalness: 0.3, roughness: 0.55, side: THREE.DoubleSide });
   M.trim = S({ color: 0x0e0f10, metalness: 0.1, roughness: 0.55, side: THREE.DoubleSide });
   M.trimGloss = P({ color: 0x050505, metalness: 0.2, roughness: 0.12, clearcoat: 0.6 });

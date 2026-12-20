@@ -23,7 +23,7 @@ S.wtop = mono([[-2.5, 0.635], [-2.0, 0.648], [-1.5, 0.658], [-0.9, 0.662], [0, 0
 S.xtf = mono([[0.10, 2.0], [0.17, 2.09], [0.22, 2.135], [0.26, 2.162], [0.32, 2.174], [0.40, 2.182], [0.45, 2.183], [0.50, 2.181], [0.555, 2.178], [0.62, 2.165], [0.70, 2.147], [0.75, 2.140], [0.80, 2.125], [0.90, 2.10], [1.2, 2.10]]);
 S.af = mono([[0.1, 0.30], [0.25, 0.34], [0.45, 0.37], [0.56, 0.41], [0.65, 0.48], [0.75, 0.56], [0.85, 0.62], [1.2, 0.62]]);
 S.nf = mono([[0.1, 2.9], [0.3, 3.1], [0.45, 3.0], [0.60, 2.55], [0.75, 2.25], [0.9, 2.2], [1.2, 2.2]]);
-S.xtr = mono([[0.10, -2.15], [0.18, -2.22], [0.24, -2.275], [0.30, -2.300], [0.40, -2.312], [0.45, -2.314], [0.52, -2.312], [0.58, -2.302], [0.61, -2.290], [0.64, -2.284], [0.80, -2.282], [0.90, -2.279], [0.95, -2.272], [0.99, -2.252], [1.10, -2.206], [1.20, -2.160], [1.30, -2.112], [1.39, -2.064], [1.45, -2.03], [1.6, -1.98]]);
+S.xtr = mono([[0.10, -2.15], [0.18, -2.22], [0.24, -2.275], [0.30, -2.300], [0.40, -2.312], [0.435, -2.314], [0.457, -2.314], [0.487, -2.305], [0.52, -2.303], [0.58, -2.302], [0.61, -2.290], [0.64, -2.284], [0.80, -2.282], [0.90, -2.279], [0.95, -2.272], [0.99, -2.252], [1.10, -2.206], [1.20, -2.160], [1.30, -2.112], [1.39, -2.064], [1.45, -2.03], [1.6, -1.98]]);
 S.ar = mono([[0.1, 0.28], [0.45, 0.30], [0.62, 0.30], [0.80, 0.31], [1.0, 0.34], [1.2, 0.38], [1.45, 0.40], [1.6, 0.4]]);
 S.nr = mono([[0.1, 3.0], [0.6, 3.2], [1.0, 2.9], [1.4, 2.7], [1.6, 2.7]]);
 // top: bonnet centreline, roof centreline, underside
@@ -44,7 +44,7 @@ function wSide(x, y) {
   const b = S.belt(x);
   if (y > b && x < 0.965) {
     const wb = wLow(x, b), wt = S.wtop(x), t = (y - b) / (1.38 - b);
-    return wb + (wt - wb) * t + 0.024 * t * (1 - t);
+    return wb + (wt - wb) * t + 0.048 * t * (1 - t);
   }
   return wLow(x, y);
 }
@@ -52,9 +52,9 @@ function wSide(x, y) {
 function hWs(x, az) {
   const q = (az / 0.78) ** 2, q2 = (az / 0.62) ** 2;
   const xb = 0.955 - 0.075 * q, yb = 0.978 + 0.008 * q;
-  const xt = 0.275 - 0.06 * q2, yt = 1.418 - 0.012 * q2;
+  const xt = 0.14 - 0.06 * q2, yt = 1.418 - 0.012 * q2;
   const u = (xb - x) / (xb - xt);
-  return yb + (yt - yb) * u + 0.048 * u * (1 - u);
+  return yb + (yt - yb) * u + 0.102 * u * (1 - u);
 }
 function hBonnet(x, az) {
   const zr = lerp(0.36, 0.47, clamp((2.1 - x) / 1.05, 0, 1));
@@ -451,8 +451,10 @@ const shift = (c, d) => c.map((p) => p.clone().add(d));
 const DLO = mono([[-1.80, 1.366], [-1.5, 1.376], [-1.0, 1.381], [-0.4, 1.383], [0.1, 1.379], [0.35, 1.366]]);
 const dloPts = (x0, x1, dy = 0) => { const n = Math.max(2, Math.ceil(Math.abs(x1 - x0) / 0.05)); const o = []; for (let i = 0; i <= n; i++) { const x = lerp(x0, x1, i / n); o.push([x, DLO(x) + dy]); } return o; };
 const xbW = (az) => 0.955 - 0.075 * (az / 0.78) ** 2; // windscreen base line
-const xhW = (az) => 0.275 - 0.06 * (az / 0.62) ** 2 + 0.012; // header line
-const G = 0.0028, FLD = 0.018;
+const xhW = (az) => 0.14 - 0.06 * (az / 0.62) ** 2 + 0.012; // header line
+// Approximate stations from the launch side elevation, relative to the axle midpoint.
+const B_POST=-.214, C_POST=-1.037, Q_START=-1.123, REAR_FOOT=-.857;
+const G = 0.0032, FLD = 0.018;
 
 // ============================================================== build
 export function buildBody(ctx) {
@@ -469,7 +471,7 @@ export function buildBody(ctx) {
   const pBon = part('b_bonnet', 'Bonnet', 'body', 'Steel bonnet with an inner stiffening panel, hinged at the back next to the scuttle. The two raised creases on top line up with the sides of the grille.', root, { explode: V(0.3, 0.7, 0) });
   const bon = pivot(pBon, 1.07, 0.958, 0);
   const pBumpF = part('b_bumper_f', 'Front bumper', 'body', 'Painted plastic bumper cover over an impact beam and foam absorber. It carries the lower air intake, the fog lamps and the front number plate.', root, { explode: V(0.6, -0.05, 0) });
-  const pBumpR = part('b_bumper_r', 'Rear bumper', 'body', 'Painted plastic cover over the rear impact beam, with an unpainted black lower section that shrugs off stone chips and parking knocks. Red reflectors sit in the corners.', root, { explode: V(-0.6, -0.05, 0) });
+  const pBumpR = part('b_bumper_r', 'Rear bumper', 'body', 'Painted plastic cover over the rear impact beam, with an unpainted black lower section that shrugs off stone chips and parking knocks. A dark scuff strip protects the loading edge.', root, { explode: V(-0.6, -0.05, 0) });
   const pRoof = part('b_roof', 'Roof panel', 'body', 'Steel roof panel welded to the body sides. The black channels along each edge hide the joints and carry the roof rail mountings.', root, { explode: V(0, 0.7, 0) });
   const pWs = part('b_windscreen', 'Windscreen', 'body', 'Laminated glass bonded into the body, so it also adds a lot of stiffness to the shell. The black band round the edge protects the adhesive from sunlight and hides it.', root, { explode: V(0.45, 0.5, 0), specs: [['Glass', 'Laminated']] });
   const pTg = part('b_tailgate', 'Tailgate', 'body', 'Steel tailgate hinged at the roof and lifted by two gas struts. It carries the rear window, the wiper, the number plate and the roof spoiler.', root, { explode: V(-0.7, 0.3, 0) });
@@ -488,7 +490,7 @@ export function buildBody(ctx) {
       const pp = part(id, (front ? 'Front' : 'Rear') + ' door, ' + nm, 'body', front
         ? 'Steel front door with a side impact beam inside. It holds the window regulator, lock, speaker and door mirror' + (s > 0 ? ', and on this car it is the driver\'s door.' : '.')
         : 'Steel rear door with a side impact beam inside, window regulator and child lock.', root, { explode: V(front ? 0.05 : -0.1, 0, s * 0.65) });
-      D[fr + s] = { part: pp, ...pivot(pp, front ? 0.915 : -0.012, 0.6, s * 0.842) };
+      D[fr + s] = { part: pp, ...pivot(pp, front ? 0.915 : B_POST - .012, 0.6, s * 0.842) };
     }
   }
 
@@ -538,10 +540,10 @@ export function buildBody(ctx) {
     const hz = (y) => cutAt(RH(1.72, y, 0, 100, s), archF);
     const zs = (z) => (p) => p.z * s - z;
     const L235 = hz(0.235), L27 = hz(0.27), L41 = hz(0.41);
-    const sp = (c) => { const [a, r1] = splitAt(c, zs(0.40)); const [b, r2] = splitAt(r1, zs(0.50)); const [cc, d] = splitAt(r2, zs(0.66)); return [a, b, cc, d]; };
+    const sp = (c) => { const [a, r1] = splitAt(c, zs(0.354)); const [b, r2] = splitAt(r1, zs(0.404)); const [cc, d] = splitAt(r2, zs(0.716)); return [a, b, cc, d]; };
     const b27 = sp(L27), b41 = sp(L41);
     const vl = (i, z) => ends(FV([[z, 0.27], [z, 0.41]], s, true), last(b27[i]), last(b41[i]));
-    const v40 = vl(0, 0.40), v50 = vl(1, 0.50), v66 = vl(2, 0.66);
+    const v40 = vl(0, 0.354), v50 = vl(1, 0.404), v66 = vl(2, 0.716);
     const gb = gbHalf[s];
     const cTop = FV([[0, 0.41], [0, gb[0].y]], 1, true);
     quad(pBumpF, P, L41, arc(1.32, angF(0.41), 40, s), cat(gb, C.lampBot, rev(C.joint)), ends(cTop, L41[0], gb[0]), { gap: [0, G, G, 0], fl: [0, 0.03, FLD, 0], flMat: GM, tag: 'bumpU' });
@@ -567,13 +569,13 @@ export function buildBody(ctx) {
     wall(b.b27[2], 0.05); wall(b.b41[2], 0.05); wall(b.v50, 0.05); wall(b.v66, 0.05);
   }
   const intakeB = cat(rev(BF[-1].b27[0]), BF[1].b27[0]), intakeT = cat(rev(BF[-1].b41[0]), BF[1].b41[0]);
-  quad(pBumpF, M.grilleMesh, shift(intakeB, V(-0.05, 0, 0)), shift(BF[1].v40, V(-0.05, 0, 0)), shift(intakeT, V(-0.05, 0, 0)), shift(BF[-1].v40, V(-0.05, 0, 0)), { proj: false, outward: V(1, 0, 0), res: 0.04 });
+  quad(pBumpF, M.trim, shift(intakeB, V(-0.05, 0, 0)), shift(BF[1].v40, V(-0.05, 0, 0)), shift(intakeT, V(-0.05, 0, 0)), shift(BF[-1].v40, V(-0.05, 0, 0)), { proj: false, outward: V(1, 0, 0), res: 0.04 });
 
   // ---------------------------------------------------------------- glasshouse curves
   const GC = {};
   for (const s of [1, -1]) {
     const g = (GC[s] = {});
-    const axA = [0.90, 0.955, 0.71], axB = [0.25, 1.36, 0.57], n1 = [0.55, 0.83, 0.08], n2 = [0.06, 0.38, 0.92];
+    const axA = [0.90, 0.955, 0.71], axB = [0.114, 1.36, 0.57], n1 = [0.48, 0.88, 0.08], n2 = [0.06, 0.38, 0.92];
     let w = edgeLine(axA, axB, n1, n2, -0.5, s);
     w = trimStart(w, (p) => p.x <= xbW(Math.abs(p.z)) - 0.015 ? 1 : -1);
     w = trimEnd(w, (p) => xhW(Math.abs(p.z)) - p.x);
@@ -583,9 +585,9 @@ export function buildBody(ctx) {
     a = trimEnd(a, (p) => p.y - DLO(p.x));
     g.AFE = a; g.AB = a[0]; g.AT = last(a);
     const zt = Math.abs(g.WT.z);
-    g.chOut = ends(TV([[g.WT.x - 0.004, zt], [0.05, 0.612], [-0.6, 0.612], [-1.5, 0.612], [-1.985, 0.612]], s), g.WT, null);
+    g.chOut = ends(TV([[g.WT.x - 0.004, zt], [-0.08, 0.612], [-0.6, 0.612], [-1.5, 0.612], [-1.985, 0.612]], s), g.WT, null);
     const zi = zt - 0.027;
-    g.chIn = TV([[xhW(zi), zi], [0.05, 0.585], [-0.6, 0.585], [-1.5, 0.585], [-1.985, 0.585]], s);
+    g.chIn = TV([[xhW(zi), zi], [-0.08, 0.585], [-0.6, 0.585], [-1.5, 0.585], [-1.985, 0.585]], s);
     g.CF = g.chIn[0];
     g.frontEdge = cat(sline(FC[s].DF1, g.AB, 6), g.AFE); // door frame front edge, belt to roof line
   }
@@ -608,11 +610,11 @@ export function buildBody(ctx) {
     const ax = archXY(-1.32, angR(0.60));
     R.ARr = sideHit(ax[0], ax[1], s);
     R.bumpSide = ends(SV([[ax[0], 0.60], [-1.85, 0.615], [-2.10, 0.64]], s), R.ARr, R.TD);
-    R.QF = SV([[-0.955, S.belt(-0.955)], [-0.955, DLO(-0.955)]], s, true);
-    R.QB = SV([[-0.955, S.belt(-0.955)], [-1.30, S.belt(-1.30)], [-1.55, S.belt(-1.55) + 0.004], [-1.70, 1.041], [-1.769, 1.052], [-1.785, 1.085]], s);
+    R.QF = SV([[Q_START, S.belt(Q_START)], [Q_START, DLO(Q_START)]], s, true);
+    R.QB = SV([[Q_START, S.belt(Q_START)], [-1.49, S.belt(-1.49)], [-1.8, 1.034], [-1.892, 1.041], [-1.926, 1.073]], s);
     R.QBR = last(R.QB);
-    R.QT = SV(dloPts(-0.955, -1.615), s, true);
-    R.QR = ends(SV([[-1.785, 1.085], [-1.799, 1.115], [-1.782, 1.18], [-1.729, 1.267], [-1.681, 1.334], [-1.615, DLO(-1.615)]], s), R.QBR, last(R.QT));
+    R.QT = SV(dloPts(Q_START,-1.728),s,true);
+    R.QR = ends(SV([[-1.926,1.073],[-1.926,1.132],[-1.883,1.219],[-1.823,1.308],[-1.775,1.349],[-1.728,DLO(-1.728)]],s), R.QBR,last(R.QT));
   }
 
   // ---------------------------------------------------------------- doors, sills, body sides
@@ -622,33 +624,39 @@ export function buildBody(ctx) {
     const zIn = (p) => Math.max(0.01, Math.abs(p.z) - 0.745);
     const dopt = { gap: [G, G, G, G], fl: [zIn, zIn, zIn, zIn], flDir: V(0, 0, -s), flMat: GM };
     const fd = D['f' + s], rd = D['r' + s];
-    const fdB = SV([[0.895, 0.29], [0.0, 0.29]], s, true), xB = SV([[0.0, 0.29], [0.0, S.belt(0)]], s, true);
-    const fdT = SV(beltPts(0.925, 0.0), s, true);
+    const fdB = SV([[.895,.29],[B_POST,.29]],s,true);
+    const xB = SV([[B_POST,.29],[B_POST,S.belt(B_POST)]],s,true);
+    const fdT = SV(beltPts(.925,B_POST),s,true);
     const fdRes = quad(fd.g, P, fdB, xB, fdT, C.doorF, { ...dopt, tag: 'fdoor' });
-    const rdB = SV([[0.0, 0.29], [-0.86, 0.29]], s, true), xC = SV([[-0.86, 0.29], [-0.86, S.belt(-0.86)]], s, true);
-    const rdT = SV(beltPts(0.0, -0.86), s, true);
+    const rdB=SV([[B_POST,.29],[REAR_FOOT,.29]],s,true);
+    // The back edge wraps around the front quadrant of the rear wheel housing.
+    const xC=SV([[REAR_FOOT,.29],[-.863,.397],[-.891,.50],[-.95,.606],[-1.027,.71],[-1.067,.795],[-1.063,.883],[C_POST,S.belt(C_POST)]],s);
+    const rdT=SV(beltPts(B_POST,C_POST),s,true);
     const rdRes = quad(rd.g, P, rdB, xC, rdT, xB, { ...dopt, tag: 'rdoor' });
     DR[s] = { fdRes, rdRes };
     // window frames and glass
-    const fTop = ends(SV(dloPts(g.AT.x, 0.0), s, true), g.AT, null);
-    const xBup = SV([[0.0, S.belt(0)], [0.0, DLO(0)]], s, true);
-    const hb = SV(beltPts(0.70, 0.045, 0.008), s, true), hr = SV([[0.045, S.belt(0.045) + 0.008], [0.045, DLO(0.045) - 0.024]], s, true);
+    const fTop = ends(SV(dloPts(g.AT.x, B_POST), s, true), g.AT, null);
+    const xBup = SV([[B_POST,S.belt(B_POST)],[B_POST,DLO(B_POST)]], s, true);
+    const hb = SV(beltPts(0.70, B_POST+.045, 0.008), s, true), hr = SV([[B_POST+.045,S.belt(B_POST+.045)+.008],[B_POST+.045,DLO(B_POST+.045)-.024]], s, true);
     let ain = g.AFE.map((p) => sideHit(p.x - 0.024, p.y, s));
     ain = trimEnd(ain, (p) => p.y - (DLO(p.x) - 0.024));
     const [, ainUp] = splitAt(ain, (p) => p.y - 1.075);
     const hl = cat(sline(hb[0], ainUp[0], 8), ainUp);
-    const ht = ends(SV(dloPts(last(hl).x, 0.045, -0.024), s, true), last(hl), last(hr));
+    const ht = ends(SV(dloPts(last(hl).x, B_POST+.045, -0.024), s, true), last(hl), last(hr));
     framed(fd.g, black, fdT, xBup, fTop, g.frontEdge, hb, hr, ht, hl, { gap: [0, G, G, G], fl: [0, 0.03, 0.03, 0.03], flMat: black, tag: 'fframe' }, { fl: 0.012, flMat: black });
     DR[s].fGlass = [hb, hr, ht, hl];
-    const rTop = SV(dloPts(0.0, -0.86), s, true), xCup = SV([[-0.86, S.belt(-0.86)], [-0.86, DLO(-0.86)]], s, true);
-    const rhb = SV(beltPts(-0.045, -0.80, 0.008), s, true), rhr = SV([[-0.80, S.belt(-0.80) + 0.008], [-0.80, DLO(-0.80) - 0.024]], s, true);
-    const rhl = SV([[-0.045, S.belt(-0.045) + 0.008], [-0.045, DLO(-0.045) - 0.024]], s, true), rht = SV(dloPts(-0.045, -0.80, -0.024), s, true);
+    const rTop=SV(dloPts(B_POST,C_POST),s,true), xCup=SV([[C_POST,S.belt(C_POST)],[C_POST,DLO(C_POST)]],s,true);
+    const rf=B_POST-.043, rb=C_POST+.058;
+    const rhb=SV(beltPts(rf,rb,.008),s,true);
+    const rhr=SV([[rb,S.belt(rb)+.008],[rb,1.168],[rb+.028,1.271],[rb+.064,DLO(rb+.064)-.024]],s);
+    const rhl=SV([[rf,S.belt(rf)+.008],[rf,DLO(rf)-.024]],s,true);
+    const rht=SV(dloPts(rf,rb+.064,-.024),s,true);
     framed(rd.g, black, rdT, xCup, rTop, xBup, rhb, rhr, rht, rhl, { gap: [0, G, G, G], fl: [0, 0.03, 0.03, 0.03], flMat: black, tag: 'rframe' }, { fl: 0.012, flMat: black });
     DR[s].rGlass = [rhb, rhr, rht, rhl];
     // sill
     const sb = SV([[archXY(1.32, angR(0.205))[0], 0.205], [archXY(-1.32, angF(0.205))[0], 0.205]], s, true);
     const st = SV([[archXY(1.32, angR(0.29))[0], 0.29], [archXY(-1.32, angF(0.29))[0], 0.29]], s, true);
-    quad(SD[s], P, sb, arc(-1.32, angF(0.205), angF(0.29), s), st, arc(1.32, angR(0.205), angR(0.29), s), { gap: [0, 0, G, 0], fl: [0.03, 0.03, FLD, 0.03], flMat: GM, tag: 'sill' });
+    quad(SD[s], M.texturedBlack, sb, arc(-1.32, angF(0.205), angF(0.29), s), st, arc(1.32, angR(0.205), angR(0.29), s), { gap: [0, 0, G, 0], fl: [0.03, 0.03, FLD, 0.03], flMat: GM, tag: 'sill' });
     // rear quarter, split at x=-1.45 (fuel flap on the right)
     const xs = -1.45, axs = 180 - Math.acos((xs + 1.32) / ARCH) / D2R; // arch angle where x = xs
     const aq = 180 - axs;
@@ -656,27 +664,27 @@ export function buildBody(ctx) {
     const [qb1, qb2] = splitAt(R.QB, (p) => xs - p.x);
     const vxs = ends(SV([[xs, archXY(-1.32, qa)[1]], [xs, last(qb1).y]], s, true), null, last(qb1));
     const xr = archXY(-1.32, angF(0.29))[0];
-    const rqB = cat(SV([[-0.86, 0.29], [xr, 0.29]], s, true), arc(-1.32, angF(0.29), qa, s));
-    const rqT = cat(SV(beltPts(-0.86, -0.955), s, true), qb1);
+    const rqB = cat(SV([[REAR_FOOT, 0.29], [xr, 0.29]], s, true), arc(-1.32, angF(0.29), qa, s));
+    const rqT = cat(SV(beltPts(C_POST,Q_START), s, true), qb1);
     quad(SD[s], P, rqB, vxs, rqT, xC, { gap: [G, 0, 0, G], fl: [0.035, 0, 0, FLD], flMat: GM, tag: 'rqa' });
     const rq2B = arc(-1.32, qa, angR(0.60), s), rq2R = cat(R.bumpSide, rev(R.lampFront)), rq2T = cat(qb2, sline(R.QBR, R.TC, 10));
     if (s > 0) {
-      const [hB2, hR2, hT2, hL2] = roundRect('side', -1.70, 0.80, 0.17, 0.125, 0.03, s);
+      const [hB2, hR2, hT2, hL2] = roundRect('side', -1.655, 0.845, 0.187, 0.144, 0.025, s);
       // side view: +a is +x, the patch runs towards -x, so swap left/right of the hole
       framed(SD[s], P, rq2B, rq2R, rq2T, vxs, rev(hB2), hL2, rev(hT2), hR2, { gap: [G, G, 0, 0], fl: [0.035, FLD, 0, 0], flMat: GM, tag: 'rqb' }, { gap: G, fl: 0.03, flMat: GM });
       R.fuelHole = [hB2, hR2, hT2, hL2];
     } else quad(SD[s], P, rq2B, rq2R, rq2T, vxs, { gap: [G, G, 0, 0], fl: [0.035, FLD, 0, 0], flMat: GM, tag: 'rqb' });
     // C-pillar applique, quarter glass, D-pillar, cant rail + A-pillar
-    quad(SD[s], black, SV(beltPts(-0.86, -0.955), s, true), R.QF, SV(dloPts(-0.86, -0.955), s, true), xCup, { gap: [0, 0, 0, G], fl: [0, 0, 0, FLD], flMat: black, tag: 'cpil' });
+    quad(SD[s], black, SV(beltPts(C_POST,Q_START), s, true), R.QF, SV(dloPts(C_POST,Q_START), s, true), xCup, { gap: [0, 0, 0, G], fl: [0, 0, 0, FLD], flMat: black, tag: 'cpil' });
     const qgl = quad(QG[s], glassRear, R.QB, R.QR, R.QT, R.QF, { gap: [-0.006, -0.006, -0.006, -0.006], off: -0.006, tag: 'qglass' });
-    const [chA, chB] = splitAt(g.chOut, (p) => -1.70 - p.x);
+    const [chA, chB] = splitAt(g.chOut, (p) => -1.728 - p.x);
     const CT = last(chA);
     const dUp = sline(last(R.QT), CT, 10);
     const chEnd = sline(last(chB), R.TGC, 4);
     quad(SD[s], P, cat(sline(R.QBR, R.TC, 10), rev(R.lampTop)), R.tseAbove, cat(chB, chEnd), cat(R.QR, dUp), { gap: [G, G, 0, 0], fl: [FLD, FLD, 0, 0], flMat: GM, tag: 'dpil' });
     // A-pillar + cant rail strip, matched along its length
     const kA = Math.max(8, Math.ceil(polyLen(g.frontEdge) / 0.02)), kR = Math.max(20, Math.ceil(polyLen(chA) / 0.03));
-    const dloRun = ends(SV(dloPts(g.AT.x, -1.70), s, true), g.AT, last(R.QT));
+    const dloRun = ends(SV(dloPts(g.AT.x, -1.728), s, true), g.AT, last(R.QT));
     const inner = cat(resample(g.WSE, kA + 1), resample(chA, kR + 1).slice(1));
     const outer = cat(resample(g.frontEdge, kA + 1), resample(dloRun, kR + 1).slice(1));
     const ar = quad(SD[s], P, sline(g.WB, C.DF1, 6), outer, sline(CT, last(R.QT), 6), inner, { exactLR: true, nu: 6, gap: [G, G, 0, 0], fl: [FLD, FLD, 0, 0], flMat: GM, tag: 'apil' });
@@ -698,11 +706,13 @@ export function buildBody(ctx) {
   const tgB = ends(RV([[-0.565, 0.625], [0.565, 0.625]], 1, true), RC[-1].TA, RC[1].TA);
   const y96 = ends(RV([[-0.56, 0.96], [0.56, 0.96]], 1, true), last(RC[-1].tseLow), last(RC[1].tseLow));
   const tgIn = { off: 0.045, mat: M.dash };
-  const [pB, pR, pT, pL] = roundRect('rear', 0, 0.778, 0.548, 0.138, 0.02, 1);
+  const [pB, pR, pT, pL] = roundRect('rear', 0, 0.774, 0.642, 0.176, 0.034, 1);
   framed(tg.g, P, tgB, RC[1].tseLow, y96, RC[-1].tseLow, pB, pR, pT, pL, { gap: [G, G, 0, G], fl: [FLD, FLD, 0, FLD], flMat: GM, inner: tgIn, tag: 'tglow' }, { fl: 0.022, flMat: P });
   quad(tg.g, P, pB, pR, pT, pL, { off: -0.022, tag: 'recess' });
-  const gB = RV([[-0.49, 1.005], [0.49, 1.005]], 1, true), gT = RV([[-0.468, 1.36], [0.468, 1.36]], 1, true);
-  const gL = RV([[-0.49, 1.005], [-0.468, 1.36]], 1, true), gR = RV([[0.49, 1.005], [0.468, 1.36]], 1, true);
+  const gB=RV([[-.523,.992],[-.341,.983],[0,.979],[.341,.983],[.523,.992]]);
+  const gT=RV([[-.459,1.352],[-.383,1.37],[0,1.382],[.383,1.37],[.459,1.352]]);
+  const gL=RV([[-.523,.992],[-.535,1.029],[-.519,1.209],[-.491,1.312],[-.459,1.352]]);
+  const gR=RV([[.523,.992],[.535,1.029],[.519,1.209],[.491,1.312],[.459,1.352]]);
   const hinge = ends(TV([[-1.985, -0.585], [-1.985, 0.585]], 1, true), RC[-1].TGC, RC[1].TGC);
   framed(tg.g, P, y96, RC[1].tseUp, hinge, RC[-1].tseUp, gB, gR, gT, gL, { gap: [0, G, G, G], fl: [0, FLD, FLD, FLD], flMat: GM, inner: { off: 0.03, mat: M.dash }, tag: 'tgup' }, { fl: 0.014, flMat: black });
   const pTgGlass = part('b_tg_glass', 'Tailgate window', 'body', 'Heated rear window bonded into the tailgate. The fine lines printed on the inside are the demister element.', tg.g, { explode: V(-0.25, 0.1, 0) });
@@ -747,11 +757,11 @@ export function buildBody(ctx) {
   for(let i=-15;i<=15;i++){
     const z=i*.0199;
     const rib=FV([[z,.577+.006*(i/15)**2],[z*1.053,.647],[z*1.099,.719-.008*(i/15)**2]]);
-    trim(grille,M.iron,rib,.0065,-.009);trim(grille,bright,rib,.0037,-.001);
+    trim(grille,dark,rib,.0058,-.009);trim(grille,bright,rib,.0022,-.001);
   }
   const slash=FV([[.30,.58],[.12,.62],[0,.648],[-.148,.677],[-.334,.716]]);
   const stripe=slash.map(q=>q.clone().addScaledVector(nrm(q),.006));
-  sweep(grille,bright,stripe,rectProf(.022,.008),q=>nrm(q),true,true);
+  sweep(grille,bright,stripe,rectProf(.015,.008),q=>nrm(q),true,true);
   const medal=grp(grille,frontHit(.648,0).x+.012,.648,0);medal.rotation.z=.213;
   cyl(medal,dark,.059,.059,.012,'x',0,0,0,56);
   torus(medal,bright,.050,.008,'x',.009,0,0,52,8);
@@ -767,11 +777,17 @@ export function buildBody(ctx) {
     sweep(parent,P,path3,prof,p=>nrm(p),true,true);
     trim(parent,GM,path,.0016,depth);
   }
-  for(let i=0;i<3;i++)trim(pBumpF,M.trim,FV([[-.4,.299+i*.041],[.4,.299+i*.041]]),.006,-.024);
+  // Follow the bumper curvature across the whole radiator intake.
+  for(let i=0;i<5;i++){
+    const y=.282+i*.028;
+    const blade=FV([[-.354,y],[-.22,y],[0,y],[.22,y],[.354,y]]);
+    sweep(pBumpF,M.trim,blade.map(q=>q.clone().add(V(-.026,0,0))),rectProf(.009,.023),q=>nrm(q),true,true);
+  }
+  for(let i=-3;i<=3;i++)trim(pBumpF,M.trim,FV([[i*.085,.271],[i*.085,.409]]),.004,-.039);
   // Keep the display plates anonymous on both ends.
   for(const front of [true,false]){
     const p=front?pBumpF:tg.g,dir=front?1:-1;
-    const loc=grp(p,front?2.186:-2.275,front?.486:.778,0);
+    const loc=grp(p,front?2.186:-2.269,front?.486:.778,0);
     loc.rotation.y=dir*Math.PI/2;
     rbox(loc,M.trim,.542,.128,.022,.009,0,0,0);
     const plate=new THREE.MeshStandardMaterial({map:plateTex('V50 24I',!front),roughness:.34,metalness:.17});
@@ -779,12 +795,12 @@ export function buildBody(ctx) {
     for(let x of [-.227,.227])cyl(loc,M.steelDark,.003,.003,.002,'z',x,0,.013,8);
   }
   const lens=M.lens.clone();lens.opacity=.17;lens.roughness=.09;
-  const red=lit(M.redLens,0xff1306);red.color.setHex(0x790608);red.opacity=.976;red.roughness=.26;
-  const stop=red.clone(),reverse=lit(M.clearLens,0xfff7da),rearFog=red.clone();
-  reverse.opacity=.8;reverse.roughness=.15;
-  const lightInner=lit(M.reflector,0xe4efff);lightInner.color.setHex(0x343942);lightInner.roughness=.36;
-  const brightBeam=lit(M.lampOff,0xffefcf),dipped=lit(M.lampOff,0xe2edff),fog=lit(M.lampOff,0xffefbf);
-  dipped.color.setHex(0x526076);brightBeam.color.setHex(0xbac5d0);const reflector=M.reflector.clone();reflector.side=THREE.DoubleSide;
+  const red=lit(M.redLens,0xff1306);red.color.setHex(0x9f030b);red.opacity=.976;red.roughness=.26;
+  const stop=red.clone(),reverse=lit(M.clearLens,0xfff7da),rearFog=red.clone(), upperClear=lit(M.clearLens,0xffe5de);
+  upperClear.opacity=.85;reverse.color.setHex(0x909598);reverse.opacity=.89;reverse.roughness=.15;
+  const lightInner=lit(M.reflector,0xe4efff);lightInner.color.setHex(0x626973);lightInner.roughness=.23;
+  const brightBeam=lit(M.lampOff,0xffefcf),dipped=lit(M.lampOff,0xe2edff),fog=lit(M.lampOff,0xffefbf);fog.color.setHex(0x404348);fog.metalness=.7;
+  dipped.color.setHex(0x142337);dipped.metalness=.39;dipped.roughness=.09;brightBeam.color.setHex(0x818a94);brightBeam.metalness=.64;const reflector=M.reflector.clone();reflector.side=THREE.DoubleSide;
   // Each bowl has a stepped lip, recessed reflector, glass optic and ribs.
   function optic(p,y,z,r,m,depth,angle=.7){
     const hit=frontHit(y,z),N=nrm(hit).lerp(V(1,0,0),1-angle).normalize();
@@ -799,7 +815,7 @@ export function buildBody(ctx) {
   }
   for(const s of [-1,1]){
     const C=FC[s],R=RC[s],A=HL[s],T=TL[s],k=sk(s);
-    const indicator=lamps[s]=lit(M.amberLens,0xff7600);indicator.opacity=.92;
+    const indicator=lamps[s]=lit(M.amberLens,0xff7600);indicator.color.setHex(0x8d3609);indicator.opacity=.82;
     // Clear side and rear repeaters use an amber bulb under a clear fluted lens.
     const signal=lit(M.clearLens,0xff6a04);signal.opacity=.91;signal.color.setHex(0xc2c8ca);
     signals[s]=signal;
@@ -809,24 +825,48 @@ export function buildBody(ctx) {
     flange(A,M.trim,hull,null,.065);
     quad(A,lens,...outlineH,{gap:[G,G,G,G],off:.0006,res:.013});
     trim(A,dark,hull,.005,.001);trim(A,bright,hull,.003,-.005);
-    optic(A,.651,s*.477,.057,brightBeam,.023);
-    optic(A,.673,s*.617,.064,dipped,.028);
-    const corner=frontHit(.7,s*.737);
+    // Inboard rectangular high beam, central projector and outboard reflector.
+    const mainHit=frontHit(.655,.477*s);
+    const highCup=grp(A,...mainHit.clone().addScaledVector(nrm(mainHit),-.024).toArray());
+    highCup.quaternion.setFromUnitVectors(V(1,0,0),nrm(mainHit));
+    rbox(highCup,reflector,.04,.109,.125,.018,-.004,0,0);
+    rbox(highCup,brightBeam,.018,.092,.11,.009,.008,0,0);
+    for(let j=-4;j<=4;j++){
+      const x=.018-.008*(j/4)**2;
+      box(highCup,reflector,.003,.011,.089,x,j*.009,0,0,0,j*.105);
+    }
+    cyl(highCup,brightBeam,.012,.015,.014,'x',.015,0,0,20);
+    optic(A,.701,.696*s,.049,brightBeam,.029,.86);
+    optic(A,.674,s*.595,.068,dipped,.026);
+    const corner=frontHit(.718,s*.768);
     const wrap=grp(A,...corner.clone().addScaledVector(nrm(corner),-.018).toArray());
     wrap.quaternion.setFromUnitVectors(V(1,0,0),nrm(corner));
-    rbox(wrap,indicator,.022,.094,.063,.010,0,0,0);
-    for(let i=-3;i<=3;i++)rbox(wrap,lens,.007,.09,.005,.002,.014,0,i*.0085);
+    rbox(wrap,indicator,.013,.098,.040,.006,0,0,0,0,0,.18);
+    for(let i=-3;i<=3;i++)rbox(wrap,lens,.007,.09,.005,.002,.014,0,i*.006);
     // Painted bumper return and a narrow washer cover under each lamp.
     const cover=roundRect('front',s*.583,.535,.111,.035,.012,1);
     quad(pBumpF,P,...cover,{off:.003,res:.01});
     trim(pBumpF,GM,outline(cover),.0015,.004);
     moulding(pBumpF,trimStart(RH(1.72,.485,0,98,s),q=>Math.abs(q.z)-.358).filter(q=>q.x>1.695),.0078);
-    moulding(pBumpR,trimStart(RH(-1.95,.49,180,72,s),q=>Math.abs(q.z)-.545).filter(q=>q.x< -1.70),.0095);
+    moulding(pBumpR,RH(-1.95,.512,180,92,s).filter(q=>q.x< -1.882),.007);
     for(let j=0;j<4;j++)trim(A,bright,resample(C.lampBot,36).slice(1,34),.0018,-.012-j*.007);
     const b=BF[s];
-    quad(pBumpF,M.texturedBlack,b.b27[2],b.v66,b.b41[2],b.v50,{off:-.045});
-    optic(pBumpF,.34,.577*s,.053,fog,.023,1);
-    trim(pBumpF,dark,outline([b.b27[2],b.v66,b.b41[2],b.v50]),.006,0);
+    // Radiused outer ends and the sloping inner divider of the lower intakes.
+    const opening=[FV([[.423,.271],[.605,.271],[.651,.274],[.678,.288]],s),
+      FV([[.678,.288],[.698,.312],[.707,.353],[.701,.389],[.683,.404]],s),
+      FV([[.407,.409],[.619,.409],[.665,.409],[.683,.404]],s),
+      FV([[.423,.271],[.415,.331],[.407,.409]],s)];
+    framed(pBumpF,P,b.b27[2],b.v66,b.b41[2],b.v50,...opening,{off:.001,res:.009},{fl:.036,flMat:dark});
+    quad(pBumpF,M.texturedBlack,...opening,{off:-.042});
+    trim(pBumpF,dark,outline(opening),.0035,.001);
+    const fogPos=frontHit(.34,.615*s),fogCup=grp(pBumpF,...fogPos.toArray());
+    fogCup.rotation.y=-s*.49;
+    rbox(fogCup,M.trim,.031,.115,.13,.015,-.028,0,0);
+    rbox(fogCup,reflector,.018,.082,.105,.009,-.02,0,0);
+    rbox(fogCup,fog,.013,.067,.092,.006,-.014,0,0);
+    rbox(fogCup,lens,.008,.076,.099,.004,-.004,0,0);
+    for(let i=0;i<4;i++)trim(pBumpF,M.trim,FV([[.405,.29+i*.031],[.504,.29+i*.031],[.567,.29+i*.031]],s),.005,-.018);
+
     // The combination lamps wrap around the shoulders, then rise beside the glass.
     const tc=[R.lampBot,rev(R.lampFront),R.lampTop,R.tseLamp];
     quad(T,M.satin,...tc,{off:-.015});
@@ -842,41 +882,53 @@ export function buildBody(ctx) {
     };
     cell(.005,.19,s===1?rearFog:red);cell(.19,.375,reverse,0,10);cell(.19,.375,signal,10,24);
     cell(.375,.65,stop);cell(.65,.995,red);
-    const centre=rearHit(.754,s*.693),ringGroup=grp(T,...centre.clone().addScaledVector(nrm(centre),.009).toArray());
+    const centre=rearHit(.751,s*.656),ringGroup=grp(T,...centre.clone().addScaledVector(nrm(centre),.009).toArray());
     ringGroup.quaternion.setFromUnitVectors(V(1,0,0),nrm(centre));
-    cyl(ringGroup,reverse,.047,.047,.007,'x',.003,0,0,40);
-    torus(ringGroup,bright,.044,.003,'x',.008,0,0,36,7);
-    torus(ringGroup,reverse,.028,.003,'x',.009,0,0,32,6);
+    cyl(ringGroup,reverse,.059,.059,.007,'x',.003,0,0,40);
+    torus(ringGroup,bright,.056,.003,'x',.008,0,0,36,7);
+    torus(ringGroup,reverse,.04,.003,'x',.009,0,0,32,6);
     // Continue the red spine from the shoulder into the narrow D-pillar.
-    const high=RV([[.563,1.084],[.559,1.22],[.54,1.357]],s);
-    const shoulder=RV([[.735,1.084],[.688,1.17],[.631,1.28],[.591,1.357]],s);
-    const strip=[sline(high[0],shoulder[0]),shoulder,sline(last(high),last(shoulder)),high];
-    quad(T,red,...strip,{off:.008,res:.011});
-    trim(T,dark,outline(strip),.003,.006);
-    const clear=RV([[.604,1.076],[.599,1.158],[.585,1.232],[.568,1.302]],s);
-    sweep(T,reverse,clear.map(q=>q.clone().addScaledVector(nrm(q),.011)),ellProf(.038,.008,10),q=>nrm(q),true,true);
-    for(let j=1;j<=14;j++){const y=1.084+j*.018;trim(T,red,RV([[.561-.017*j/14,y],[.723-.134*j/14,y]],s),.0014,.008)}
-    trim(pBumpR,red,RV([[.55,.392],[.68,.4],[.748,.409]],s),.011,.002);
+    const high=RV([[.562,1.035],[.552,1.211],[.524,1.334],[.497,1.375]],s);
+    const shoulder=RV([[.794,1.048],[.698,1.105],[.665,1.189],[.598,1.331],[.551,1.377]],s);
+    const join=RV([[.562,1.035],[.665,1.046],[.762,1.046],[.794,1.048]],s);
+    const strip=[join,shoulder,sline(last(high),last(shoulder)),high];
+    quad(T,red,...strip,{off:.008,res:.009});
+    trim(T,dark,cat(shoulder,sline(last(shoulder),last(high)),rev(high)),.003,.011);
+    // Wide fluted clear panel tapering to the red shoulder spine.
+    const bandL=RV([[.573,1.102],[.566,1.183],[.557,1.248]],s);
+    const bandR=RV([[.676,1.102],[.64,1.187],[.607,1.248]],s);
+    quad(T,upperClear,sline(bandL[0],bandR[0]),bandR,sline(last(bandL),last(bandR)),bandL,{off:.016,res:.009});
+    for(let j=1;j<11;j++){
+      const t=j/11;
+      trim(T,upperClear,RV([[.573+.103*t,1.102],[.566+.074*t,1.183],[.557+.05*t,1.248]],s),.0012,.017);
+    }
+    for(let j=0;j<22;j++){
+      let u=j*tau/22;
+      box(ringGroup,bright,.002,.0015,.016,.008,.045*Math.cos(u),.045*Math.sin(u),u+Math.PI*.5,0,0);
+    }
+    // Painted returns sit below a ribbed loading strip.
+    const lip=RV([[0,.57],[.328,.57],[.52,.574],[.563,.578]],s);
+    sweep(pBumpR,M.trim,lip.map(q=>q.clone().addScaledVector(nrm(q),.003)),rectProf(.032,.007),q=>nrm(q),true,true);
 
     // Side glass, bright belt line and weather strips.
     for (let f of ['f','r']){
-      const front=f==='f',d=D[f+s],id=f+k,anchor=front?.45:-.427;
+      const front=f==='f',d=D[f+s],id=f+k,anchor=front?.347:-.546;
       doors[id]=d.pv;
       const edges=DR[s][front?'fGlass':'rGlass'];
       const pane=part('b_window_'+id,(front?'Front':'Rear')+' side glass, '+sideName(s),'body','The glass rides in channels inside the door frame. The rubber seals keep rain outside the cabin.',d.g,{explode:V(0,.37,s*.09)});
       quad(pane,front?glassM:glassRear,...edges,{off:-.006,gap:[-.004,-.004,-.004,-.004],res:.033});
       trim(d.g,M.trim,outline(edges),.006,.001);
-      trim(d.g,bright,SV(beltPts(front?.908:-.008,front?.009:-.85,-.006),s,true),.004,.005);
-      const x=front?.128:-.731,y=front?.861:.88,z=sideHit(x,y,s).z;
+      trim(d.g,bright,SV(beltPts(front?.908:B_POST-.008,front?B_POST+.009:C_POST+.009,-.006),s,true),.004,.005);
+      const x=front?B_POST+.132:C_POST+.119,y=front?.872:.894,z=sideHit(x,y,s).z;
       const handle=part('b_handle_'+id,(front?'Front':'Rear')+' door handle, '+sideName(s),'body','A pull handle and return spring operate the door latch through a short mechanical linkage.',d.g,{explode:V(0,.08,.21*s)});
-      const well=sph(handle,M.trim,.052,x,y,z,16);well.scale.set(1.54,.55,.17);
+      const well=sph(handle,GM,.052,x,y,z,24);well.scale.set(1.16,.8,.142);
       const path=[[x-.091,y,z],[x-.078,y,z+s*.025],[x-.037,y+.002,z+s*.037],[x+.063,y+.002,z+s*.035],[x+.091,y,z+s*.018],[x+.093,y,z]];
       sweep(handle,P,sp3(path.map(q=>V(...q)),.012),ellProf(.025,.032,10),V(0,1,0),true,true);
       if(front&&s>0)cyl(handle,bright,.007,.007,.007,'z',x-.078,y,z+.038,14);
-      const line=front?[[.896,.55],[.48,.552],[.01,.555]]:[[-.01,.555],[-.46,.56],[-.854,.563]];
+      const line=front?[[.896,.522],[.48,.526],[B_POST+.006,.53]]:[[B_POST-.006,.53],[-.53,.535],[-.893,.539]];
       moulding(d.g,SV(line,s),.008);
       const card=part('b_card_'+id,(front?'Front':'Rear')+' door trim, '+sideName(s),'interior','The moulded door card carries a padded armrest, a storage pocket, a speaker grille and the window controls.',d.g,{explode:V(0,0,-s*.25)});
-      const w=front?.865:.815;
+      const w=front?1.04:.596;
       rbox(card,M.dash,w,.652,.06,.025,anchor,.631,.77*s);
       rbox(card,M.leather,w-.044,.247,.039,.018,anchor,.788,.731*s);
       rbox(card,M.dashLight,w-.06,.052,.057,.019,anchor,.934,.753*s);
@@ -890,13 +942,13 @@ export function buildBody(ctx) {
       const sx=anchor+.263;
       cyl(card,M.grilleMesh,.087,.087,.028,'z',sx,.472,.732*s,22);
       torus(card,M.aluTrim,.087,.004,'z',sx,.472,.716*s,28,6);
-      rbox(card,red,.06,.025,.012,.005,anchor-.345,.373,.734*s);
-      for(let hy of [.412,.814])rbox(d.g,M.iron,.03,.054,.047,.006,front?.892:-.016,hy,.81*s);
+      rbox(card,red,.06,.025,.012,.005,anchor-w*.39,.373,.734*s);
+      for(let hy of [.412,.814])rbox(d.g,M.iron,.03,.054,.047,.006,front?.892:B_POST-.016,hy,.81*s);
       bake(d.g);
     }
     trim(QG[s],dark,outline([R.QB,R.QR,R.QT,R.QF]),.008,.001);
     trim(QG[s],bright,R.QB,.004,.004);
-    // Housing made from tapered elliptical sections with a flat recessed mirror.
+    // Painted rounded housing around the recessed mirror and indicator.
     const mirror=part('b_mirror_'+k,'Door mirror, '+sideName(s),'body','The painted cap, lens and side indicator sit on the door. The indicator flashes with the corresponding front and rear units.',D['f'+s].g,{explode:V(.08,.13,.24*s)});
     mirrors.push(mirror);
     const base=sideHit(.77,1.012,s);
@@ -909,23 +961,25 @@ export function buildBody(ctx) {
     rbox(shell,dark,.099,.029,.184,.013,.004,-.061,0);
     const blade=sp3([[.073,-.036,.015],[.073,-.036,.05],[.066,-.037,.082],[.049,-.038,.102],[.018,-.039,.108],[-.015,-.039,.107]].map(([x,y,z])=>V(x,y,s*z)),.004);
     sweep(shell,signal,blade,ellProf(.012,.018,10),V(0,1,0),true,true);
-    moulding(W[s],SV([[.969,.55],[.928,.55]],s),.0064);
-    moulding(SD[s],SV([[-.868,.563],[-.976,.565]],s),.0066);
+    moulding(W[s],SV([[.961,.521],[.927,.522]],s),.0063);
+    
     // Roof rails follow the roof crown and leave room for the opening tailgate.
-    const rail=part('b_rail_'+k,'Roof rail, '+sideName(s),'body','Longitudinal rail with three mounting feet along the roof channel.',root,{explode:V(0,.92,s*.1)});
-    const railPts=[[-1.865,0],[-1.805,.032],[-1.68,.057],[-1.08,.064],[-.35,.064],[.02,.05],[.141,.012],[.156,0]].map(([x,h])=>topHit(x,s*.558).add(V(0,h,0)));
-    sweep(rail,M.trim,sp3(railPts,.028),ellProf(.049,.035),V(0,1,0),true,true);
-    for(let x of [-1.777,-.864,.065]){
-      const y=topHit(x,s*.558).y;
-      rbox(rail,M.trim,.123,.055,.055,.015,x,y+.019,s*.558);
+    const rail=part('b_rail_'+k,'Roof rail, '+sideName(s),'body','Longitudinal rail with two tapered end mounts along the roof channel.',root,{explode:V(0,.92,s*.1)});
+    const railPts=[[-1.823,0],[-1.799,.033],[-1.715,.055],[-1.52,.067],[-1.04,.069],[-.47,.065],[-.14,.059],[-.036,.04],[.027,0]].map(([x,h])=>topHit(x,s*.558).add(V(0,h,0)));
+    sweep(rail,M.trim,sp3(railPts,.017),ellProf(.043,.029),V(0,1,0),true,true);
+    for(const [x,dir] of [[-1.825,1],[.027,-1]]){
+      const pt=topHit(x,s*.558);
+      const mount=grp(rail,...pt.toArray());
+      if(dir<0)mount.rotation.y=Math.PI;
+      extrude(mount,M.trim,shape([[-.026,-.012],[.16,-.012],[.116,.01],[.084,.04],[.048,.052],[.018,.045],[-.012,.027]]),.054,'z',0,0,0,.003);
     }
   }
   const fuel=part('b_fuel_flap','Fuel filler flap','body','Hinged cover over the petrol filler neck, on the right rear quarter.',root,{explode:V(0,0,.52)});
-  const flap=pivot(fuel,-1.616,.8,.867);
+  const flap=pivot(fuel,-1.56,.845,.867);
   quad(flap.g,P,...RC[1].fuelHole,{...pf,inner:{off:.01,mat:GM}});
-  rbox(SD[1],M.trim,.181,.132,.029,.014,-1.7,.8,.836);
+  rbox(SD[1],M.trim,.202,.152,.029,.014,-1.655,.845,.836);
   const cap=part('b_filler','Petrol filler cap','chassis','The screw cap seals the filler neck and prevents fuel vapour escaping.',root,{explode:V(0,0,.26)});
-  cyl(cap,M.plastic,.043,.043,.016,'z',-1.7,.8,.854,24);rbox(cap,M.trim,.056,.012,.017,.005,-1.7,.8,.864);
+  cyl(cap,M.plastic,.043,.043,.016,'z',-1.655,.845,.854,24);rbox(cap,M.trim,.056,.012,.017,.005,-1.655,.845,.864);
   // Windscreen base, screen seals and working wiper blades.
   const cowl=part('b_cowl','Scuttle panel','body','Vented moulding below the windscreen over the wiper linkage and fresh air intake.',root,{explode:V(.02,.41,0)});
   quad(cowl,M.trim,wsB,sline(last(wsB),last(bonRear)),bonRear,sline(wsB[0],bonRear[0]),{off:-.003});
@@ -947,10 +1001,10 @@ export function buildBody(ctx) {
     wipers.push({g,axis,pos,pieces,z,s});
   }
   const rw=part('b_rear_wiper','Rear wiper','body','The rear wiper and its motor travel with the tailgate.',tg.g,{explode:V(-.18,0,0)});
-  const rp=rearHit(1.029,.042),rg=dyn(grp(rw,...rp.toArray()));
+  const rp=rearHit(1.029,-.037),rg=dyn(grp(rw,...rp.toArray()));
   cyl(rg,M.trim,.021,.021,.047,'x',0,0,0,14);
-  box(rg,dark,.021,.019,.28,-.021,0,-.14);
-  box(rg,dark,.014,.016,.319,-.018,.009,-.297);
+  box(rg,dark,.021,.019,.28,-.021,0,.14);
+  box(rg,dark,.014,.016,.319,-.018,.009,.297);
   trim(pTgGlass,dark,outline([gB,gR,gT,gL]),.012,.003);
   for(let i=0;i<11;i++){
     const y=1.045+i*.027;
@@ -958,10 +1012,10 @@ export function buildBody(ctx) {
     sweep(pTgGlass,M.copper,line.map(p=>p.addScaledVector(nrm(p),-.004)),rectProf(.0012,.001),V(0,1,0));
   }
   const spoiler=part('b_spoiler','Roof spoiler and stop lamp','body','A small lip at the upper edge of the tailgate houses the high-level brake lamp.',tg.g,{explode:V(-.22,.21,0)});
-  const trail=crv(t=>{const z=(t-.5)*1.13;return V(-2.077+.089*z*z,1.421-.121*z*z,z)},32);
-  sweep(spoiler,P,trail,[[-.072,-.021],[-.056,.011],[.02,.012],[.082,.003],[.082,-.014],[.008,-.026]],V(0,1,0),true,true);
-  rbox(spoiler,stop,.023,.023,.386,.008,-2.155,1.412,0);
-  rbox(tg.g,P,.033,.046,.56,.012,-2.29,.877,0);
+  const trail=crv(t=>{const z=(t-.5)*1.03;return V(-2.055+.086*z*z,1.405-.104*z*z,z)},32);
+  sweep(spoiler,P,trail,[[-.035,-.014],[-.025,.009],[.015,.011],[.041,.003],[.042,-.014],[.008,-.018]],V(0,1,0),true,true);
+  rbox(spoiler,stop,.012,.019,.347,.005,-2.108,1.369,0);
+  rbox(tg.g,P,.033,.061,.715,.013,-2.29,.881,0);
   rbox(tg.g,bright,.012,.007,.482,.003,-2.302,.86,0);
   function lettering(label,y,z,width,height){
     const map=canvasTex(512,96,(g,w,h)=>{
@@ -971,13 +1025,17 @@ export function buildBody(ctx) {
       g.fillStyle=tone;g.setTransform(w/(g.measureText(label).width+9),0,0,1,0,0);g.fillText(label,0.5*(g.measureText(label).width+9),h*.52)
     });
     const metal=new THREE.MeshStandardMaterial({map,metalness:.42,roughness:.27,alphaTest:.38});
-    const N=nrm(rearHit(y,z));const at=rearHit(y,z).addScaledVector(N,.006);
+    const N=nrm(rearHit(y,z));const at=rearHit(y,z).addScaledVector(N,.006);if(label==="VOLVO")at.x=-2.31;
     const badge=addMesh(tg.g,new THREE.PlaneGeometry(width,height),metal,...at.toArray());
     badge.lookAt(at.clone().add(N));
   }
-  lettering('VOLVO',.932,0,.203,.039);lettering('V50',.790,-.408,.105,.042);lettering('2.4i',.79,.409,.092,.038);
+  lettering('VOLVO',.88,0,.154,.032);lettering('V50',.790,-.408,.105,.042);lettering('2.4i',.79,.409,.092,.038);
 
   for (const s of [-1,1])rbox(tg.g,reverse,.019,.01,.06,.004,-2.298,.855,.124*s);
+  for(const s of [1,-1]){
+    const jet=topHit(1.153,.407*s);
+    rbox(bon.g,M.trim,.026,.012,.022,.005,jet.x,jet.y+.003,jet.z,0,0,-.15);
+  }
   const pad=crv(t=>V(1.174+.655*t,hBonnet(1.174+.655*t,0)-.039,0),20);
   sweep(bon.g,M.texturedBlack,pad,rectProf(.753,.008),V(0,1,0),true,true);
   for(const s of [-1,1]){
@@ -1015,7 +1073,7 @@ export function buildBody(ctx) {
     for(const s of [-1,1])signals[s].emissiveIntensity=lamps[s].emissiveIntensity=state.blink&&(l.hazard||(s>0?l.indRight:l.indLeft))?3.6:0;
     brightBeam.emissiveIntensity=l.head===2?6:0;dipped.emissiveIntensity=l.head?3.5:0;
     lightInner.emissiveIntensity=l.head===2?1.55:l.head?.7:0;fog.emissiveIntensity=l.fog?4:0;
-    red.emissiveIntensity=l.head?.67:0;stop.emissiveIntensity=l.brake?3.6:l.head?.58:0;
+    upperClear.emissiveIntensity=l.brake?.64:0;red.emissiveIntensity=l.head?.67:0;stop.emissiveIntensity=l.brake?3.6:l.head?.58:0;
     reverse.emissiveIntensity=l.reverse?2.8:0;rearFog.emissiveIntensity=l.fog?2.8:red.emissiveIntensity;
     if(state.wipers||phase>0){phase+=dt*4.5;if(phase>=tau)phase=state.wipers?phase%tau:0}
     const sweepK=.5-.5*Math.cos(phase);
@@ -1036,7 +1094,7 @@ export function buildBody(ctx) {
         el.quaternion.setFromUnitVectors(zAxis,u.subVectors(q,p).normalize());p=q;
       }
     }
-    rg.quaternion.setFromAxisAngle(nrm(rp),-2.62*sweepK);
+    rg.quaternion.setFromAxisAngle(nrm(rp),2.62*sweepK);
   }
   return {update,doors,wipers,bon:bon.pv,tg:tg.pv,flap:flap.pv,lamps,dipped,stop,reverse};
 }

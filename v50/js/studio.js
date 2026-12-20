@@ -15,7 +15,10 @@ export function lighting(renderer) {
       const rim=box(v,.655,.078,.031)*(box(u,.04,.025,.008)+box(u,.537,.051,.011));
       const floor=.42*box(v,.24,.22,.043);
       const base=.07+floor+.48*Math.max(0,y)+.24*box(v,.516,.036,.032);
-      const level=base*.32+strip*1.12+roof*1.38+rim*1.11;
+      // Broad softboxes and a narrow low strip reveal the side swage in black paint.
+      const wall=box(v,.526,.016,.009)*(box(u,.25,.208,.014)+box(u,.75,.208,.014));
+      const kicker=box(v,.415,.037,.011)*banks;
+      const level=base*.42+strip*1.62+roof*1.55+rim*1.55+wall*.49+kicker*.55;
       pixels[k]=half(level*.94+floor*.044);pixels[k+1]=half(level*.992+floor*.025);pixels[k+2]=half(level*1.08);pixels[k+3]=half(1);
     }
   }

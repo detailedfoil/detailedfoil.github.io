@@ -222,19 +222,29 @@ function wheelTemplate() {
   // Cast spokes. The centre is dished and each broad spoke sweeps
   // up to a flared fillet where it joins the rolled lip.
   const sp=[];
-  for(const a of boltA){
-    const half=[[.050,.017],[.062,.028],[.073,.030],[.093,.029],[.141,.0295],[.18,.032],[.194,.035],[.203,.043],[.211,.044]];
-    const outline=half.concat(half.slice().reverse().map(([x,y])=>[x,-y]));
-    const geo=new THREE.ExtrudeGeometry(shape(outline),{depth:.019,bevelEnabled:true,bevelThickness:.004,bevelSize:.004,bevelSegments:4,curveSegments:3});
-    const pos=geo.attributes.position;
-    for(let i=0;i<pos.count;i++){
-      const r=pos.getX(i),v=pos.getY(i),t=clamp((r-.047)/.166,0,1);
-      pos.setZ(i,pos.getZ(i)+.054+.026*Math.sin(t*1.67)+.005*Math.sin(t*Math.PI)-2.4*v*v);
-    }
-    geo.rotateZ(a+Math.PI/5);geo.computeVertexNormals();sp.push(geo);
+  for (const a of boltA) {
+    const stations=[[.046,.018,.078],[.056,.024,.079],[.065,.031,.08],[.074,.034,.084],
+      [.088,.035,.090],[.109,.034,.096],[.139,.033,.101],[.165,.034,.103],
+      [.18,.036,.104],[.19,.038,.104],[.198,.043,.103],[.205,.048,.102],[.209,.049,.100]];
+    const positions=[],indices=[];
+    // Each ring runs across the crowned face and returns along the back.
+    const profile=[[-1,-.008],[-.989,-.005],[-.94,-.002],[-.87,-.001],[-.7,-.0004],[0,.001],
+      [.7,-.0004],[.87,-.001],[.94,-.002],[.989,-.005],[1,-.008],[.99,-.022],[.90,-.027],
+      [.63,-.028],[-.63,-.028],[-.9,-.027],[-.99,-.022]];
+    const N=profile.length;
+    stations.forEach(([r,w,h],i)=>{
+      profile.forEach(([u,v],j)=>{
+        positions.push(r,w*u,h+v);
+        const a=i*N+j,b=i*N+(j+1)%N;
+        if(i)indices.push(a-N,a,b,b,b-N,a-N);
+      });
+    });
+    const geo=new THREE.BufferGeometry();
+    geo.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));
+    geo.setIndex(indices);geo.rotateZ(a+Math.PI/5);geo.computeVertexNormals();sp.push(geo);
   }
   addMesh(g,mergeGeometries(sp),M.alloy);
-  for(const a of boltA)torus(g,M.alloyDark,.0115,.0014,'z',Math.cos(a)*.054,Math.sin(a)*.054,.079,18,5);
+  for(const a of boltA)torus(g,M.alloyDark,.012,.0022,'z',Math.cos(a)*.054,Math.sin(a)*.054,.079,18,5);
   // Hub cover
   lathe(g, M.alloy, [[0.0335, 0.0765], [0.0330, 0.0832], [0.0286, 0.0872], [0.018, 0.0897], [0.0005, 0.0904]], 'z', 0, 0, 0, 28);
   ring(g, M.alloyDark, 0.0322, 0.0352, 0.003, 'z', 0, 0, 0.0785, 28);
