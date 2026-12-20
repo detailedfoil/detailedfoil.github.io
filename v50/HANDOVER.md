@@ -4,6 +4,15 @@
 
 The 2004 UK Volvo V50 2.4i SE has right-hand drive, a five-speed manual and 311 selectable parts. The current branch includes the revised door openings and hinges, front and rear glass, roof rails, side and interior pillar trims, grille and lower intakes, lamp housings, hatch, rear bumper and sculpted wheels. See research/Geometry.md for the drawings, photographic references and estimated stations. All 48 exterior frames and eight other views have been rendered again.
 
+## In progress: headlamp outline
+
+Branch `claude/stoic-heisenberg-3fk9zo`. The owner asked for exterior work first. This session can now reach volvoclub.org.uk and Wikimedia Commons. Findings before any change:
+
+- Method: the UK MY05 brochure side profile (page 5) was overlaid on a model render of the same side, taken from a level camera 13 m out and aligned at the two wheel centres (829 px for the 2,640 mm wheelbase). Arches, sills, beltline, glass, pillars and roof agree to within a few pixels.
+- Headlamps: in the side profile the real lamp's top edge is level at about 0.73 m, its lower edge tapers upward towards the rear, and its rear tip sits about 0.32 m ahead of the front wheel centre (x ≈ 1.64 m). In js/body.js `C.lampTop` climbs from 0.722 m at the grille to 0.848 m at x = 1.735 m, and `C.lampBot` from 0.572 to 0.672 m, so the model's lamps sweep up steeply. The brochure front elevation and the Commons front three-quarter photo both show level lamp edges.
+- Grille: its size matches the brochure front elevation. The brochure and the Commons photo show a body-coloured gap of roughly 100 mm between the grille surround and the lamp's inner end. The model's gap is about 50 mm. This needs a new bumper filler panel between the grille aperture and the lamp, so it is left for the next pass.
+- Brochure heights carry perspective of unknown camera height and distance, so absolute heights are kept unless the side and front references agree.
+
 ## Main journals and piston pins
 
 These changes from [pull request #2](https://github.com/detailedfoil/detailedfoil.github.io/pull/2) are on main as of 5f369b5.
