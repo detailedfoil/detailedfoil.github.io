@@ -4,11 +4,11 @@
 
 Work continues on `claude/stoic-heisenberg-3fk9zo` from 9a29028. Leave PR #4 open for owner approval. Follow README.md to run scripts/render_gallery.py. It uses the workshop's test API and the earlier orbit camera formula. Frame 0 is front three-quarter, 6 is the driver's side, 18 is the rear and 42 is the front. Render all frames after body changes and refresh affected views after mechanical changes.
 
-Chromium with SwiftShader passed checkV50() on the starting mesh (311 parts, 4514.39 × 1769.97 × 1452 mm). The script checkpoint precedes the image refresh. Next, verify and commit the 60 renders before adjusting the rear.
+Chromium with SwiftShader passed checkV50() on the starting mesh (311 parts, 4514.39 × 1769.97 × 1452 mm). The script in 680bb38 rendered the full gallery. All 60 images decoded at 1280 × 820, the contact sheet showed the full orbit without clipping, and the catalogue contains 311 named parts. Next, address the rear bumper and lamps.
 
 ## Rebuilt exterior
 
-The 2004 UK Volvo V50 2.4i SE has right-hand drive, a five-speed manual and 311 selectable parts. The current branch includes the revised door openings and hinges, front and rear glass, roof rails, side and interior pillar trims, grille and lower intakes, lamp housings, hatch, rear bumper and sculpted wheels. See research/Geometry.md for the drawings, photographic references and estimated stations. All 48 exterior frames and eight other views have been rendered again.
+The 2004 UK Volvo V50 2.4i SE has right-hand drive, a five-speed manual and 311 selectable parts. The current branch includes the revised door openings and hinges, front and rear glass, roof rails, side and interior pillar trims, grille and lower intakes, lamp housings, hatch, rear bumper and sculpted wheels. See research/Geometry.md for the drawings, photographic references and estimated stations. All 48 exterior frames and 12 other views have been rendered again.
 
 ## Grille-to-headlamp gap
 
@@ -189,7 +189,7 @@ Body shape first, then fit the parts. The owner prefers this order, so parts are
    - The bumper's lower edge sits about 4 to 5 cm higher than the model's. The lower bumper now sweeps forward to the drawing, which lifts its visible lower edge.
    - Both the old square rear and the new taper were tested over a range of focal lengths, since the photos carry no EXIF data. The old rear is too wide at every one. The foot of each tail lamp stands about 5 to 6 cm further out than the bumper corner below it. The plan drawing fixes the outer outline, so the lamp foot should carry that outline, and the bumper corners should step in under it between X −2.0 and −2.2 m. Done: see Rear corners.
    - A square-on photo from 4 to 5 m behind at about 1 m height, on the 1× lens, would pin the focal length down and confirm the step.
-4. Done: the parts are fitted to the new body (see Parts refitted to the new body). Next, re-render the fallback gallery in views/ with a committed script so the 48 turntable framings can be repeated.
+4. Done: the parts are fitted to the new body (see Parts refitted to the new body). The 48 turntable framings and 12 detail views now have a committed renderer (see README.md).
 5. Small rear items left: the parking sensors, the black rim at each end of the rub strip, and a small crinkle along the bumper's top edge under the outer corner of each lamp foot. The tail lamp graphics also differ from the photos (red with a clear band and a round reverse lens on the owner's car).
 
 The bonnet inner panel is 30 mm deep, so it overlaps the release cable (12 mm below the skin) and the slam panel (20 mm below the skin). This is hidden while the bonnet is closed.
