@@ -103,7 +103,7 @@ Branch `claude/stoic-heisenberg-3fk9zo`, not merged. The side drawing (628 mm lo
 
 The drawing's −2.198 at 0.77 to 0.84 m is the plate recess line. The bumper face between 0.46 and 0.56 m was kept at its old depth: a deeper face pushed the bumper moulding 2 mm past the 4514 mm body length. Still to fit: the ribbed scuff strip (`lip` in the rear bumper, y 0.57) now sits on the bumper face below the ledge instead of on top of it.
 
-Still to do at the rear: the glass and roof spoiler, which are still 3 to 18 cm behind the drawing above 1.0 m. Moving the upper rear means updating the fixed roof-end values with it (the −1.985 hinge line, `R.TGC`, the tailgate pivot at −1.995, 1.432, the rail mounts, the spoiler `trail` and the strut ends).
+The glass, roof end and spoiler above 1 m are covered under Upper rear below.
 
 ## Rear corners: lamp feet and bumper step
 
@@ -124,16 +124,32 @@ The upper part of the rear bumper is split at the scuff strip (0.57 m) into its 
 
 Still to fit at the rear, from the side depth map after this change: boot side trims (`in_boot_trims`) 181 mm proud, load floor (`in_loadfloor`) 177 mm, bumper reinforcement (`ch_rear`) 154 mm, rear arch liner (`ch_liner_rr`) 74 mm, D-pillar trim (`in_pillar_d`) 73 mm, filler neck (`ch_neck`) 39 mm, load cover (`in_loadcover`) 9 mm.
 
+## Upper rear: roof end, raked glass and spoiler
+
+Branch `claude/stoic-heisenberg-3fk9zo`, not merged. Measured on the outer edge of the side drawing's silhouette, the roof rolls off behind X −1.6 m and the tailgate glass is raked about 35° from vertical. The model had a near-upright glass and the roof and spoiler running 10 to 23 cm too far back above 1.3 m. The owner's photos agree: with the plate camera, the spoiler lip and the top of the visible glass sat about 35 px (half resolution) too high. (The earlier profile script took an inner line of the drawing above 1 m, so its numbers there were wrong; this table uses the outer edge.)
+
+In js/body.js, `S.hr0` (roof centreline) now falls from 1.436 m at X −1.6 to 1.377 m at −1.9 and 1.28 m at −2.1, and `S.xtr` above 1 m follows the raked glass. The tailgate hinge line is one constant, `XH` (−1.85 m, was −1.985), used by the roof channels, `R.TGC`, the roof's rear edge and the tailgate's top edge; the tailgate pivots at (XH − 0.01, 1.405). The glass top is lowered to 1.30 m, the demister lines fit inside it, the spoiler sits on the new corner with its lip at about (−1.94, 1.35), the stop lamp is under the lip, and the roof rails' rear mounts moved from −1.825 to −1.70 m.
+
+| Height (m) | 0.968 | 1.042 | 1.117 | 1.191 | 1.266 | 1.315 | 1.340 | 1.365 | 1.390 | 1.415 |
+|---|---|---|---|---|---|---|---|---|---|---|
+| Drawing x | −2.204 | −2.174 | −2.131 | −2.076 | −2.016 | −1.973 | −1.955 | −1.930 | −1.863 | −1.693 |
+| Before | −2.215 | −2.198 | −2.179 | −2.117 | −2.121 | −2.082 | −2.076 | −2.114 | −2.097 | −2.070 |
+| Now | −2.215 | −2.188 | −2.123 | −2.076 | −2.005 | −1.985 | −1.958 | −1.943 | −1.869 | −1.708 |
+
+With the same camera, the model's spoiler lip and glass top now land within about 10 to 15 px of the photo's. The tailgate opens fully without the panel or struts parting from their pivots. The roof's highest point (1452 mm) is unchanged.
+
+Still to fit, from the side depth map: the headliner (`in_headliner`) now stands 318 mm out of the shorter roof end and the D-pillar trims (`in_pillar_d`) 276 mm; they show as a pale panel above the tail lamps. Judge the body with `APP.test({ hideParts: ['in_pillar_d', 'in_boot_trims', 'ch_rear', 'in_loadfloor', 'ch_liner_rr', 'ch_neck', 'in_loadcover', 'in_headliner'] })`. The tailgate struts' upper ends had stood about 40 mm behind the skin, beside the glass; they now sit 27 mm inside it at (−1.97, 1.212).
+
 ## Next task
 
 Body shape first, then fit the parts. The owner prefers this order, so parts are refitted once, after the shape settles.
 
 1. Both axle stations are about 22 mm per side wider in plan than the drawing (model 878 to 880 mm, drawing 853 to 858 mm). The tyres sit close to that line (205/50 R17 tread edge at about 0.85 m), so check them before narrowing the wings and quarters.
-2. The top of the tailgate in the side view is the one place where the side elevation misses the drawing.
+2. Done: the top of the tailgate now follows the side drawing (see Upper rear).
 3. There is no orthographic front or rear elevation. The front uses the UK brochure photo. The owner supplied photos of the rear of the real car. They stay out of the repository, and only these derived findings are recorded here. A camera was fitted to the number plate (520 × 111 mm) in the most square-on photo, the model was rendered from the same camera, and the two were compared:
    - The tail lamps run from the bumper ledge up to the underside of the roof spoiler, as the model already has.
    - The bumper carries a wide, flat load ledge with a grey protective strip, standing proud of the tailgate's lower edge. From the camera it reads about 8 cm deep. The model's bumper top is a narrow edge. Done: see Rear profile, lower half.
-   - The spoiler is deeper and the visible glass top lower than the model's. The spoiler's rear face plus the glass's black band is about 110 px taller in the photo, roughly 8 to 12 cm.
+   - The spoiler is deeper and the visible glass top lower than the model's. The spoiler's rear face plus the glass's black band is about 110 px taller in the photo, roughly 8 to 12 cm. Done: see Upper rear.
    - The bumper's lower edge sits about 4 to 5 cm higher than the model's. The lower bumper now sweeps forward to the drawing, which lifts its visible lower edge.
    - Both the old square rear and the new taper were tested over a range of focal lengths, since the photos carry no EXIF data. The old rear is too wide at every one. The foot of each tail lamp stands about 5 to 6 cm further out than the bumper corner below it. The plan drawing fixes the outer outline, so the lamp foot should carry that outline, and the bumper corners should step in under it between X −2.0 and −2.2 m. Done: see Rear corners.
    - A square-on photo from 4 to 5 m behind at about 1 m height, on the 1× lens, would pin the focal length down and confirm the step.
@@ -144,6 +160,8 @@ The bonnet inner panel is 30 mm deep, so it overlaps the release cable (12 mm be
 The mechanical queue resumes afterwards with the rear crank flange: the 84 mm flange (`cyl(crank, …, 0.042, …)` centred at z −0.258) passes through the 72 mm rear end-plate bores of the block and bedplate. After that comes the valve train: 32 mm tappets and 8.68 and 9.05 mm peak cam lift (engx13 and engx14).
 
 ## Verification
+
+Upper rear, tested in headless Chromium with SwiftShader: 311 parts, no build or console errors, and `checkV50()` passed (body length 4514 mm, roof height 1452 mm). The rear silhouette was compared with the outer edge of the side drawing (table above), the camera-matched render with the owner's photo, and the tailgate was opened and compared with the previous checkpoint.
 
 Rear corners, tested in headless Chromium with SwiftShader: 311 parts, no build or console errors, and `checkV50()` passed (body length 4514 mm). Exact field outlines were compared with the plan drawing (table above), the side profile is unchanged from the previous checkpoint, and rear, three-quarter, side, close-up and wireframe renders were checked with the rear interior and chassis parts hidden.
 

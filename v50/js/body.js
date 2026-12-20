@@ -30,14 +30,17 @@ S.xtf = mono([[0.10, 2.0], [0.17, 2.09], [0.22, 2.135], [0.26, 2.162], [0.32, 2.
 S.af = mono([[0.1, 0.52], [0.25, 0.58], [0.45, 0.61], [0.56, 0.61], [0.65, 0.61], [0.75, 0.61], [0.85, 0.62], [1.2, 0.62]]);
 S.nf = mono([[0.1, 2.5], [0.3, 2.4], [0.45, 2.35], [0.60, 2.35], [0.75, 2.25], [0.9, 2.2], [1.2, 2.2]]);
 // Rear profile from the January 2004 side drawing: the bumper stands about 85 mm proud of the tailgate as a load ledge at 0.61 to 0.64 m (628 mm sill height), and its lower part sweeps forward.
-S.xtr = mono([[0.10, -2.06], [0.18, -2.13], [0.24, -2.175], [0.28, -2.235], [0.32, -2.268], [0.36, -2.292], [0.40, -2.308], [0.435, -2.314], [0.457, -2.314], [0.487, -2.305], [0.52, -2.303], [0.56, -2.300], [0.59, -2.290], [0.61, -2.268], [0.625, -2.247], [0.64, -2.232], [0.66, -2.226], [0.80, -2.224], [0.90, -2.222], [0.95, -2.216], [0.99, -2.208], [1.03, -2.204], [1.10, -2.19], [1.20, -2.155], [1.30, -2.112], [1.39, -2.064], [1.45, -2.03], [1.6, -1.98]]);
+S.xtr = mono([[0.10, -2.06], [0.18, -2.13], [0.24, -2.175], [0.28, -2.235], [0.32, -2.268], [0.36, -2.292], [0.40, -2.308], [0.435, -2.314], [0.457, -2.314], [0.487, -2.305], [0.52, -2.303], [0.56, -2.300], [0.59, -2.290], [0.61, -2.268], [0.625, -2.247], [0.64, -2.232], [0.66, -2.226], [0.80, -2.224], [0.90, -2.222], [0.95, -2.216], [0.99, -2.205], [1.03, -2.188], [1.10, -2.148], [1.19, -2.082], [1.27, -2.018], [1.31, -1.99], [1.35, -1.957], [1.39, -1.92], [1.45, -1.85], [1.6, -1.70]]);
 // Rear, up to the shoulder: a flat face +/- zr0 wide, then a rounded corner, fitted to the plan drawing: bumper height (to 0.59 m) and lamp height (0.64 to 0.95 m) separately, within 12 mm. Above 1.25 m the earlier corner is kept.
 S.ar = mono([[0.1, 0.47], [0.3, 0.52], [0.59, 0.52], [0.64, 0.54], [0.95, 0.54], [1.25, 0.39], [1.45, 0.40], [1.6, 0.4]]);
 S.nr = mono([[0.1, 1.9], [0.3, 1.7], [0.59, 1.7], [0.64, 2.55], [0.95, 2.55], [1.25, 2.75], [1.4, 2.7], [1.6, 2.7]]);
 S.zr0 = mono([[0.1, 0.42], [0.3, 0.48], [0.59, 0.48], [0.64, 0.54], [0.95, 0.54], [1.25, 0], [1.6, 0]]);
 // top: bonnet centreline, roof centreline, underside
 S.hb0 = mono([[0.85, 0.99], [0.9, 0.983], [1.05, 0.966], [1.2, 0.953], [1.4, 0.932], [1.6, 0.904], [1.72, 0.882], [1.8, 0.864], [1.9, 0.838], [2.0, 0.805], [2.08, 0.772], [2.12, 0.750], [2.25, 0.69]]);
-S.hr0 = mono([[-2.3, 1.38], [-2.1, 1.405], [-1.95, 1.42], [-1.6, 1.436], [-1.2, 1.446], [-0.8, 1.451], [-0.4, 1.452], [0, 1.448], [0.27, 1.44], [0.5, 1.43], [1.0, 1.42]]);
+// The roof rolls off behind X -1.6 m into the raked tailgate (outer edge of the January 2004 side drawing).
+S.hr0 = mono([[-2.3, 1.15], [-2.1, 1.28], [-2.0, 1.335], [-1.95, 1.36], [-1.9, 1.377], [-1.85, 1.39], [-1.8, 1.402], [-1.7, 1.418], [-1.6, 1.436], [-1.2, 1.446], [-0.8, 1.451], [-0.4, 1.452], [0, 1.448], [0.27, 1.44], [0.5, 1.43], [1.0, 1.42]]);
+// Hinge line of the tailgate, where the roof panel ends.
+const XH = -1.85;
 S.ybot = mono([[-2.5, 0.30], [-2.32, 0.25], [-2.2, 0.235], [-1.8, 0.215], [-1.0, 0.195], [1.0, 0.195], [1.8, 0.205], [2.1, 0.215], [2.3, 0.24]]);
 S.ktop = (x, az) => (x < 0.5 ? 0.035 : x < 1.0 ? lerp(0.035, 0.05, (x - 0.5) / 0.5) : lerp(0.05, lerp(0.032, 0.066, sstep((az - 0.3) / 0.35)), clamp((x - 1.0) / 0.4, 0, 1)));
 
@@ -487,7 +490,7 @@ export function buildBody(ctx) {
   const pRoof = part('b_roof', 'Roof panel', 'body', 'Steel roof panel welded to the body sides. The black channels along each edge hide the joints and carry the roof rail mountings.', root, { explode: V(0, 0.7, 0) });
   const pWs = part('b_windscreen', 'Windscreen', 'body', 'Laminated glass bonded into the body, so it also adds a lot of stiffness to the shell. The black band round the edge protects the adhesive from sunlight and hides it.', root, { explode: V(0.45, 0.5, 0), specs: [['Glass', 'Laminated']] });
   const pTg = part('b_tailgate', 'Tailgate', 'body', 'Steel tailgate hinged at the roof and lifted by two gas struts. It carries the rear window, the wiper, the number plate and the roof spoiler.', root, { explode: V(-0.7, 0.3, 0) });
-  const tg = pivot(pTg, -1.995, 1.432, 0);
+  const tg = pivot(pTg, XH - 0.01, 1.405, 0);
   const W = {}, D = {}, SD = {}, QG = {}, HL = {}, TL = {};
   for (const s of [1, -1]) {
     const nm = sideName(s), k = sk(s);
@@ -600,9 +603,9 @@ export function buildBody(ctx) {
     a = trimEnd(a, (p) => p.y - DLO(p.x));
     g.AFE = a; g.AB = a[0]; g.AT = last(a);
     const zt = Math.abs(g.WT.z);
-    g.chOut = ends(TV([[g.WT.x - 0.004, zt], [-0.08, 0.612], [-0.6, 0.612], [-1.5, 0.612], [-1.985, 0.612]], s), g.WT, null);
+    g.chOut = ends(TV([[g.WT.x - 0.004, zt], [-0.08, 0.612], [-0.6, 0.612], [-1.5, 0.612], [XH, 0.612]], s), g.WT, null);
     const zi = zt - 0.027;
-    g.chIn = TV([[xhW(zi), zi], [-0.08, 0.585], [-0.6, 0.585], [-1.5, 0.585], [-1.985, 0.585]], s);
+    g.chIn = TV([[xhW(zi), zi], [-0.08, 0.585], [-0.6, 0.585], [-1.5, 0.585], [XH, 0.585]], s);
     g.CF = g.chIn[0];
     g.frontEdge = cat(sline(FC[s].DF1, g.AB, 6), g.AFE); // door frame front edge, belt to roof line
   }
@@ -611,8 +614,8 @@ export function buildBody(ctx) {
   const RC = {};
   for (const s of [1, -1]) {
     const R = (RC[s] = {});
-    R.TGC = topHit(-1.985, 0.585 * s);
-    const raw = RV([[0.565, 0.64], [0.565, 1.10], [0.556, 1.28], [0.542, 1.36]], s);
+    R.TGC = topHit(XH, 0.585 * s);
+    const raw = RV([[0.565, 0.64], [0.565, 1.10], [0.553, 1.25], [0.54, 1.32]], s);
     R.TSE = cat(raw, sline(last(raw), R.TGC, 8));
     [R.tseLow, R.tseUp] = splitAt(R.TSE, (p) => p.y - 0.96);
     [R.tseLamp, R.tseAbove] = splitAt(R.TSE, (p) => p.y - 1.09);
@@ -712,7 +715,7 @@ export function buildBody(ctx) {
   // ---------------------------------------------------------------- roof and windscreen
   const hdr = (z0, z1) => ends(sp2([[z0, 0], [z1, 0]], 0.01, true).map(([z]) => topHit(xhW(Math.abs(z)), z)), null, null);
   const roofB = ends(hdr(GC[-1].CF.z, GC[1].CF.z), GC[-1].CF, GC[1].CF);
-  const roofT = ends(TV([[-1.985, -0.585], [-1.985, 0.585]], 1, true), last(GC[-1].chIn), last(GC[1].chIn));
+  const roofT = ends(TV([[XH, -0.585], [XH, 0.585]], 1, true), last(GC[-1].chIn), last(GC[1].chIn));
   quad(pRoof, P, roofB, GC[1].chIn, roofT, GC[-1].chIn, { gap: [G, 0, G, 0], fl: [0.012, 0, FLD, 0], flMat: GM, res: 0.03, tag: 'roof' });
   const wsB = ends(sp2([[GC[-1].WB.z, 0], [GC[1].WB.z, 0]], 0.01, true).map(([z]) => topHit(xbW(Math.abs(z)) - 0.015, z)), GC[-1].WB, GC[1].WB);
   const wsT = ends(hdr(GC[-1].WT.z, GC[1].WT.z), GC[-1].WT, GC[1].WT);
@@ -727,10 +730,10 @@ export function buildBody(ctx) {
   framed(tg.g, P, tgB, RC[1].tseLow, y96, RC[-1].tseLow, pB, pR, pT, pL, { gap: [G, G, 0, G], fl: [FLD, FLD, 0, FLD], flMat: GM, inner: tgIn, tag: 'tglow' }, { fl: 0.022, flMat: P });
   quad(tg.g, P, pB, pR, pT, pL, { off: -0.022, tag: 'recess' });
   const gB=RV([[-.523,.992],[-.341,.983],[0,.979],[.341,.983],[.523,.992]]);
-  const gT=RV([[-.459,1.352],[-.383,1.37],[0,1.382],[.383,1.37],[.459,1.352]]);
-  const gL=RV([[-.523,.992],[-.535,1.029],[-.519,1.209],[-.491,1.312],[-.459,1.352]]);
-  const gR=RV([[.523,.992],[.535,1.029],[.519,1.209],[.491,1.312],[.459,1.352]]);
-  const hinge = ends(TV([[-1.985, -0.585], [-1.985, 0.585]], 1, true), RC[-1].TGC, RC[1].TGC);
+  const gT=RV([[-.44,1.275],[-.37,1.292],[0,1.302],[.37,1.292],[.44,1.275]]);
+  const gL=RV([[-.523,.992],[-.535,1.029],[-.517,1.15],[-.482,1.24],[-.44,1.275]]);
+  const gR=RV([[.523,.992],[.535,1.029],[.517,1.15],[.482,1.24],[.44,1.275]]);
+  const hinge = ends(TV([[XH, -0.585], [XH, 0.585]], 1, true), RC[-1].TGC, RC[1].TGC);
   framed(tg.g, P, y96, RC[1].tseUp, hinge, RC[-1].tseUp, gB, gR, gT, gL, { gap: [0, G, G, G], fl: [0, FLD, FLD, FLD], flMat: GM, inner: { off: 0.03, mat: M.dash }, tag: 'tgup' }, { fl: 0.014, flMat: black });
   const pTgGlass = part('b_tg_glass', 'Tailgate window', 'body', 'Heated rear window bonded into the tailgate. The fine lines printed on the inside are the demister element.', tg.g, { explode: V(-0.25, 0.1, 0) });
   quad(pTgGlass, glassRear, gB, gR, gT, gL, { gap: [-0.012, -0.012, -0.012, -0.012], off: -0.005, tag: 'tgglass' });
@@ -985,9 +988,9 @@ export function buildBody(ctx) {
     
     // Roof rails follow the roof crown and leave room for the opening tailgate.
     const rail=part('b_rail_'+k,'Roof rail, '+sideName(s),'body','Longitudinal rail with two tapered end mounts along the roof channel.',root,{explode:V(0,.92,s*.1)});
-    const railPts=[[-1.823,0],[-1.799,.033],[-1.715,.055],[-1.52,.067],[-1.04,.069],[-.47,.065],[-.14,.059],[-.036,.04],[.027,0]].map(([x,h])=>topHit(x,s*.558).add(V(0,h,0)));
+    const railPts=[[-1.698,0],[-1.674,.033],[-1.60,.055],[-1.52,.067],[-1.04,.069],[-.47,.065],[-.14,.059],[-.036,.04],[.027,0]].map(([x,h])=>topHit(x,s*.558).add(V(0,h,0)));
     sweep(rail,M.trim,sp3(railPts,.017),ellProf(.043,.029),V(0,1,0),true,true);
-    for(const [x,dir] of [[-1.825,1],[.027,-1]]){
+    for(const [x,dir] of [[-1.70,1],[.027,-1]]){
       const pt=topHit(x,s*.558);
       const mount=grp(rail,...pt.toArray());
       if(dir<0)mount.rotation.y=Math.PI;
@@ -1030,14 +1033,14 @@ export function buildBody(ctx) {
   box(rg,dark,.014,.016,.319,-.018,.009,.297);
   trim(pTgGlass,dark,outline([gB,gR,gT,gL]),.012,.003);
   for(let i=0;i<11;i++){
-    const y=1.045+i*.027;
+    const y=1.04+i*.022;
     const line=resample(RV([[-.464,y],[.464,y]]),20);
     sweep(pTgGlass,M.copper,line.map(p=>p.addScaledVector(nrm(p),-.004)),rectProf(.0012,.001),V(0,1,0));
   }
   const spoiler=part('b_spoiler','Roof spoiler and stop lamp','body','A small lip at the upper edge of the tailgate houses the high-level brake lamp.',tg.g,{explode:V(-.22,.21,0)});
-  const trail=crv(t=>{const z=(t-.5)*1.03;return V(-2.055+.086*z*z,1.405-.104*z*z,z)},32);
+  const trail=crv(t=>{const z=(t-.5)*1.03;return V(-1.90+.086*z*z,1.365-.104*z*z,z)},32);
   sweep(spoiler,P,trail,[[-.035,-.014],[-.025,.009],[.015,.011],[.041,.003],[.042,-.014],[.008,-.018]],V(0,1,0),true,true);
-  rbox(spoiler,stop,.012,.019,.347,.005,-2.108,1.369,0);
+  rbox(spoiler,stop,.012,.019,.347,.005,-1.925,1.345,0);
   // Handle bar and chrome strip above the plate sit on the tailgate skin.
   rbox(tg.g,P,.033,.061,.715,.013,rearHit(.881,0).x-.01,.881,0);
   rbox(tg.g,bright,.012,.007,.482,.003,rearHit(.86,0).x-.021,.86,0);
@@ -1075,7 +1078,7 @@ export function buildBody(ctx) {
     for(const front of [true,false]){
       const moving=front?bon:tg, z=s*(front?.677:.516);
       const p=part('b_strut_'+(front?'f':'r')+sk(s),(front?'Bonnet':'Tailgate')+' support, '+sideName(s),'body','A sliding rod follows the panel between the two end pivots.',root,{explode:V(0,.16,.35*s)});
-      const fixed=front?V(1.164,.827,z):V(-2.168,1.032,z),end=front?V(1.595,.856,z):V(-2.131,1.212,z);
+      const fixed=front?V(1.164,.827,z):V(-2.15,1.032,z),end=front?V(1.595,.856,z):V(-1.97,1.212,z);
       const support=dyn(grp(p,...fixed.toArray()));
       cyl(support,M.trim,.011,.011,.56,'y',0,.28,0,10);
       cyl(support,M.satin,.005,.005,.44,'y',0,.78,0,10);
