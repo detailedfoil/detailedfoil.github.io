@@ -91,6 +91,20 @@ The tail lamps now wrap round the corner onto the side at X −1.98 m (`XL` in t
 
 Still to fit at the rear, from a side depth map of the body panels against every other vertex: boot side trims (`in_boot_trims`) 160 mm proud of the narrower quarters, load floor (`in_loadfloor`) 135 mm, rear bumper reinforcement (`ch_rear`) 118 mm, D-pillar trim (`in_pillar_d`) 84 mm, rear arch liner (`ch_liner_rr`) 67 mm, filler neck (`ch_neck`) 39 mm and load cover (`in_loadcover`) 13 mm. Until they are refitted they show through the rear quarters, so judge the body shape with `APP.test({ hideParts: ['in_pillar_d', 'in_boot_trims', 'ch_rear'] })`.
 
+## Rear profile, lower half
+
+Branch `claude/stoic-heisenberg-3fk9zo`, not merged. The side drawing (628 mm load sill, 685 mm tailgate opening) and the owner's photos both show the bumper standing proud of the tailgate as a load ledge. The model had the tailgate panel almost flush with the bumper and 5 to 9 cm too far back. In js/body.js, `S.xtr` (the rear end's x at each height) now steps forward by about 70 mm between 0.59 and 0.64 m, holds the tailgate panel at about −2.224 m up to 0.95 m, and sweeps the lower bumper forward below 0.33 m. The tailgate's lower edge, the tail lamp feet and the bumper side edge moved up from 0.625 to 0.64 to 0.648 m. The number plate, handle bar, chrome strip, VOLVO letters and plate lamps now follow the tailgate skin with `rearHit` instead of fixed x values.
+
+| Height (m) | 0.248 | 0.285 | 0.323 | 0.546 | 0.621 | 0.658 | 0.732 | 0.807 | 0.918 | 0.993 |
+|---|---|---|---|---|---|---|---|---|---|---|
+| Drawing x | −2.162 | −2.241 | −2.265 | −2.284 | −2.229 | −2.229 | −2.204 | −2.198 | −2.217 | −2.198 |
+| Before | −2.270 | −2.297 | −2.304 | −2.309 | −2.287 | −2.283 | −2.282 | −2.288 | −2.278 | −2.269 |
+| Now | −2.187 | −2.247 | −2.270 | −2.301 | −2.248 | −2.226 | −2.224 | −2.230 | −2.220 | −2.222 |
+
+The drawing's −2.198 at 0.77 to 0.84 m is the plate recess line. The bumper face between 0.46 and 0.56 m was kept at its old depth: a deeper face pushed the bumper moulding 2 mm past the 4514 mm body length. Still to fit: the ribbed scuff strip (`lip` in the rear bumper, y 0.57) now sits on the bumper face below the ledge instead of on top of it.
+
+Still to do at the rear, in this order: the bumper corners step in about 5 to 6 cm under the tail lamp feet between X −2.0 and −2.2 m below about 0.62 m; then the glass and roof spoiler, which are still 3 to 18 cm behind the drawing above 1.0 m. Moving the upper rear means updating the fixed roof-end values with it (the −1.985 hinge line, `R.TGC`, the tailgate pivot at −1.995, 1.432, the rail mounts, the spoiler `trail` and the strut ends).
+
 ## Next task
 
 Body shape first, then fit the parts. The owner prefers this order, so parts are refitted once, after the shape settles.
@@ -99,9 +113,9 @@ Body shape first, then fit the parts. The owner prefers this order, so parts are
 2. The top of the tailgate in the side view is the one place where the side elevation misses the drawing.
 3. There is no orthographic front or rear elevation. The front uses the UK brochure photo. The owner supplied photos of the rear of the real car. They stay out of the repository, and only these derived findings are recorded here. A camera was fitted to the number plate (520 × 111 mm) in the most square-on photo, the model was rendered from the same camera, and the two were compared:
    - The tail lamps run from the bumper ledge up to the underside of the roof spoiler, as the model already has.
-   - The bumper carries a wide, flat load ledge with a grey protective strip, standing proud of the tailgate's lower edge. From the camera it reads about 8 cm deep. The model's bumper top is a narrow edge.
+   - The bumper carries a wide, flat load ledge with a grey protective strip, standing proud of the tailgate's lower edge. From the camera it reads about 8 cm deep. The model's bumper top is a narrow edge. Done: see Rear profile, lower half.
    - The spoiler is deeper and the visible glass top lower than the model's. The spoiler's rear face plus the glass's black band is about 110 px taller in the photo, roughly 8 to 12 cm.
-   - The bumper's lower edge sits about 4 to 5 cm higher than the model's.
+   - The bumper's lower edge sits about 4 to 5 cm higher than the model's. The lower bumper now sweeps forward to the drawing, which lifts its visible lower edge.
    - Both the old square rear and the new taper were tested over a range of focal lengths, since the photos carry no EXIF data. The old rear is too wide at every one. The foot of each tail lamp stands about 5 to 6 cm further out than the bumper corner below it. The plan drawing fixes the outer outline, so the lamp foot should carry that outline, and the bumper corners should step in under it between X −2.0 and −2.2 m.
    - A square-on photo from 4 to 5 m behind at about 1 m height, on the 1× lens, would pin the focal length down and confirm the step.
 4. Then fit the parts listed under the front and rear plan shapes, and re-render the fallback gallery in views/ with a committed script so the 48 turntable framings can be repeated.
@@ -111,6 +125,8 @@ The bonnet inner panel is 30 mm deep, so it overlaps the release cable (12 mm be
 The mechanical queue resumes afterwards with the rear crank flange: the 84 mm flange (`cyl(crank, …, 0.042, …)` centred at z −0.258) passes through the 72 mm rear end-plate bores of the block and bedplate. After that comes the valve train: 32 mm tappets and 8.68 and 9.05 mm peak cam lift (engx13 and engx14).
 
 ## Verification
+
+Rear profile, lower half, tested in headless Chromium with SwiftShader: 311 parts, no build or console errors, and `checkV50()` passed (body length 4514 mm). A ray profile of the rear at 37 mm height steps was compared with the side drawing (table above). Rear three-quarter, side and close-up renders with the parts listed under the rear plan shape hidden show the ledge, and the plate, handle and badges seated on the tailgate.
 
 Rear plan shape, tested in headless Chromium with SwiftShader: 311 parts, no build or console errors, and `checkV50()` passed. In the orthographic overlay on the January 2004 plan drawing, both ends now follow the drawn outline. Roof edge, rail mount and tailgate hinge heights match the earlier build within 10 mm. Rear close-ups were compared before and after, with and without the parts listed above.
 

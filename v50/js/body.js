@@ -27,7 +27,8 @@ S.xtf = mono([[0.10, 2.0], [0.17, 2.09], [0.22, 2.135], [0.26, 2.162], [0.32, 2.
 // Front corners follow the January 2004 plan drawing: a near-elliptical sweep about 0.61 m deep at every height.
 S.af = mono([[0.1, 0.52], [0.25, 0.58], [0.45, 0.61], [0.56, 0.61], [0.65, 0.61], [0.75, 0.61], [0.85, 0.62], [1.2, 0.62]]);
 S.nf = mono([[0.1, 2.5], [0.3, 2.4], [0.45, 2.35], [0.60, 2.35], [0.75, 2.25], [0.9, 2.2], [1.2, 2.2]]);
-S.xtr = mono([[0.10, -2.15], [0.18, -2.22], [0.24, -2.275], [0.30, -2.300], [0.40, -2.312], [0.435, -2.314], [0.457, -2.314], [0.487, -2.305], [0.52, -2.303], [0.58, -2.302], [0.61, -2.290], [0.64, -2.284], [0.80, -2.282], [0.90, -2.279], [0.95, -2.272], [0.99, -2.252], [1.10, -2.206], [1.20, -2.160], [1.30, -2.112], [1.39, -2.064], [1.45, -2.03], [1.6, -1.98]]);
+// Rear profile from the January 2004 side drawing: the bumper stands about 85 mm proud of the tailgate as a load ledge at 0.61 to 0.64 m (628 mm sill height), and its lower part sweeps forward.
+S.xtr = mono([[0.10, -2.06], [0.18, -2.13], [0.24, -2.175], [0.28, -2.235], [0.32, -2.268], [0.36, -2.292], [0.40, -2.308], [0.435, -2.314], [0.457, -2.314], [0.487, -2.305], [0.52, -2.303], [0.56, -2.300], [0.59, -2.290], [0.61, -2.268], [0.625, -2.247], [0.64, -2.232], [0.66, -2.226], [0.80, -2.224], [0.90, -2.222], [0.95, -2.216], [0.99, -2.208], [1.03, -2.204], [1.10, -2.19], [1.20, -2.155], [1.30, -2.112], [1.39, -2.064], [1.45, -2.03], [1.6, -1.98]]);
 // Rear, up to the shoulder: a flat face +/- zr0 wide, then an elliptical corner, fitted to the plan drawing at bumper height (10 mm rms). Above 1.25 m the earlier corner is kept.
 S.ar = mono([[0.1, 0.45], [0.3, 0.50], [0.45, 0.52], [0.62, 0.52], [0.80, 0.52], [0.95, 0.51], [1.25, 0.39], [1.45, 0.40], [1.6, 0.4]]);
 S.nr = mono([[0.1, 2.2], [0.45, 2.0], [0.8, 2.0], [0.95, 2.05], [1.25, 2.75], [1.4, 2.7], [1.6, 2.7]]);
@@ -609,21 +610,21 @@ export function buildBody(ctx) {
   for (const s of [1, -1]) {
     const R = (RC[s] = {});
     R.TGC = topHit(-1.985, 0.585 * s);
-    const raw = RV([[0.565, 0.625], [0.565, 1.10], [0.556, 1.28], [0.542, 1.36]], s);
+    const raw = RV([[0.565, 0.64], [0.565, 1.10], [0.556, 1.28], [0.542, 1.36]], s);
     R.TSE = cat(raw, sline(last(raw), R.TGC, 8));
     [R.tseLow, R.tseUp] = splitAt(R.TSE, (p) => p.y - 0.96);
     [R.tseLamp, R.tseAbove] = splitAt(R.TSE, (p) => p.y - 1.09);
     R.TA = R.TSE[0]; R.TB = last(R.tseLamp);
     // The lamps wrap round the rounded corner onto the side at X -1.98, where the corner meets the tapering side.
     const XL = -1.98;
-    R.TC = sideHit(XL, S.belt(XL), s); R.TD = sideHit(XL, 0.64, s);
+    R.TC = sideHit(XL, S.belt(XL), s); R.TD = sideHit(XL, 0.648, s);
     const cT = [-2.05, 0.85, 0.62];
     R.lampTop = ends(RP(cT, [[-2.262, 1.09, 0.566], [-2.235, 1.093, 0.66], [-2.17, 1.075, 0.76], [-2.06, 1.05, 0.82], [XL, 1.037, 0.85]], s), R.TB, R.TC);
-    R.lampBot = ends(RP(cT, [[-2.29, 0.625, 0.566], [-2.25, 0.628, 0.66], [-2.17, 0.632, 0.74], [-2.06, 0.636, 0.80], [XL, 0.64, 0.83]], s), R.TA, R.TD);
-    R.lampFront = ends(SV([[XL, S.belt(XL)], [XL + 0.008, 0.85], [XL, 0.64]], s), R.TC, R.TD);
+    R.lampBot = ends(RP(cT, [[-2.24, 0.64, 0.566], [-2.21, 0.642, 0.66], [-2.15, 0.644, 0.74], [-2.06, 0.646, 0.80], [XL, 0.648, 0.83]], s), R.TA, R.TD);
+    R.lampFront = ends(SV([[XL, S.belt(XL)], [XL + 0.008, 0.85], [XL, 0.648]], s), R.TC, R.TD);
     const ax = archXY(-1.32, angR(0.60));
     R.ARr = sideHit(ax[0], ax[1], s);
-    R.bumpSide = ends(SV([[ax[0], 0.60], [-1.85, 0.618], [XL, 0.64]], s), R.ARr, R.TD);
+    R.bumpSide = ends(SV([[ax[0], 0.60], [-1.85, 0.62], [XL, 0.648]], s), R.ARr, R.TD);
     R.QF = SV([[Q_START, S.belt(Q_START)], [Q_START, DLO(Q_START)]], s, true);
     R.QB = SV([[Q_START, S.belt(Q_START)], [-1.49, S.belt(-1.49)], [-1.8, 1.034], [-1.892, 1.041], [-1.926, 1.073]], s);
     R.QBR = last(R.QB);
@@ -717,7 +718,7 @@ export function buildBody(ctx) {
 
 
   // ---------------------------------------------------------------- tailgate
-  const tgB = ends(RV([[-0.565, 0.625], [0.565, 0.625]], 1, true), RC[-1].TA, RC[1].TA);
+  const tgB = ends(RV([[-0.565, 0.64], [0.565, 0.64]], 1, true), RC[-1].TA, RC[1].TA);
   const y96 = ends(RV([[-0.56, 0.96], [0.56, 0.96]], 1, true), last(RC[-1].tseLow), last(RC[1].tseLow));
   const tgIn = { off: 0.045, mat: M.dash };
   const [pB, pR, pT, pL] = roundRect('rear', 0, 0.774, 0.642, 0.176, 0.034, 1);
@@ -801,7 +802,7 @@ export function buildBody(ctx) {
   // Keep the display plates anonymous on both ends.
   for(const front of [true,false]){
     const p=front?pBumpF:tg.g,dir=front?1:-1;
-    const loc=grp(p,front?2.186:-2.269,front?.486:.778,0);
+    const loc=grp(p,front?2.186:rearHit(.778,0).x+.018,front?.486:.778,0);
     loc.rotation.y=dir*Math.PI/2;
     rbox(loc,M.trim,.542,.128,.022,.009,0,0,0);
     const plate=new THREE.MeshStandardMaterial({map:plateTex('V50 24I',!front),roughness:.34,metalness:.17});
@@ -1032,8 +1033,9 @@ export function buildBody(ctx) {
   const trail=crv(t=>{const z=(t-.5)*1.03;return V(-2.055+.086*z*z,1.405-.104*z*z,z)},32);
   sweep(spoiler,P,trail,[[-.035,-.014],[-.025,.009],[.015,.011],[.041,.003],[.042,-.014],[.008,-.018]],V(0,1,0),true,true);
   rbox(spoiler,stop,.012,.019,.347,.005,-2.108,1.369,0);
-  rbox(tg.g,P,.033,.061,.715,.013,-2.29,.881,0);
-  rbox(tg.g,bright,.012,.007,.482,.003,-2.302,.86,0);
+  // Handle bar and chrome strip above the plate sit on the tailgate skin.
+  rbox(tg.g,P,.033,.061,.715,.013,rearHit(.881,0).x-.01,.881,0);
+  rbox(tg.g,bright,.012,.007,.482,.003,rearHit(.86,0).x-.021,.86,0);
   function lettering(label,y,z,width,height){
     const map=canvasTex(512,96,(g,w,h)=>{
       g.font='900 80px Arial,sans-serif';g.textBaseline='middle';g.textAlign='center';
@@ -1042,13 +1044,13 @@ export function buildBody(ctx) {
       g.fillStyle=tone;g.setTransform(w/(g.measureText(label).width+9),0,0,1,0,0);g.fillText(label,0.5*(g.measureText(label).width+9),h*.52)
     });
     const metal=new THREE.MeshStandardMaterial({map,metalness:.42,roughness:.27,alphaTest:.38});
-    const N=nrm(rearHit(y,z));const at=rearHit(y,z).addScaledVector(N,.006);if(label==="VOLVO")at.x=-2.31;
+    const N=nrm(rearHit(y,z));const at=rearHit(y,z).addScaledVector(N,.006);if(label==="VOLVO")at.x=rearHit(.881,0).x-.029;
     const badge=addMesh(tg.g,new THREE.PlaneGeometry(width,height),metal,...at.toArray());
     badge.lookAt(at.clone().add(N));
   }
   lettering('VOLVO',.88,0,.154,.032);lettering('V50',.790,-.408,.105,.042);lettering('2.4i',.79,.409,.092,.038);
 
-  for (const s of [-1,1])rbox(tg.g,reverse,.019,.01,.06,.004,-2.298,.855,.124*s);
+  for (const s of [-1,1])rbox(tg.g,reverse,.019,.01,.06,.004,rearHit(.855,0).x-.017,.855,.124*s);
   for(const s of [1,-1]){
     const jet=topHit(1.153,.407*s);
     rbox(bon.g,M.trim,.026,.012,.022,.005,jet.x,jet.y+.003,jet.z,0,0,-.15);
