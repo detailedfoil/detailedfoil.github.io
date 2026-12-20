@@ -4,6 +4,15 @@
 
 The 2004 UK Volvo V50 2.4i SE has right-hand drive, a five-speed manual and 311 selectable parts. The exterior update covers the bumpers and body sides, grille and badge, quarter glass, headlamps, tail lamps, door mirrors with working indicators and five-spoke wheels. The gallery and parts list have been refreshed. Before editing, check remote branches, recent commits and open V50 pull requests for newer work.
 
+## In progress: journals and piston pins
+
+Branch `claude/stoic-heisenberg-3fk9zo`, started from main at 82b2554. Findings from js/engine.js before any geometry change:
+
+- Main journals: `cyl(crank, …, 0.032, …)` at each of the six MAINZ positions gives a 64 mm journal, 20 mm wide. W193 (engx18, transcribed in research/Dimensions.csv) gives 65 mm. The brass shells in the bedplate run 64.2 to 67.0 mm, but the block bulkheads and bedplate caps are bored to 64 mm, so the shells overlap the housings.
+- Piston pins: `cyl(pm, …, 0.011, 0.011, 0.066, …)` gives 22 × 66 mm. W193 (engx09) gives 21 × 57 mm. The rod small end bore is 22.4 mm. The piston has no pin bosses, so the pin floats inside the skirt.
+- Crankpins (50 × 26 mm), 45 mm throw (90 mm stroke) and 147 mm rod centres already match W193 and stay unchanged.
+- The workshop site is not reachable from this session. The figures above come from the repository's transcription of W193.
+
 ## Next task
 
 Start with the five-cylinder engine in js/engine.js. Compare the main journals and piston pins with research/Model-comparison.csv and W193 in research/Workshop.csv. Check the 65 mm main journals and 21 × 57 mm pins against the B5244S4 references before changing the mating surfaces. Preserve the 90 mm stroke and 147 mm rod centres. Check the cutaway through two crank revolutions, then save a working checkpoint. Leave the rings, valve train and accessory belts for the next pass.
