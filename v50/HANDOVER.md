@@ -18,6 +18,15 @@ The dimensions in `js/engine.js` use metres. The following figures are in millim
 - Each pin boss extends 12.5 to 28.5 mm from the cylinder centreline and connects to the underside of the crown. Its outer profile is reconstructed.
 - The 50 × 26 mm crankpins, 45 mm throw, 90 mm stroke, 147 mm rod centres and 83 mm bore are unchanged. The comparison and parts CSVs record the earlier model.
 
+## In progress: piston rings
+
+Branch `claude/stoic-heisenberg-3fk9zo`, restarted from main at 5f369b5, which already contains pull request #2 and the exterior rebuild. Findings from js/engine.js before any change:
+
+- The three rings are open bands, each 1.6 mm wide, centred 25.5, 20.5 and 15.5 mm above the pin axis, with no grooves in the piston. W193 (engx08) gives 1.2, 1.5 and 2.0 mm.
+- The ring OD is 83.1 mm, which is 0.1 mm larger than the 83.0 mm liner bore, so the rings cut into the liner.
+- The piston is 82.8 mm from crown to skirt. W193 (engx06) gives skirt classes C, D and E from 82.950 to 82.980 mm, measured 12 mm above the skirt bottom. The modelled 83.000 mm bore is the bottom of class C (83.000 to 83.030 mm, engx04).
+- The research has no ring radial thickness, groove depth, groove positions or land heights. Those stay reconstructed.
+
 ## Next task
 
 Piston rings in js/engine.js. Compare the three ring grooves with the W193 ring widths in research/Dimensions.csv (1.2, 1.5 and 2.0 mm, engx08) and the 83 mm bore classes. Keep the 21 × 57 mm pins, bosses and 90 mm stroke. Check the cutaway through two revolutions. Leave the valve train and accessory belts for later passes. For a separate pass, investigate the reported overlap of the 84 mm rear crank flange with the 72 mm rear end-plate bores.
