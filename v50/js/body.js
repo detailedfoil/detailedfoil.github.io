@@ -19,6 +19,8 @@ S.wmax = mono([[-2.5,.853],[-2.1,.865],[-1.73,.871],[-1.55,.8765],[-1.28,.8766],
 S.dLow = mono([[0.10, 0.16], [0.17, 0.085], [0.195, 0.055], [0.215, 0.036], [0.24, 0.022], [0.28, 0.012], [0.34, 0.006], [0.45, 0.002], [0.58, 0], [2, 0]]);
 S.dUp = mono([[-1, 0], [-0.3, 0], [-0.15, 0.002], [-0.07, 0.0065], [-0.02, 0.0115], [-0.006, 0.0145], [0.0, 0.0165], [0.008, 0.0205], [0.03, 0.029], [0.07, 0.042], [0.12, 0.058], [0.18, 0.080], [0.26, 0.112], [0.40, 0.18]]);
 // Behind the rear wheels the lower body tapers at about 0.2 m per metre (plan drawing). wLow fades this out between the shoulder (0.95 m) and 1.25 m, so the roof and glasshouse keep their width.
+// The bumper corners step in under the tail lamp feet (owner supplied photos, not in the repository): about 45 mm from X -2.06 m back, nothing at the wheel arch.
+S.bst = mono([[-2.5, 0.045], [-2.06, 0.045], [-1.97, 0.034], [-1.9, 0.015], [-1.83, 0], [2.4, 0]]);
 S.wtr = mono([[-2.5, 0.233], [-2.2, 0.147], [-2.05, 0.111], [-1.95, 0.089], [-1.85, 0.072], [-1.75, 0.057], [-1.65, 0.043], [-1.55, 0.0265], [-1.42, 0], [2.4, 0]]);
 S.kUp = mono([[-2.5, 0.75], [-2.0, 0.6], [-1.6, 0.55], [-1.2, 0.7], [-0.9, 1.0], [0.9, 1.0], [1.3, 1.15], [2.4, 1.2]]);
 S.wtop = mono([[-2.5, 0.635], [-2.0, 0.648], [-1.5, 0.658], [-0.9, 0.662], [0, 0.658], [0.3, 0.640], [0.6, 0.625], [1.0, 0.61]]);
@@ -29,10 +31,10 @@ S.af = mono([[0.1, 0.52], [0.25, 0.58], [0.45, 0.61], [0.56, 0.61], [0.65, 0.61]
 S.nf = mono([[0.1, 2.5], [0.3, 2.4], [0.45, 2.35], [0.60, 2.35], [0.75, 2.25], [0.9, 2.2], [1.2, 2.2]]);
 // Rear profile from the January 2004 side drawing: the bumper stands about 85 mm proud of the tailgate as a load ledge at 0.61 to 0.64 m (628 mm sill height), and its lower part sweeps forward.
 S.xtr = mono([[0.10, -2.06], [0.18, -2.13], [0.24, -2.175], [0.28, -2.235], [0.32, -2.268], [0.36, -2.292], [0.40, -2.308], [0.435, -2.314], [0.457, -2.314], [0.487, -2.305], [0.52, -2.303], [0.56, -2.300], [0.59, -2.290], [0.61, -2.268], [0.625, -2.247], [0.64, -2.232], [0.66, -2.226], [0.80, -2.224], [0.90, -2.222], [0.95, -2.216], [0.99, -2.208], [1.03, -2.204], [1.10, -2.19], [1.20, -2.155], [1.30, -2.112], [1.39, -2.064], [1.45, -2.03], [1.6, -1.98]]);
-// Rear, up to the shoulder: a flat face +/- zr0 wide, then an elliptical corner, fitted to the plan drawing at bumper height (10 mm rms). Above 1.25 m the earlier corner is kept.
-S.ar = mono([[0.1, 0.45], [0.3, 0.50], [0.45, 0.52], [0.62, 0.52], [0.80, 0.52], [0.95, 0.51], [1.25, 0.39], [1.45, 0.40], [1.6, 0.4]]);
-S.nr = mono([[0.1, 2.2], [0.45, 2.0], [0.8, 2.0], [0.95, 2.05], [1.25, 2.75], [1.4, 2.7], [1.6, 2.7]]);
-S.zr0 = mono([[0.1, 0.40], [0.3, 0.44], [0.95, 0.44], [1.25, 0], [1.6, 0]]);
+// Rear, up to the shoulder: a flat face +/- zr0 wide, then a rounded corner, fitted to the plan drawing: bumper height (to 0.59 m) and lamp height (0.64 to 0.95 m) separately, within 12 mm. Above 1.25 m the earlier corner is kept.
+S.ar = mono([[0.1, 0.47], [0.3, 0.52], [0.59, 0.52], [0.64, 0.54], [0.95, 0.54], [1.25, 0.39], [1.45, 0.40], [1.6, 0.4]]);
+S.nr = mono([[0.1, 1.9], [0.3, 1.7], [0.59, 1.7], [0.64, 2.55], [0.95, 2.55], [1.25, 2.75], [1.4, 2.7], [1.6, 2.7]]);
+S.zr0 = mono([[0.1, 0.42], [0.3, 0.48], [0.59, 0.48], [0.64, 0.54], [0.95, 0.54], [1.25, 0], [1.6, 0]]);
 // top: bonnet centreline, roof centreline, underside
 S.hb0 = mono([[0.85, 0.99], [0.9, 0.983], [1.05, 0.966], [1.2, 0.953], [1.4, 0.932], [1.6, 0.904], [1.72, 0.882], [1.8, 0.864], [1.9, 0.838], [2.0, 0.805], [2.08, 0.772], [2.12, 0.750], [2.25, 0.69]]);
 S.hr0 = mono([[-2.3, 1.38], [-2.1, 1.405], [-1.95, 1.42], [-1.6, 1.436], [-1.2, 1.446], [-0.8, 1.451], [-0.4, 1.452], [0, 1.448], [0.27, 1.44], [0.5, 1.43], [1.0, 1.42]]);
@@ -45,7 +47,7 @@ function flare(x, y) {
   return 0.0045 * Math.exp(-(((r - 0.399) / 0.034) ** 2)) * clamp((y - 0.15) / 0.1, 0, 1);
 }
 // half width of the lower body side at (x, y)
-function wLow(x, y) { return S.wmax(x) - S.wtr(x) * (1 - sstep((y - 0.95) / 0.3)) - S.dLow(y) - S.kUp(x) * S.dUp(y - S.yc(x)) + flare(x, y); }
+function wLow(x, y) { return S.wmax(x) - S.wtr(x) * (1 - sstep((y - 0.95) / 0.3)) - S.bst(x) * (1 - sstep((y - 0.575) / 0.065)) - S.dLow(y) - S.kUp(x) * S.dUp(y - S.yc(x)) + flare(x, y); }
 // half width of the side (lower body, or the glasshouse above the belt)
 function wSide(x, y) {
   const b = S.belt(x);
@@ -741,8 +743,11 @@ export function buildBody(ctx) {
     let L245 = hz(0.245);
     if (s < 0) L245 = L245.map((p) => { const z = -p.z, b = sstep((z - 0.44) / 0.04) * (1 - sstep((z - 0.64) / 0.04)); return b > 0 && p.x < -2.1 ? rearHit(0.245 + 0.065 * b, p.z) : p; });
     const top = s > 0 ? tbR : rev(tbL);
-    const Lc = ends(RV([[0, 0.36], [0, top[0].y]], 1, true), L36[0], top[0]);
-    quad(pBumpR, P, L36, arc(-1.32, angR(0.36), angR(0.60), s), cat(top, R.lampBot, rev(R.bumpSide)), Lc, { gap: [0, G, G, 0], fl: [0, 0.03, FLD, 0], flMat: GM, tag: 'bumpRU' });
+    // Split at the scuff strip so the band that steps in under the lamp feet gets its own finer patch.
+    const L57 = hz(0.57);
+    const Lc = ends(RV([[0, 0.36], [0, 0.57]], 1, true), L36[0], L57[0]), Lc2 = ends(RV([[0, 0.57], [0, top[0].y]], 1, true), L57[0], top[0]);
+    quad(pBumpR, P, L36, arc(-1.32, angR(0.36), angR(0.57), s), L57, Lc, { gap: [0, G, 0, 0], fl: [0, 0.03, 0, 0], flMat: GM, tag: 'bumpRU' });
+    quad(pBumpR, P, L57, arc(-1.32, angR(0.57), angR(0.60), s), cat(top, R.lampBot, rev(R.bumpSide)), Lc2, { gap: [0, G, G, 0], fl: [0, 0.03, FLD, 0], flMat: GM, tag: 'bumpRS', res: 0.006 });
     quad(pBumpR, M.texturedBlack, L245, arc(-1.32, angR(0.245), angR(0.36), s), L36, ends(RV([[0, 0.245], [0, 0.36]], 1, true), L245[0], L36[0]), { gap: [0, G, 0, 0], fl: [0.04, 0.03, 0, 0], flMat: M.texturedBlack, tag: 'bumpRL' });
   }
   // Closures, trim, lighting and moving parts. All positions are car coordinates
