@@ -30,7 +30,7 @@ Load `/v50/?test` on a WebGL 2 device. When the car appears, run the following i
 await (await import('./js/checks.js')).checkV50()
 ```
 
-The test reads the closed model’s transformed mesh vertices, excludes attached handles, mirrors and roof rails from the body figures and measures tracks from wheel pivots. It checks all seven opening panels, the driver’s mirror, steering, right indicators and hazard lights. A pass establishes the model’s dimensions and movement. Local curves still need comparison with reference views.
+The test reads the closed model’s transformed mesh vertices, excludes attached handles, mirrors and roof rails from the body figures and measures tracks from wheel pivots. It checks all seven opening panels, the driver’s mirror, steering, right indicators and hazard lights. The engine checks in `js/engine-checks.js` also measure crank flange clearance, tappet and valve dimensions, actual peak lifts, spring travel, cam contact and piston clearance over 720° at both simulated timing limits. A pass establishes the model’s dimensions and movement. Local curves still need comparison with reference views.
 
 For a handover after an interrupted session, look at [remote branches](https://github.com/detailedfoil/detailedfoil.github.io/branches) even if no pull request was opened. Check which changes actually touch this directory and compare them with main. If a newer working branch exists, carry those changes forward. Report its name before moving on.
 

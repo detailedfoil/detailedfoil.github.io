@@ -1,4 +1,4 @@
-import {checkRearFlange} from './engine-checks.js';
+import {checkRearFlange, checkValves} from './engine-checks.js';
 // On /v50/?test, run await (await import('./js/checks.js')).checkV50()
 // This uses only the workshop's own Three.js instance and test controls.
 export async function checkV50(a = window.APP) {
@@ -82,6 +82,7 @@ export async function checkV50(a = window.APP) {
     check(!lit('b_tailgate',2), 'reverse isolated from plate lamps');
     await frame({state:{lights:{brake:1}}});
     for (const side of ['l','r']) check(lit('b_taillamp_'+side), 'brake '+side);
-    return {parts:PARTS.size, mm:measurements, rearFlangeGapMm:checkRearFlange(a), movingParts:'passed'};
+    return {parts:PARTS.size, mm:measurements, rearFlangeGapMm:checkRearFlange(a),
+      valves:checkValves(a), movingParts:'passed'};
   } finally { await frame({}); }
 }

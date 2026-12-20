@@ -1,10 +1,31 @@
 # Current V50 handover
 
+## Valve train on PR #4
+
+This work is on `claude/stoic-heisenberg-3fk9zo`, unmerged. Keep PR #4 open for the owner. The fallback frames and catalogue are being regenerated after the valve changes.
+
+The nominal figures come from the existing W193 transcription in research/Dimensions.csv (engx11, engx13 and engx14). This is a 2005 North American workshop reference. Applicability to the particular UK engine remains to be confirmed.
+
+| Dimension | Inlet | Exhaust |
+|---|---:|---:|
+| Overall valve length | 102 mm | 101.05 mm |
+| Head diameter | 31 mm | 27 mm |
+| Stem diameter | 5.94 mm | 5.94 mm |
+| Valve face | 45.5° | 45.5° |
+| Tappet diameter | 32 mm | 32 mm |
+| Peak lift | 8.68 mm | 9.05 mm |
+
+In js/engine.js the same lobe points now define the rotating mesh and the position of each flat bucket. The two shafts rotate at half speed. Inlet advance acts on the shaft and its followers together. The springs compress between fixed supports and moving retainers. Both the guide and the hollow tappet follow the valve axis. The head gasket now has five cylinder openings.
+
+Reconstructed in the engine frame, in mm. The seats moved from X ±27 to ±20 and Y 230.5 to 237.5 to fit the valve heads inside the bore and clear the piston crown. The paired offsets along Z remain ±18. The cam axes moved from Y 335 to 346 to fit the longer stems and bucket caps. The pulley centres, bearing ladder, timing belt and guard follow those axes. The cam base radius (16), flank shape, event timing, seat widths, port reliefs, guides, retainers and spring dimensions are model choices. The 45.5° angle applies to the valve face only. These checks provide no service clearance or real engine timing data.
+
+Chromium with SwiftShader passed checkV50() with 311 parts and unchanged body measurements. js/engine-checks.js sampled 720° of crank rotation in 2° steps at 0° and 20° inlet advance. Every valve reached its nominal lift, every spring stayed on its retainer and all 20 baked lobes tracked their buckets to within 0.001 mm. The smallest sampled vertical gap was 0.628 mm, conservatively extending the top of the modelled carbon layer across the entire piston. The separate 1° piston sweep measured 90 mm travel on all five cylinders and no measurable pin offset. Thirteen cutaway frames rendered without WebGL errors. A body field check placed the timing cover and pulleys inside the skin even with a 30 mm upward allowance.
+
 ## Rear crank flange
 
 On PR #4 the original 84 mm flange and 72 mm timing-end openings are unchanged. In js/engine.js both rear half-bores use a shared radius derived from the flange. It allows 0.05 mm radial clearance at the closest point of each polygon flat, accounting for the 16 segments in each half. That gap is a modelling choice. No factory rear bore or seal dimensions are established here.
 
-The new js/engine-checks.js reads the baked flange and both faces of each end plate. On the previous mesh it reported 6.173 mm interference at the flats. On this mesh checkV50() in Chromium reported 0.050 mm clearance at both halves, 311 parts and the same outside dimensions. Next, check valve train dimensions and motion.
+The new js/engine-checks.js reads the baked flange and both faces of each end plate. On the previous mesh it reported 6.173 mm interference at the flats. On this mesh checkV50() in Chromium reported 0.050 mm clearance at both halves, 311 parts and the same outside dimensions.
 
 ## Gallery renderer on PR #4
 
@@ -210,7 +231,7 @@ Body shape first, then fit the parts. The owner prefers this order, so parts are
 
 The bonnet inner panel is 30 mm deep, so it overlaps the release cable (12 mm below the skin) and the slam panel (20 mm below the skin). This is hidden while the bonnet is closed.
 
-The rear flange now clears both rear plates. Next, bring the valve train into line with the existing W193 transcription, then refresh the affected mechanical views.
+The rear crank flange and valve train have been updated. Next, finish the mechanical gallery refresh. Then check the auxiliary drive against P28 before changing belt routing.
 
 ## Verification
 

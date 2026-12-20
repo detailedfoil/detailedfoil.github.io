@@ -13,9 +13,12 @@ export const E = {
   MAINZ: [0.2275, 0.1365, 0.0455, -0.0455, -0.1365, -0.2275],
   FIRE: [0, 144, 576, 288, 432], // firing TDC of cylinders 1-5 in the 720 degree cycle (order 1-2-4-5-3)
   BZ0: -0.275, BZ1: 0.275,
-  CAMX: 0.066, CAMY: 0.335, TZ: 0.300, AZ: 0.352,
+  CAMX: 0.066, CAMY: 0.346, TZ: 0.300, AZ: 0.352,
   PT_POS: [1.40, 0.40, 0.12],
-  LIFT_IN: 0.0095, LIFT_EX: 0.0090,
+  // W193 engx11, engx13 and engx14, transcribed in research/Dimensions.csv.
+  LIFT_IN: 0.00868, LIFT_EX: 0.00905, TAPPET_R: 0.016,
+  STEM_R: 0.00297, FACE_DEG: 45.5,
+  INLET: {length: 0.102, radius: 0.0155}, EXHAUST: {length: 0.10105, radius: 0.0135},
   // W193 (engx18, engx09): 65 mm main journals, 21 x 57 mm piston pins. MAIN_HSG (shell seat) is reconstructed.
   MAIN_R: 0.0325, MAIN_HSG: 0.034, PIN_R: 0.0105, PIN_L: 0.057,
   // W193 engx08 ring widths (centre above pin axis, width). Ring OD sits 0.005 mm inside the 83.000 mm class C bore;
@@ -257,10 +260,31 @@ export function buildEngine(PT) {
   const head = part('eng_head', 'Cylinder head', 'engine',
     'Aluminium head with four valves per cylinder: two inlet at the front and two exhaust at the back. It forms the top of each combustion chamber and carries both camshafts, the spark plugs and the coolant passages.', PT,
     { explode: V(0, 0.24, 0), specs: specs({ Valves: '20 (4 per cylinder)', Camshafts: 'Twin overhead (DOHC)', 'Compression ratio': '10.3 : 1' }) });
-  const VIN = 0.027, VEX = -0.027, VOFF = 0.018;
+  // Reconstructed centres. Bring the four heads inside the 83 mm bore, and
+  // leave room for the full stems and the bucket caps below the camshafts.
+  const VIN = 0.020, VEX = -VIN, VOFF = 0.018, seatY = HY0 + 0.011;
+  const alphaI = Math.atan2(CAMX - VIN, CAMY - seatY);
+  const LC = Math.hypot(CAMX - VIN, CAMY - seatY);
+  const faceWidth = 0.0015, faceRise = faceWidth * Math.tan(E.FACE_DEG * D2R);
+  const springSeat = .040;
   const floorHoles = [];
   for (const zc of CYLZ) {
-    for (const s of [1, -1]) { floorHoles.push(circlePts(VIN, -(zc + s * VOFF), 0.0142, 22)); floorHoles.push(circlePts(VEX, -(zc + s * VOFF), 0.0125, 22)); }
+    for (const side of [1,-1]) for (const bank of [1,-1]) {
+      const z = zc + side * VOFF, x = bank * VIN;
+      const {radius:r} = bank>0 ? E.INLET : E.EXHAUST;
+      // Relief includes sideways travel as the tilted valve opens.
+      floorHoles.push(circlePts(bank*.018, -z, r+.0015, 40));
+      const seat = grp(head,x,seatY,z);
+      seat.rotation.z = -bank * alphaI;
+      lathe(seat, M.ironCut, [[r,0],[r+.001,0],[r+.001,.004],
+        [r-faceWidth,.004],[r-faceWidth,faceRise],[r,0]], 'y',0,0,0,32);
+      // The fixed guide and spring platform share the moving valve's axis.
+      // This support profile and the guide clearance are reconstructed.
+      const guide = E.STEM_R+.00005;
+      lathe(seat, M.aluCut, [[guide,.016],[.008,.016],[.007,.030],
+        [.0115,springSeat-.003],[.0115,springSeat],[.0055,springSeat],
+        [.0055,.050],[guide,.050],[guide,.016]], 'y',0,0,0,32);
+    }
     floorHoles.push(circlePts(0, -zc, 0.0075, 14));
   }
   extrude(head, alu, shape([[-0.12, -BZ1], [0.12, -BZ1], [0.12, -BZ0], [-0.12, -BZ0]], floorHoles), 0.014, 'y', 0, HY0 + 0.007, 0);
@@ -281,7 +305,9 @@ export function buildEngine(PT) {
     }
   }
   for (const z of [-0.2, -0.05, 0.1, 0.24]) box(head, alu, 0.005, 0.06, 0.006, 0.125, HY0 + 0.05, z);
-  box(head, M.steelDarkCut, 0.246, 0.0015, BZ1 - BZ0, 0, DECK + 0.0007, 0); // head gasket
+  // The old unperforated gasket ran across the combustion chambers.
+  extrude(head, M.steelDarkCut, shape([[-.123,-BZ1],[.123,-BZ1],[.123,-BZ0],[-.123,-BZ0]],
+    deckHoles), .0015, 'y', 0, DECK+.00075, 0);
   // ===== camshaft cover / bearing ladder
   const cc = part('eng_camcover', 'Camshaft cover', 'engine',
     'On this engine the cam cover is a large aluminium casting that also forms the top halves of all the camshaft bearings, so it has to come off to remove the cams. Bolts run all around it and between the spark plug holes.', PT,
@@ -306,18 +332,22 @@ export function buildEngine(PT) {
   box(ocap, M.plastic, 0.034, 0.008, 0.008, 0.078, 0.414, -0.135);
 
   // ===== camshafts (rotate) with lobes, journals and pulleys
-  const alphaI = Math.atan2(CAMX - VIN, CAMY - (HY0 + 0.004));
-  const LC = Math.hypot(CAMX - VIN, CAMY - (HY0 + 0.004));
   E.ALPHA = alphaI; E.LC = LC;
-  const lobeShape = (Lmax) => {
-    const pts = [];
-    for (let i = 0; i < 72; i++) {
-      const f = -180 + (i / 72) * 360;
-      const r = 0.016 + (Math.abs(f) < 60 ? Lmax * (0.5 + 0.5 * Math.cos((Math.PI * f) / 60)) : 0);
-      pts.push([r * Math.sin(f * D2R), -r * Math.cos(f * D2R)]);
-    }
-    return shape(pts);
-  };
+  const baseRadius = .016;
+  // The lobe flanks and timing are illustrative. The face of a flat bucket
+  // follows the furthest projected point of the rotating lobe, not its radius
+  // on the stem axis. Use the very same points for the mesh and animation.
+  const lobePoints = lift => Array.from({length:360}, (_,i) => {
+    const f=(i-180)*D2R;
+    const r=baseRadius+(Math.abs(f)<Math.PI/3 ? lift*(.5+.5*Math.cos(3*f)) : 0);
+    return [r*Math.sin(f), -r*Math.cos(f)];
+  });
+  function bucketLift(points, angle) {
+    const sx=-Math.sin(angle), sy=-Math.cos(angle);
+    let reach=baseRadius;
+    for (const p of points) reach=Math.max(reach, p[0]*sx + p[1]*sy);
+    return reach-baseRadius;
+  }
   const cams = [];
   for (const [id, nm, cx, peak, tilt, Lmax] of [['eng_camin', 'Inlet camshaft', CAMX, 450, -alphaI, E.LIFT_IN], ['eng_camex', 'Exhaust camshaft', -CAMX, 270, alphaI, E.LIFT_EX]]) {
     const cp = part(id, nm, 'engine',
@@ -327,34 +357,56 @@ export function buildEngine(PT) {
     const cm = dyn(grp(cp, cx, CAMY, 0));
     cyl(cm, M.steel, 0.0125, 0.0125, BZ1 - BZ0 + 0.03, 'z', 0, 0, 0.012, 16);
     for (const z of MAINZ) cyl(cm, M.steel, 0.0144, 0.0144, 0.016, 'z', 0, 0, z, 20);
-    const ls = lobeShape(Lmax);
+    const points = lobePoints(Lmax), ls = shape(points), phases = [];
     CYLZ.forEach((zc, k) => {
       const ph = ((E.FIRE[k] + peak) / 2) * D2R + tilt;
+      phases.push(ph);
       for (const s of [1, -1]) { const lm = extrude(cm, M.iron, ls, 0.013, 'z', 0, 0, zc + s * VOFF); lm.rotation.z = ph; }
     });
-    cams.push(cm);
+    cams.push({shaft:cm, points, phases});
   }
   // ===== valves, tappets and springs (instanced)
-  const valveSet = (Lr) => {
-    const v = new THREE.LatheGeometry([[0, -0.0015], [Lr, -0.0015], [Lr + 0.0003, 0.0006], [Lr * 0.62, 0.004], [0.0035, 0.012], [0.003, 0.014], [0.003, 0.0835], [0, 0.0835]].map(([a, b]) => new THREE.Vector2(a, b)), 24);
-    const ret = new THREE.CylinderGeometry(0.0095, 0.007, 0.003, 18); ret.translate(0, 0.0752, 0);
-    const bk = new THREE.CylinderGeometry(0.0145, 0.0145, 0.012, 22); bk.translate(0, 0.0895, 0);
-    return mergeGeometries([v.toNonIndexed(), ret.toNonIndexed(), bk.toNonIndexed()]);
-  };
-  const springGeo = coilGeo(0.0085, 0.0013, 0.0338, 6.5, 120);
+  const bucketTop = LC - baseRadius;
+  const retainerY = .088, springLength = retainerY - springSeat;
+  function valveSet({radius:r, length}) {
+    const stem=E.STEM_R, tip=length-.0015, bucket=E.TAPPET_R;
+    const turn = profile => new THREE.LatheGeometry(
+      profile.map(([x,y])=>new THREE.Vector2(x,y)),32).toNonIndexed();
+    const valve=turn([[0,-.0015],[r,-.0015],[r,0],[r-faceWidth,faceRise],
+      [.008,.004],[.004,.009],[stem,.014],[stem,tip],[0,tip]]);
+    const retainer=turn([[stem,retainerY],[.010,retainerY],[.0105,retainerY+.003],
+      [stem,retainerY+.003],[stem,retainerY]]);
+    // Inverted bucket with a hollow skirt around the retainer and spring.
+    const cup=turn([[0,tip],[bucket-.0015,tip],[bucket-.0015,bucketTop-.019],
+      [bucket,bucketTop-.019],[bucket,bucketTop],[0,bucketTop]]);
+    return mergeGeometries([valve,retainer,cup]);
+  }
+  const springGeo = coilGeo(.0085, .0013, springLength, 6.5, 120);
+  // Scale the wire envelope, including the end coils, to the support faces.
+  springGeo.computeBoundingBox();
+  const bounds = springGeo.boundingBox;
+  const springScale = springLength / (bounds.max.y - bounds.min.y);
+  springGeo.translate(0,-bounds.min.y,0);
+  springGeo.scale(1,springScale,1);
   const valves = [];
-  for (const [id, nm, x, tilt, Lr] of [['eng_valvesin', 'Inlet valves, springs and tappets', VIN, -alphaI, 0.0158], ['eng_valvesex', 'Exhaust valves, springs and tappets', VEX, alphaI, 0.0138]]) {
+  for (const [id, nm, x, tilt, dims, cam, lift] of [
+    ['eng_valvesin', 'Inlet valves, springs and tappets', VIN, -alphaI, E.INLET, cams[0], E.LIFT_IN],
+    ['eng_valvesex', 'Exhaust valves, springs and tappets', VEX, alphaI, E.EXHAUST, cams[1], E.LIFT_EX]]) {
     const vp = part(id, nm, 'engine',
       x > 0 ? 'Ten inlet valves let the air and fuel mixture into the cylinders. Each sits under a bucket tappet and is closed by its own coil spring. They are larger than the exhaust valves because it is harder to get air in than to push exhaust out.'
         : 'Ten exhaust valves let burnt gas out into the exhaust manifold. They run much hotter than the inlet valves, so they are smaller and made from heat-resistant steel.', PT,
-      { explode: V(x > 0 ? 0.06 : -0.06, 0.33, 0) });
-    const vm = new THREE.InstancedMesh(valveSet(Lr), M.steel, 10);
+      { explode: V(x > 0 ? 0.06 : -0.06, 0.33, 0), specs: specs({
+        'Valve length': (dims.length*1000).toFixed(2)+' mm', 'Head diameter': dims.radius*2000+' mm',
+        'Stem diameter': (E.STEM_R*2000).toFixed(2)+' mm', 'Face angle': E.FACE_DEG+'°',
+        'Bucket diameter': E.TAPPET_R*2000+' mm', 'Peak lift': (lift*1000).toFixed(2)+' mm'
+      }) });
+    const vm = new THREE.InstancedMesh(valveSet(dims), M.steel, 10);
     const sm = new THREE.InstancedMesh(springGeo, M.spring, 10);
     vm.frustumCulled = sm.frustumCulled = false;
     vp.add(vm); vp.add(sm);
     const list = [];
-    CYLZ.forEach((zc, k) => { for (const s of [1, -1]) list.push({ k, pos: V(x, HY0 + 0.004, zc + s * VOFF) }); });
-    valves.push({ vm, sm, list, tilt, inlet: x > 0 });
+    CYLZ.forEach((zc, k) => { for (const s of [1, -1]) list.push({ k, pos: V(x, seatY, zc + s * VOFF) }); });
+    valves.push({ vm, sm, list, tilt, cam });
   }
   // ===== spark plugs and coils
   const plugs = part('eng_plugs', 'Spark plugs', 'electrical', 'One plug sits in the middle of each combustion chamber between the four valves, deep in a tube through the head.', PT, { explode: V(0, 0.5, 0) });
@@ -596,13 +648,11 @@ export function buildEngine(PT) {
   }
 
   // bake static parts later (app calls bakeAll); bake the moving assemblies now
-  for (const g of [crank, fw, cin, cex, tn, idl, wp, dm, altPul, acPul, atn, ...cams, ...anim.pistons.map((p) => p.m), ...anim.rods.map((p) => p.m)]) bake(g);
+  for (const g of [crank, fw, cin, cex, tn, idl, wp, dm, altPul, acPul, atn, ...cams.map(c=>c.shaft), ...anim.pistons.map((p) => p.m), ...anim.rods.map((p) => p.m)]) bake(g);
 
   // ---------------------------------------------------------------- animation
   const tmpM = new THREE.Matrix4(), tmpQ = new THREE.Quaternion(), tmpS = V(), tmpP = V(), zAxis = V(0, 0, 1), yv = V();
-  const profile = (d, Lmax) => (Math.abs(d) < 120 ? Lmax * (0.5 + 0.5 * Math.cos((Math.PI * d) / 120)) : 0);
   function update(theta, vvtDeg = 0) {
-    const deg = (theta / D2R) % 720;
     crank.rotation.z = -theta; fw.rotation.z = -theta; dm.rotation.z = -theta;
     for (const { m, zc, k } of anim.pistons) {
       const a = theta - (E.FIRE[k] % 360) * D2R;
@@ -613,8 +663,8 @@ export function buildEngine(PT) {
       m.position.set(CR * Math.sin(a), CR * Math.cos(a), zc);
       m.rotation.z = Math.asin((CR * Math.sin(a)) / ROD);
     }
-    cams[0].rotation.z = -(theta + vvtDeg * D2R) / 2;
-    cams[1].rotation.z = -theta / 2;
+    cams[0].shaft.rotation.z = -(theta + vvtDeg * D2R) / 2;
+    cams[1].shaft.rotation.z = -theta / 2;
     for (const p of anim.pulleys) {
       if (p.crank) continue;
       if (p.cam) p.m.rotation.z = -theta / 2;
@@ -622,17 +672,17 @@ export function buildEngine(PT) {
     }
     for (const b of anim.belts) b.mat.map.offset.x = (theta * b.r) / b.pitch;
     for (const set of valves) {
-      const Lmax = set.inlet ? E.LIFT_IN : E.LIFT_EX, peak = set.inlet ? 450 : 270, adv = set.inlet ? vvtDeg : 0;
+      const {cam} = set;
       tmpQ.setFromAxisAngle(zAxis, set.tilt);
+      let L=0;
       set.list.forEach((v, i) => {
-        let c = (((deg - E.FIRE[v.k] + adv) % 720) + 720) % 720;
-        let d = c - peak; if (d > 360) d -= 720; if (d < -360) d += 720;
-        const L = profile(d, Lmax);
+        // The two lobes of a cylinder share the same phase, including VVT.
+        if (i%2===0) L=bucketLift(cam.points, cam.phases[v.k]+cam.shaft.rotation.z-set.tilt);
         yv.set(0, -L, 0).applyQuaternion(tmpQ);
         tmpP.copy(v.pos).add(yv); tmpS.set(1, 1, 1);
         tmpM.compose(tmpP, tmpQ, tmpS); set.vm.setMatrixAt(i, tmpM);
-        yv.set(0, 0.040, 0).applyQuaternion(tmpQ);
-        tmpP.copy(v.pos).add(yv); tmpS.set(1, (0.0338 - L) / 0.0338, 1);
+        yv.set(0, springSeat, 0).applyQuaternion(tmpQ);
+        tmpP.copy(v.pos).add(yv); tmpS.set(1, (springLength - L) / springLength, 1);
         tmpM.compose(tmpP, tmpQ, tmpS); set.sm.setMatrixAt(i, tmpM);
       });
       set.vm.instanceMatrix.needsUpdate = true; set.sm.instanceMatrix.needsUpdate = true;
