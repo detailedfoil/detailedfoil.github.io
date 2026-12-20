@@ -1,5 +1,11 @@
 # Current V50 handover
 
+## Gallery renderer on PR #4
+
+Work continues on `claude/stoic-heisenberg-3fk9zo` from 9a29028. Leave PR #4 open for owner approval. Follow README.md to run scripts/render_gallery.py. It uses the workshop's test API and the earlier orbit camera formula. Frame 0 is front three-quarter, 6 is the driver's side, 18 is the rear and 42 is the front. Render all frames after body changes and refresh affected views after mechanical changes.
+
+Chromium with SwiftShader passed checkV50() on the starting mesh (311 parts, 4514.39 × 1769.97 × 1452 mm). The script checkpoint precedes the image refresh. Next, verify and commit the 60 renders before adjusting the rear.
+
 ## Rebuilt exterior
 
 The 2004 UK Volvo V50 2.4i SE has right-hand drive, a five-speed manual and 311 selectable parts. The current branch includes the revised door openings and hinges, front and rear glass, roof rails, side and interior pillar trims, grille and lower intakes, lamp housings, hatch, rear bumper and sculpted wheels. See research/Geometry.md for the drawings, photographic references and estimated stations. All 48 exterior frames and eight other views have been rendered again.
