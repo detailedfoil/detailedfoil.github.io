@@ -1,8 +1,8 @@
 # Current V50 handover
 
-## Exterior checkpoint on main
+## Rebuilt exterior
 
-The 2004 UK Volvo V50 2.4i SE has right-hand drive, a five-speed manual and 311 selectable parts. The exterior update covers the bumpers and body sides, grille and badge, quarter glass, headlamps, tail lamps, door mirrors with working indicators and five-spoke wheels. The gallery and parts list have been refreshed. Before editing, check remote branches, recent commits and open V50 pull requests for newer work.
+The 2004 UK Volvo V50 2.4i SE has right-hand drive, a five-speed manual and 311 selectable parts. The current branch includes the revised door openings and hinges, front and rear glass, roof rails, side and interior pillar trims, grille and lower intakes, lamp housings, hatch, rear bumper and sculpted wheels. See research/Geometry.md for the drawings, photographic references and estimated stations. All 48 exterior frames and eight other views have been rendered again.
 
 ## Main journals and piston pins
 
