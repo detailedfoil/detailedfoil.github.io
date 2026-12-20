@@ -6,7 +6,7 @@ The 2004 UK Volvo V50 2.4i SE has right-hand drive, a five-speed manual and 311 
 
 ## Main journals and piston pins
 
-The engine changes are in [pull request #2](https://github.com/detailedfoil/detailedfoil.github.io/pull/2) on `claude/stoic-heisenberg-3fk9zo`, based on `main` at 82b2554. Check its status before resuming. While it is open, continue from the latest commit on that branch.
+These changes from [pull request #2](https://github.com/detailedfoil/detailedfoil.github.io/pull/2) are on main as of 5f369b5.
 
 Before the change, js/engine.js modelled 64 mm main journals in 64 mm housing bores, with the shells overlapping the bulkheads and caps. Pins were 22 × 66 mm in a 22.4 mm small end, with no piston bosses. W193 (engx18 and engx09, transcribed in research/Dimensions.csv) gives 65 mm journals and 21 × 57 mm pins. The workshop site itself was not reachable from the session, so the repository transcription was used.
 
@@ -18,20 +18,28 @@ The dimensions in `js/engine.js` use metres. The following figures are in millim
 - Each pin boss extends 12.5 to 28.5 mm from the cylinder centreline and connects to the underside of the crown. Its outer profile is reconstructed.
 - The 50 × 26 mm crankpins, 45 mm throw, 90 mm stroke, 147 mm rod centres and 83 mm bore are unchanged. The comparison and parts CSVs record the earlier model.
 
-## In progress: piston rings
+## Piston rings and skirt
 
-Branch `claude/stoic-heisenberg-3fk9zo`, restarted from main at 5f369b5, which already contains pull request #2 and the exterior rebuild. Findings from js/engine.js before any change:
+These changes are on branch `claude/stoic-heisenberg-3fk9zo`, restarted from main at 5f369b5, and are not merged yet. Main at 5f369b5 already contains pull request #2 and the exterior rebuild.
 
-- The three rings are open bands, each 1.6 mm wide, centred 25.5, 20.5 and 15.5 mm above the pin axis, with no grooves in the piston. W193 (engx08) gives 1.2, 1.5 and 2.0 mm.
-- The ring OD is 83.1 mm, which is 0.1 mm larger than the 83.0 mm liner bore, so the rings cut into the liner.
-- The piston is 82.8 mm from crown to skirt. W193 (engx06) gives skirt classes C, D and E from 82.950 to 82.980 mm, measured 12 mm above the skirt bottom. The modelled 83.000 mm bore is the bottom of class C (83.000 to 83.030 mm, engx04).
-- The research has no ring radial thickness, groove depth, groove positions or land heights. Those stay reconstructed.
+Before the change, the three rings were 1.6 mm open bands at 83.1 mm OD. That is 0.1 mm larger than the 83.0 mm liner, so they cut into it. The piston had no grooves and was 82.8 mm from crown to skirt.
+
+Changes in js/engine.js, named in `E` (figures in millimetres):
+
+- `RINGS`: the top, second and oil rings are 1.2, 1.5 and 2.0 mm wide (W193 engx08). They are now solid rings, each in its own groove cut into the piston lands.
+- `RING_OR`: the ring OD is 82.99 mm, 0.005 mm radially inside the 83.000 mm bore (the bottom of class C, engx04). The rings meet the bore without overlapping it.
+- `SKIRT_R`: below the oil ring groove the skirt is 82.955 mm, the middle of class C (82.950 to 82.960, engx06), to match the modelled class C bore. The lands stay at 82.8 mm.
+- Selecting a piston now lists its ring widths, pin size and skirt class.
+- Reconstructed, not in the research: the ring centres (25.5, 20.5 and 15.5 mm above the pin axis, unchanged), the 3 mm radial ring wall, the 3.2 mm groove depth, the 0.02 mm axial groove clearance and the land diameter. Ring end gaps are not modelled.
 
 ## Next task
 
-Piston rings in js/engine.js. Compare the three ring grooves with the W193 ring widths in research/Dimensions.csv (1.2, 1.5 and 2.0 mm, engx08) and the 83 mm bore classes. Keep the 21 × 57 mm pins, bosses and 90 mm stroke. Check the cutaway through two revolutions. Leave the valve train and accessory belts for later passes. For a separate pass, investigate the reported overlap of the 84 mm rear crank flange with the 72 mm rear end-plate bores.
+The exterior comes first for now, at the owner's request. See the exterior section of this handover for the current task. The mechanical queue resumes afterwards with the rear crank flange: the 84 mm flange (`cyl(crank, …, 0.042, …)` centred at z −0.258) passes through the 72 mm rear end-plate bores of the block and bedplate. After that comes the valve train: 32 mm tappets and 8.68 and 9.05 mm peak cam lift (engx13 and engx14).
 
 ## Verification
+
+Piston rings, tested in headless Chromium with SwiftShader: 311 parts, no build or console errors, and `checkV50()` passed. In the cutaway, over 720° in 5° steps, every piston travelled 90 mm, the pins stayed on the small ends and the big ends on the crankpins (zero offset). Sampled every 90°, no piston, ring or boss vertex came further than 41.495 mm from its cylinder axis, inside the 41.5 mm liner radius. A close-up with the block hidden shows the three rings in their grooves, widening from top to bottom. The fallback gallery images were not rendered again.
+
 
 Claude tested the engine in Chromium with SwiftShader at 5° intervals over 720°. The rod ends stayed aligned with the piston pins and crankpins. The 1.5 mm axial gap on either side of each 22 mm small end comes from the geometry. The piston skirt hides the bosses in the assembled cutaway. The fallback images still show the previous internal geometry.
 
