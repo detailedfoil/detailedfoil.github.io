@@ -19,7 +19,8 @@ S.wmax = mono([[-2.5,.853],[-2.1,.865],[-1.73,.871],[-1.55,.8765],[-1.28,.8766],
 S.dLow = mono([[0.10, 0.16], [0.17, 0.085], [0.195, 0.055], [0.215, 0.036], [0.24, 0.022], [0.28, 0.012], [0.34, 0.006], [0.45, 0.002], [0.58, 0], [2, 0]]);
 S.dUp = mono([[-1, 0], [-0.3, 0], [-0.15, 0.002], [-0.07, 0.0065], [-0.02, 0.0115], [-0.006, 0.0145], [0.0, 0.0165], [0.008, 0.0205], [0.03, 0.029], [0.07, 0.042], [0.12, 0.058], [0.18, 0.080], [0.26, 0.112], [0.40, 0.18]]);
 // Behind the rear wheels the lower body tapers at about 0.2 m per metre (plan drawing). wLow fades this out between the shoulder (0.95 m) and 1.25 m, so the roof and glasshouse keep their width.
-// The bumper corners step in under the tail lamp feet (owner supplied photos, not in the repository): about 45 mm from X -2.06 m back, nothing at the wheel arch.
+// The bumper steps in under the lamp feet by about 45 mm from X -2.06 m back, fading to zero at the wheel arch.
+// Source: owner supplied photos (not in the repository).
 S.bst = mono([[-2.5, 0.045], [-2.06, 0.045], [-1.97, 0.034], [-1.9, 0.015], [-1.83, 0], [2.4, 0]]);
 S.wtr = mono([[-2.5, 0.233], [-2.2, 0.147], [-2.05, 0.111], [-1.95, 0.089], [-1.85, 0.072], [-1.75, 0.057], [-1.65, 0.043], [-1.55, 0.0265], [-1.42, 0], [2.4, 0]]);
 S.kUp = mono([[-2.5, 0.75], [-2.0, 0.6], [-1.6, 0.55], [-1.2, 0.7], [-0.9, 1.0], [0.9, 1.0], [1.3, 1.15], [2.4, 1.2]]);
@@ -1097,7 +1098,7 @@ export function buildBody(ctx) {
   sweep(spoiler,P,trail,[[-.035,-.014],[-.025,.009],[.015,.011],[.041,.003],[.042,-.014],[.008,-.018]],V(0,1,0),true,true);
   rbox(spoiler,stop,.012,.019,.347,.005,-1.925,1.345,0);
   // Handle bar above the plate: a slim moulding standing about 12 mm proud of the tailgate skin and 765 mm wide,
-  // measured on the owner's photos. That car has no chrome strip on the bar, so none is drawn.
+  // measured from owner supplied photos (not in the repository). The bar has no chrome strip.
   rbox(tg.g,P,.018,.061,.765,.007,rearHit(.881,0).x-.0025,.881,0);
   function lettering(label,y,z,width,height){
     const map=canvasTex(512,96,(g,w,h)=>{
@@ -1111,7 +1112,7 @@ export function buildBody(ctx) {
     const badge=addMesh(tg.g,new THREE.PlaneGeometry(width,height),metal,...at.toArray());
     badge.lookAt(at.clone().add(N));
   }
-  // Badge places and sizes back-projected from the owner's photos with the camera fitted to the plate: VOLVO in serif
+  // Badge positions and sizes from owner supplied photos (not in the repository). VOLVO in serif
   // capitals on the bar, V50 and 2.4i level with the plate's lower half beside the lamps (z within about 20 mm,
   // as the phone lens is not calibrated).
   lettering('VOLVO',.892,0,.168,.045);lettering('V50',.749,-.479,.104,.049);lettering('2.4i',.755,.525,.068,.038);

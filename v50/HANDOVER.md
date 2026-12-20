@@ -1,8 +1,14 @@
 # Current V50 handover
 
+## Next task
+
+PR #4 is open on `claude/stoic-heisenberg-3fk9zo`. Leave it unmerged until the owner approves. Read the latest commits first. The gallery renderer, rear details, flange and valve train are complete for this pass. Main and the live Pages site have not been changed.
+
+Check the auxiliary drive in js/engine.js against P28 in research/Parts-diagrams.csv and research/Part-numbers.csv. The model uses one path from crank to compressor, alternator and tensioner. P28 lists two candidate belts (30777530 and 30777531) and two tensioners. Confirm the early 2.4i application, groove planes and routing before changing the model. If unconfirmed, record the missing evidence. The historic comparison and model-parts CSVs remain baseline snapshots.
+
 ## Valve train on PR #4
 
-This work is on `claude/stoic-heisenberg-3fk9zo`, unmerged. Keep PR #4 open for the owner. The fallback frames and catalogue are being regenerated after the valve changes.
+This work is on `claude/stoic-heisenberg-3fk9zo`, unmerged. Keep PR #4 open for the owner. All 60 fallback views and the part catalogue were regenerated for the valve train in dcac869. A separate spin18 export produced byte-identical image and catalogue files in the same browser. At 390 × 844 with WebGL disabled, Chromium loaded all 48 angles including wraparound and all 12 detail views. Both tappet entries showed the revised values in the 311-part catalogue.
 
 The nominal figures come from the existing W193 transcription in research/Dimensions.csv (engx11, engx13 and engx14). This is a 2005 North American workshop reference. Applicability to the particular UK engine remains to be confirmed.
 
@@ -19,7 +25,7 @@ In js/engine.js the same lobe points now define the rotating mesh and the positi
 
 Reconstructed in the engine frame, in mm. The seats moved from X ±27 to ±20 and Y 230.5 to 237.5 to fit the valve heads inside the bore and clear the piston crown. The paired offsets along Z remain ±18. The cam axes moved from Y 335 to 346 to fit the longer stems and bucket caps. The pulley centres, bearing ladder, timing belt and guard follow those axes. The cam base radius (16), flank shape, event timing, seat widths, port reliefs, guides, retainers and spring dimensions are model choices. The 45.5° angle applies to the valve face only. These checks provide no service clearance or real engine timing data.
 
-Chromium with SwiftShader passed checkV50() with 311 parts and unchanged body measurements. js/engine-checks.js sampled 720° of crank rotation in 2° steps at 0° and 20° inlet advance. Every valve reached its nominal lift, every spring stayed on its retainer and all 20 baked lobes tracked their buckets to within 0.001 mm. The smallest sampled vertical gap was 0.628 mm, conservatively extending the top of the modelled carbon layer across the entire piston. The separate 1° piston sweep measured 90 mm travel on all five cylinders and no measurable pin offset. Thirteen cutaway frames rendered without WebGL errors. A body field check placed the timing cover and pulleys inside the skin even with a 30 mm upward allowance.
+Chromium with SwiftShader passed checkV50() with 311 parts and unchanged body measurements. js/engine-checks.js sampled 720° of crank rotation in 2° steps at 0° and 20° inlet advance. Every valve reached its nominal lift, every spring stayed on its retainer and all 20 baked lobes tracked their buckets to within 0.001 mm. The smallest sampled vertical gap was 0.628 mm, conservatively extending the top of the modelled carbon layer across the entire piston. A separate local sweep at 1° crank increments for all 21 integer advance settings from 0° through 20° returned the same minimum and a maximum cam contact error of 0.00062 mm. The separate 1° piston sweep measured 90 mm travel on all five cylinders and no measurable pin offset. Thirteen cutaway frames rendered without WebGL errors. A body field check placed the timing cover and pulleys inside the skin even with a 30 mm upward allowance.
 
 ## Rear crank flange
 
@@ -41,7 +47,7 @@ The red cells now surround one continuous lower clear band. The circular reverse
 
 The two parking sensors sit below the grey insert. The sensor diameter (24 mm including rim), centres (440 mm high, 320 mm either side of centre) and black end return sections are illustrative. There are no measured locations for them in the project. The source for the existing measurements is owner supplied photos (not in the repository). Do not infer factory dimensions from this trim.
 
-Chromium with SwiftShader passed the extended checkV50() including the reverse, plate lamp isolation and brake light checks. The 311 parts measure 4514.15 × 1769.97 × 1452 mm excluding mirrors, handles and rails. The full gallery was rendered again with the revised rear. The rear, both three-quarter views and the night lights were checked. The crank and valve views will follow the mechanical changes.
+Chromium with SwiftShader passed the extended checkV50() including the reverse, plate lamp isolation and brake light checks. The 311 parts measure 4514.15 × 1769.97 × 1452 mm excluding mirrors, handles and rails. The full gallery was rendered again with the revised rear. The rear, both three-quarter views and the night lights were checked. The mechanical views were refreshed again after the valve changes.
 
 ## Rebuilt exterior
 
@@ -136,7 +142,7 @@ Still to fit at the rear, from a side depth map of the body panels against every
 
 ## Rear profile, lower half
 
-Branch `claude/stoic-heisenberg-3fk9zo`, not merged. The side drawing (628 mm load sill, 685 mm tailgate opening) and the owner's photos both show the bumper standing proud of the tailgate as a load ledge. The model had the tailgate panel almost flush with the bumper and 5 to 9 cm too far back. In js/body.js, `S.xtr` (the rear end's x at each height) now steps forward by about 70 mm between 0.59 and 0.64 m, holds the tailgate panel at about −2.224 m up to 0.95 m, and sweeps the lower bumper forward below 0.33 m. The tailgate's lower edge, the tail lamp feet and the bumper side edge moved up from 0.625 to 0.64 to 0.648 m. The number plate, handle bar, chrome strip, VOLVO letters and plate lamps now follow the tailgate skin with `rearHit` instead of fixed x values.
+Branch `claude/stoic-heisenberg-3fk9zo`, not merged. The side drawing (628 mm load sill, 685 mm tailgate opening) and measurements from owner supplied photos (not in the repository) both show the bumper standing proud of the tailgate as a load ledge. The model had the tailgate panel almost flush with the bumper and 5 to 9 cm too far back. In js/body.js, `S.xtr` (the rear end's x at each height) now steps forward by about 70 mm between 0.59 and 0.64 m, holds the tailgate panel at about −2.224 m up to 0.95 m, and sweeps the lower bumper forward below 0.33 m. The tailgate's lower edge, the tail lamp feet and the bumper side edge moved up from 0.625 to 0.64 to 0.648 m. The number plate, handle bar, chrome strip, VOLVO letters and plate lamps now follow the tailgate skin with `rearHit` instead of fixed x values.
 
 | Height (m) | 0.248 | 0.285 | 0.323 | 0.546 | 0.621 | 0.658 | 0.732 | 0.807 | 0.918 | 0.993 |
 |---|---|---|---|---|---|---|---|---|---|---|
@@ -150,7 +156,7 @@ The glass, roof end and spoiler above 1 m are covered under Upper rear below.
 
 ## Rear corners: lamp feet and bumper step
 
-Branch `claude/stoic-heisenberg-3fk9zo`, not merged. Moving the tailgate panel forward also pulled the rear corners forward at lamp height, so the outline at X −2.0 to −2.2 m fell 20 to 50 mm inside the plan drawing. The owner's photos also show the foot of each tail lamp standing about 5 to 6 cm further out than the bumper corner below it. The rear corner in `F()` is now fitted separately at the two heights, using the exact field outline (bisection on `F`, not mesh bins):
+Branch `claude/stoic-heisenberg-3fk9zo`, not merged. Moving the tailgate panel forward also pulled the rear corners forward at lamp height, so the outline at X −2.0 to −2.2 m fell 20 to 50 mm inside the plan drawing. Measurements from owner supplied photos (not in the repository) also show the foot of each tail lamp standing about 5 to 6 cm further out than the bumper corner below it. The rear corner in `F()` is now fitted separately at the two heights, using the exact field outline (bisection on `F`, not mesh bins):
 
 - Lamp height (0.64 to 0.95 m): flat face ±0.54 m (`S.zr0`), corner 0.54 m deep (`S.ar`), exponent 2.55 (`S.nr`). The face edge now sits just outside the tailgate's side edge (0.565 m).
 - Bumper height (up to 0.59 m): flat face ±0.48 m, corner 0.52 m deep, exponent 1.7, and `S.bst` narrows the lower body by 45 mm from X −2.06 m back, fading to nothing at −1.83 m by the wheel arch. The step fades out between 0.575 and 0.64 m, so it sits under the lamp feet.
@@ -169,7 +175,7 @@ Done: the parts that stood out of the rear after this change are refitted; see P
 
 ## Upper rear: roof end, raked glass and spoiler
 
-Branch `claude/stoic-heisenberg-3fk9zo`, not merged. Measured on the outer edge of the side drawing's silhouette, the roof rolls off behind X −1.6 m and the tailgate glass is raked about 35° from vertical. The model had a near-upright glass and the roof and spoiler running 10 to 23 cm too far back above 1.3 m. The owner's photos agree: with the plate camera, the spoiler lip and the top of the visible glass sat about 35 px (half resolution) too high. (The earlier profile script took an inner line of the drawing above 1 m, so its numbers there were wrong; this table uses the outer edge.)
+Branch `claude/stoic-heisenberg-3fk9zo`, not merged. Measured on the outer edge of the side drawing's silhouette, the roof rolls off behind X −1.6 m and the tailgate glass is raked about 35° from vertical. The model had a near-upright glass and the roof and spoiler running 10 to 23 cm too far back above 1.3 m. In owner supplied photos (not in the repository), with the plate camera, the spoiler lip and the top of the visible glass sat about 35 px (half resolution) too high. (The earlier profile script took an inner line of the drawing above 1 m, so its numbers there were wrong; this table uses the outer edge.)
 
 In js/body.js, `S.hr0` (roof centreline) now falls from 1.436 m at X −1.6 to 1.377 m at −1.9 and 1.28 m at −2.1, and `S.xtr` above 1 m follows the raked glass. The tailgate hinge line is one constant, `XH` (−1.85 m, was −1.985), used by the roof channels, `R.TGC`, the roof's rear edge and the tailgate's top edge; the tailgate pivots at (XH − 0.01, 1.405). The glass top is lowered to 1.30 m, the demister lines fit inside it, the spoiler sits on the new corner with its lip at about (−1.94, 1.35), the stop lamp is under the lip, and the roof rails' rear mounts moved from −1.825 to −1.70 m.
 
@@ -195,7 +201,7 @@ Branch `claude/stoic-heisenberg-3fk9zo`, not merged. Read again with a script on
 
 The drawing's band at 0.52 to 0.54 m stands 1 to 2 px (6 to 12 mm) behind its own 4514 mm length line, so the model puts the rub strip's face on the length line and the painted face 7 mm in front of it.
 
-The owner's photos, cast onto this skin through the camera fitted to the plate, put the grey textured plastic at about 0.485 to 0.585 m across the back and 0.48 m out each side. In the three-quarter photos its top edge sits about 6 cm below the lamp feet. It is the rub strip itself, and its top shelf reads as a ledge from above. The model now has:
+Measurements from owner supplied photos (not in the repository), projected using the camera fitted to the plate, put the grey textured plastic at about 0.485 to 0.585 m across the back and 0.48 m out each side. In the three-quarter photos its top edge sits about 6 cm below the lamp feet. It is the rub strip itself, and its top shelf reads as a ledge from above. The model now has:
 
 - A grey textured rub strip in one piece across the back (z ±0.48, 0.484 to 0.572 m, 7 mm proud). The body-colour moulding at 0.512 m now runs only outside |z| 0.45 m, round the corners to the wheel arches. Its two halves used to taper into the skin at the centre and left a notch.
 - Badges back-projected from the most square-on photo: VOLVO in serif capitals at 0.892 m on the bar, 168 mm wide; V50 at (0.749 m, z −0.479), 104 mm wide; 2.4i at (0.755 m, z 0.525), 68 mm wide. Heights hold within about 5 mm. Side positions hold within about 20 mm, as the phone lens is not calibrated. The VOLVO letters measured 24 mm left of the plate's centre, so the plate may be mounted off centre; the letters stay centred.
@@ -213,13 +219,13 @@ Branch `claude/stoic-heisenberg-3fk9zo`, not merged. js/body.js exports `SHAPE` 
 
 Side depth map after the refit (positive is inside the skin): bumper reinforcement 10 mm, headliner 19 mm, D-pillar trims 23 mm, boot side trims 24 mm, boot sill 26 mm, load cover 41 mm, load floor 41 mm, filler neck 43 mm. The rear arch liner reads −22 mm at its lip flange, which is the arch opening's flange and not a part through the paint. Rays from behind between 0.32 and 0.75 m meet only body panels. At the front, the washer reservoir is gone from the depth map; the undertray and slam panel still read outside at about 0.205 m, below the bumper line, where the map is unreliable, and renders show them tucked under.
 
-## Next task
+## Exterior backlog and decisions
 
 Body shape first, then fit the parts. The owner prefers this order, so parts are refitted once, after the shape settles.
 
 1. Checked, left as is: both axle stations are about 22 mm per side wider in plan than the drawing (model 878 to 880 mm, drawing 853 to 858 mm). The model's tyres reach 874.9 mm (front) and 872.9 mm (rear) from the centreline, which the published tracks (1535 and 1531 mm) and 205 mm tyres put there. Narrowing the body to the drawing would leave the tyres about 2 cm outside it, so the drawing is taken to be narrow at the axles.
 2. Done: the top of the tailgate now follows the side drawing (see Upper rear).
-3. There is no orthographic front or rear elevation. The front uses the UK brochure photo. The owner supplied photos of the rear of the real car. They stay out of the repository, and only these derived findings are recorded here. A camera was fitted to the number plate (520 × 111 mm) in the most square-on photo, the model was rendered from the same camera, and the two were compared:
+3. There is no orthographic front or rear elevation. The front uses the UK brochure photo. Rear measurements come from owner supplied photos (not in the repository). A camera was fitted to the number plate (520 × 111 mm) in the most square-on photo, the model was rendered from the same camera, and the two were compared:
    - The tail lamps run from the bumper ledge up to the underside of the roof spoiler, as the model already has.
    - The bumper carries a wide, flat load ledge with a grey protective strip, standing proud of the tailgate's lower edge. From the camera it reads about 8 cm deep. The model's bumper top is a narrow edge. Done: see Rear profile, lower half.
    - The spoiler is deeper and the visible glass top lower than the model's. The spoiler's rear face plus the glass's black band is about 110 px taller in the photo, roughly 8 to 12 cm. Done: see Upper rear.
@@ -231,13 +237,13 @@ Body shape first, then fit the parts. The owner prefers this order, so parts are
 
 The bonnet inner panel is 30 mm deep, so it overlaps the release cable (12 mm below the skin) and the slam panel (20 mm below the skin). This is hidden while the bonnet is closed.
 
-The rear crank flange and valve train have been updated. Next, finish the mechanical gallery refresh. Then check the auxiliary drive against P28 before changing belt routing.
+The rear crank flange and valve train have been updated. The auxiliary drive is next. See the current checkpoint at the top.
 
 ## Verification
 
-Rear bumper details and parts refit, tested in headless Chromium with SwiftShader: 311 parts, no build or console errors, and `checkV50()` passed (body length 4514 mm). The rear profile was read again on the outer edge of the side drawing (table above). Camera-matched renders at full resolution were compared with the owner's most square-on photo for the badges, bar, plate and rub strip, and a three-quarter render with the three-quarter photos. Side depth maps front and rear and rays from behind were checked (see Parts refitted to the new body). The closest-contact list is unchanged: only the door frames, cowl, sides and firewall at x < 1.06 m.
+Rear bumper details and parts refit, tested in headless Chromium with SwiftShader: 311 parts, no build or console errors, and `checkV50()` passed (body length 4514 mm). The rear profile was read again on the outer edge of the side drawing (table above). Camera-matched renders at full resolution were compared with the square-on view from owner supplied photos (not in the repository) for the badges, bar, plate and rub strip, and a three-quarter render with the three-quarter photos. Side depth maps front and rear and rays from behind were checked (see Parts refitted to the new body). The closest-contact list is unchanged: only the door frames, cowl, sides and firewall at x < 1.06 m.
 
-Upper rear, tested in headless Chromium with SwiftShader: 311 parts, no build or console errors, and `checkV50()` passed (body length 4514 mm, roof height 1452 mm). The rear silhouette was compared with the outer edge of the side drawing (table above), the camera-matched render with the owner's photo, and the tailgate was opened and compared with the previous checkpoint.
+Upper rear, tested in headless Chromium with SwiftShader: 311 parts, no build or console errors, and `checkV50()` passed (body length 4514 mm, roof height 1452 mm). The rear silhouette was compared with the outer edge of the side drawing (table above), the camera-matched render with owner supplied photos (not in the repository), and the tailgate was opened and compared with the previous checkpoint.
 
 Rear corners, tested in headless Chromium with SwiftShader: 311 parts, no build or console errors, and `checkV50()` passed (body length 4514 mm). Exact field outlines were compared with the plan drawing (table above), the side profile is unchanged from the previous checkpoint, and rear, three-quarter, side, close-up and wireframe renders were checked with the rear interior and chassis parts hidden.
 
