@@ -492,7 +492,80 @@ export function frontPillarEdges(s) {
 }
 
 // ============================================================== build
+// Door furniture is mounted in the local frame of each moving door.
+// The manual RHD reference shows a silver pull, two lock buttons and a
+// narrow inlay along the armrest. The rear fittings are reconstructed.
+function speakerMaterial(){
+  const map=canvasTex(512,512,(g,w,h)=>{
+    g.fillStyle='#303032';g.fillRect(0,0,w,h);
+    for(let j=0;j<56;j++)for(let i=0;i<48;i++){
+      const x=(i+(j%2)*.5)*w/48,y=j*h/56;
+      g.fillStyle='#47484a';g.beginPath();g.arc(x,y+.8,4,0,Math.PI*2);g.fill();
+      g.fillStyle='#090a0b';g.beginPath();g.arc(x,y,3.8,0,Math.PI*2);g.fill();
+    }
+  });
+  return new THREE.MeshStandardMaterial({map,roughness:.72});
+}
+function doorFurniture(card,anchor,front,s,dark,grille){
+  const w=front?1.04:.596, driver=front&&s>0;
+  const panel=grp(card,anchor,0,0);
+  rbox(panel,M.dash,w,.652,.06,.025,0,.631,.77*s);
+  rbox(panel,M.leather,w-.045,.252,.04,.019,0,.786,.732*s);
+  rbox(panel,M.dash,w-.038,.075,.069,.023,0,.931,.744*s);
+  rbox(panel,dark,w-.072,.004,.008,.002,0,.903,.711*s);
+
+  // Soft top rail, curved armrest, contrasting strip and recessed grab.
+  const span=w*.39, end=front?.171:.164;
+  const path=sp3([[-span,.653,.745],[-span*.88,.653,.712],[-span*.55,.657,.702],
+    [0,.655,.702],[end,.655,.702],[end+.022,.651,.710],[end+.045,.646,.737]]
+    .map(([x,y,z])=>V(x,y,z*s)),.012);
+  sweep(panel,M.leather,path,ellProf(.113,.068,20),V(0,1,0),true,true);
+  rbox(panel,M.aluTrim,end+span*.58,.022,.077,.01,(end-span*.58)/2,.68,.688*s);
+  rbox(panel,dark,front?.164:.102,.012,.044,.006,front?-.100:-.057,.689,.687*s);
+  rbox(panel,M.trim,front?.153:.094,.008,.035,.004,front?-.100:-.057,.694,.687*s);
+
+  const sx=front?.081:.103;
+  rbox(panel,dark,front?.175:.081,.012,.061,.006,sx,.691,.687*s);
+  for(const z of driver?[.674,.7]:[.687]){
+    for(const x of driver?[.038,.085]:[sx]){
+      rbox(panel,M.plasticGrey,.04,.01,.021,.003,x,.699,z*s,0,0,-.08);
+      rbox(panel,M.trim,.032,.008,.020,.002,x,.702,z*s,0,0,.13);
+      box(panel,M.satin,.003,.001,.012,x+.009,.7075,z*s);
+    }
+  }
+  if(driver){
+    cyl(panel,M.plasticGrey,.018,.018,.006,'y',.14,.699,.687,26);
+    cyl(panel,M.trim,.015,.015,.007,'y',.14,.703,.687,26);
+    for(let i=0;i<4;i++){
+      const a=i*Math.PI/2;
+      box(panel,M.satin,.003,.001,.003,.14+.011*Math.cos(a),.707,.687+.011*Math.sin(a));
+    }
+  }
+
+  // Trapezoidal release lever, let into a dark surround.
+  const latch=grp(panel,front?.101:.104,.827,0);
+  const recess=[[-.111,-.04],[.084,-.04],[.084,.043],[-.062,.043],[-.085,.028]];
+  extrude(latch,M.trim,shape(recess),.018,'z',0,0,.707*s,.005);
+  extrude(latch,dark,shape(recess.map(([x,y])=>[x*.94,y*.87])),.01,'z',0,0,.698*s,.003);
+  const handle=[[-.093,-.028],[.023,-.028],[.023,-.006],[-.05,-.006],[-.068,.013]];
+  extrude(latch,M.satin,shape(handle),.02,'z',0,0,.684*s,.003);
+  if(front)for(const y of [-.016,.016]){
+    rbox(latch,M.plasticGrey,.032,.028,.012,.004,.056,y,.688*s);
+    box(latch,M.satin,.011,.008,.001,.056,y-.003,.681*s);
+    tube(latch,M.satin,[[.052,y,.681*s],[.052,y+.006,.681*s],
+      [.056,y+.009,.681*s],[.06,y+(y>0?0:.006),.681*s]],.001,8,5);
+  }
+  const pocket=front?.437:.292,x=front?-.104:-.092;
+  rbox(panel,M.dash,pocket,.126,.083,.024,x,.413,.713*s);
+  rbox(panel,dark,pocket-.043,.009,.045,.004,x,.476,.705*s);
+  const speakerX=front?.267:.167, radius=front?.087:.074;
+  cyl(panel,M.trim,radius+.007,radius+.007,.028,'z',speakerX,.475,.732*s,48);
+  cyl(panel,grille,radius,radius,.006,'z',speakerX,.475,.717*s,48);
+  torus(panel,M.plasticGrey,radius+.001,.0022,'z',speakerX,.475,.714*s,48,6);
+}
+
 export function buildBody(ctx) {
+  const speakerGrille=speakerMaterial();
   const root = ctx.root;
   const T0 = performance.now();
   const P = M.paint, GM = M.paintInner;
@@ -1014,19 +1087,7 @@ export function buildBody(ctx) {
       moulding(d.g,SV(line,s),.008);
       const card=part('b_card_'+id,(front?'Front':'Rear')+' door trim, '+sideName(s),'interior','The moulded door card carries a padded armrest, a storage pocket, a speaker grille and the window controls.',d.g,{explode:V(0,0,-s*.25)});
       const w=front?1.04:.596;
-      rbox(card,M.dash,w,.652,.06,.025,anchor,.631,.77*s);
-      rbox(card,M.leather,w-.044,.247,.039,.018,anchor,.788,.731*s);
-      rbox(card,M.dashLight,w-.06,.052,.057,.019,anchor,.934,.753*s);
-      rbox(card,M.leather,w*.74,.073,.106,.026,anchor-.036,.652,.713*s);
-      rbox(card,M.aluTrim,.186,.049,.022,.01,anchor+.183,.844,.708*s);
-      rbox(card,dark,.125,.031,.011,.005,anchor+.176,.844,.695*s);
-      rbox(card,M.satin,.108,.015,.015,.006,anchor+.196,.845,.683*s);
-      rbox(card,M.dash,.412,.114,.083,.024,anchor-.118,.417,.713*s);
-      rbox(card,dark,.376,.01,.045,.004,anchor-.118,.474,.705*s);
-      for(let j=0;j<(id==='fr'?4:1);j++)rbox(card,M.trim,.032,.009,.025,.004,anchor+.141-.041*j,.691,.7*s);
-      const sx=anchor+.263;
-      cyl(card,M.grilleMesh,.087,.087,.028,'z',sx,.472,.732*s,22);
-      torus(card,M.aluTrim,.087,.004,'z',sx,.472,.716*s,28,6);
+      doorFurniture(card,anchor,front,s,dark,speakerGrille);
       rbox(card,red,.06,.025,.012,.005,anchor-w*.39,.373,.734*s);
       for(let hy of [.412,.814])rbox(d.g,M.iron,.03,.054,.047,.006,front?.892:B_POST-.016,hy,.81*s);
       bake(d.g);

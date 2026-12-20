@@ -287,18 +287,54 @@ function dialCap(name) {
     }
   })});
 }
-// seat cloth: plain bolsters, ribbed centre insert between u 0.3 and 0.7, piping at the seams
-function seatTex() {
-  return canvasTex(256, 256, (g, w, h) => {
-    g.fillStyle = '#2a2b2e'; g.fillRect(0, 0, w, h);
-    const id = g.getImageData(0, 0, w, h), d = id.data;
-    for (let i = 0; i < d.length; i += 4) { const n = (Math.random() - 0.5) * 18; d[i] += n; d[i + 1] += n; d[i + 2] += n; }
-    g.putImageData(id, 0, 0);
-    g.fillStyle = '#35363b'; g.fillRect(w * 0.2, 0, w * 0.6, h);
-    for (let y = 0; y < h; y += 8) { g.fillStyle = 'rgba(0,0,0,0.35)'; g.fillRect(w * 0.2, y, w * 0.6, 2); g.fillStyle = 'rgba(255,255,255,0.05)'; g.fillRect(w * 0.2, y + 3, w * 0.6, 2); }
-    for (let x = w * 0.2; x < w * 0.8; x += 3) { g.fillStyle = 'rgba(0,0,0,' + (Math.random() * 0.12) + ')'; g.fillRect(x, 0, 1, h); }
-    g.fillStyle = '#18191b'; g.fillRect(w * 0.2 - 3, 0, 4, h); g.fillRect(w * 0.8 - 1, 0, 4, h);
+// The front squabs and backrests share a panel width, with different
+// cross seams. See research/Interior.md for the trim assumptions.
+const SEAMS={cushion:[.24,.74],back:[.35,.75],head:[]};
+function seatTex(kind) {
+  return canvasTex(512,512,(g,w,h)=>{
+    const head=kind==='head', edge=head?40:102;
+    g.fillStyle='#303032';g.fillRect(0,0,w,h);
+    const panels=[0,...SEAMS[kind].map(t=>(1-t)*h).reverse(),h];
+    for(let i=1;i<panels.length;i++){
+      const y=panels[i-1],end=panels[i];
+      const gr=g.createLinearGradient(0,y,0,end);
+      gr.addColorStop(0,'#282729');gr.addColorStop(.13,'#3a393a');
+      gr.addColorStop(.58,'#39383a');gr.addColorStop(.94,'#333234');gr.addColorStop(1,'#242326');
+      g.fillStyle=gr;g.fillRect(edge,y,w-2*edge,end-y);
+    }
+    const line=(x0,y0,x1,y1,colour,width,dash=[])=>{
+      g.beginPath();g.moveTo(x0,y0);g.lineTo(x1,y1);g.lineWidth=width;
+      g.setLineDash(dash);g.strokeStyle=colour;g.stroke();
+    };
+    for(const x of [edge,w-edge]){
+      const k=x===edge?-1:1;
+      line(x,0,x,h,'#131214',4);
+      line(x+3*k,0,x+3*k,h,'#464447',2);
+      for(const offset of [5,9])line(x+offset*k,0,x+offset*k,h,'#777578',1,[4,2]);
+    }
+    for(const y of panels.slice(1,-1)){
+      line(edge,y,w-edge,y,'#141416',3);
+      line(edge,y+3,w-edge,y+3,'#545254',1.5);
+    }
+    // Low-contrast leather grain with its own deterministic sequence.
+    const pixels=g.getImageData(0,0,w,h),d=pixels.data;
+    let seed=219;
+    for(let i=0;i<d.length;i+=4){
+      seed=(Math.imul(seed,1664525)+1013904223)>>>0;
+      const n=(seed/4294967296-.5)*11;
+      d[i]+=n; d[i+1]+=n; d[i+2]+=n;
+    }
+    g.putImageData(pixels,0,0);
   });
+}
+function upholstery(kind) {
+  const map=seatTex(kind);
+  return new THREE.MeshStandardMaterial({map,roughness:.54,bumpMap:map,bumpScale:.0016});
+}
+function crease(kind,lateral,t) {
+  const groove=x=>Math.exp(-((x/.024)**2));
+  const inset=1-sstep(.29,.315,lateral);
+  return .006*groove(lateral-.30)+.005*inset*SEAMS[kind].reduce((a,v)=>a+groove(t-v),0);
 }
 // gear knob top: 5-speed pattern with reverse beyond fifth
 function knobTex() {
@@ -322,7 +358,7 @@ function makeMats() {
     info: S({ color: 0xffffff, map: T.infoTex, emissive: 0xffffff, emissiveMap: T.infoTex, emissiveIntensity: 0, roughness: 0.3 }),
     needle: S({ color: 0xdc3226, emissive: 0xff2c14, emissiveIntensity: 0.15, roughness: 0.4 }),
     stack: S({ color: 0xffffff, map: stackTex(), metalness: 0.35, roughness: 0.42 }),
-    seat: S({ color: 0xffffff, map: seatTex(), roughness: 0.95 }),
+    cushion: upholstery('cushion'), back: upholstery('back'), head: upholstery('head'),
     knobTop: S({ color: 0xffffff, map: knobTex(), roughness: 0.5 }),
     ink: S({ color: 0x050506, roughness: 0.9, side: THREE.DoubleSide }),
     lens: new THREE.MeshPhysicalMaterial({ color: 0xffffff, roughness: 0.04, transparent: true, opacity: 0.06, depthWrite: false, side: THREE.DoubleSide }),
@@ -903,6 +939,7 @@ function cushionDeform(halfW, bol = 0.036) {
     const top = clamp((ny + 1) / 2, 0, 1) ** 1.6, az = Math.abs(v.z);
     v.y += top * (bol * sstep(halfW - 0.11, halfW - 0.03, az) - 0.01 * (1 - sstep(0.05, halfW - 0.08, az)));
     v.y += top * 0.014 * sstep(0.08, 0.24, v.x);
+    v.y -= top * crease('cushion',az/(2*halfW),(nx+1)/2);
     if (az > halfW - 0.06) v.z -= Math.sign(v.z) * 0.012 * top;
   };
 }
@@ -910,6 +947,7 @@ function backDeform(halfW, H, bol = 0.05) {
   return (v, nx) => {
     const fr = clamp((nx + 1) / 2, 0, 1) ** 1.6, az = Math.abs(v.z), hy = clamp(v.y / H + 0.5, 0, 1);
     v.x += fr * (bol * sstep(halfW - 0.12, halfW - 0.03, az) * (1 - 0.7 * sstep(0.55, 0.95, hy)) + 0.016 * Math.exp(-(((hy - 0.28) / 0.14) ** 2)) * (1 - sstep(halfW - 0.15, halfW - 0.08, az)));
+    v.x -= fr * crease('back',az/(2*halfW),hy);
     v.z *= 1 - 0.11 * sstep(0.5, 1.0, hy);
     if (hy > 0.8) v.z *= 1 - 0.3 * ((hy - 0.8) / 0.2) ** 2 * sstep(halfW - 0.16, halfW - 0.02, az);
   };
@@ -921,13 +959,13 @@ function frontSeat(K, side) {
   const id = side > 0 ? 'drv' : 'pas', who = side > 0 ? "Driver's" : "Front passenger's";
   const O = V(FS.x, 0, side * FS.z), c = FS.cush, b = FS.back, out = side;
   const P = part('in_seat_' + id, who + ' seat', 'interior',
-    side > 0 ? 'Cloth-trimmed front seat with side bolsters, a reclining backrest and a ratchet height adjuster. A side airbag is built into the outer edge of the backrest.'
+    side > 0 ? 'Front seat with a reclining backrest and side bolsters. The model uses the leather upholstery listed for SE trim. A side airbag is built into the outer edge of the backrest.'
       : 'Front passenger seat with the same frame as the driver\'s, a side airbag in the outer bolster and a sensor that tells the airbag system whether the seat is occupied.',
     root, { pos: O, explode: V(0, 0.12, side * 0.5) });
   const cg = grp(P, c.x, c.y, 0); cg.rotation.z = c.tilt;
-  soft(cg, mm.seat, c.L, c.H, c.W, 0.045, 0, 0, 0, [10, 4, 10], cushionDeform(c.W / 2));
+  soft(cg, mm.cushion, c.L, c.H, c.W, 0.045, 0, 0, 0, [30, 4, 28], cushionDeform(c.W / 2));
   const bg = grp(P, b.x, b.y, 0); bg.rotation.z = b.rec;
-  soft(bg, mm.seat, b.T, b.H, b.W, 0.05, -b.T / 2, b.H / 2, 0, [4, 12, 10], backDeform(b.W / 2, b.H));
+  soft(bg, mm.back, b.T, b.H, b.W, 0.05, -b.T / 2, b.H / 2, 0, [4, 32, 28], backDeform(b.W / 2, b.H));
   soft(bg, M.plastic, 0.012, b.H * 0.6, b.W * 0.76, 0.005, -b.T - 0.002, b.H * 0.37, 0, [1, 3, 3]);
   box(bg, mm.ink, 0.004, 0.006, b.W * 0.7, -b.T - 0.008, b.H * 0.62, 0);
   for (const s of [-1, 1]) cyl(bg, M.plastic, 0.0095, 0.0095, 0.014, 'y', -0.048, b.H - 0.002, s * 0.08, 12);
@@ -956,7 +994,7 @@ function frontSeat(K, side) {
     'Height-adjustable head restraint on two steel posts. Set it so its middle is about level with the top of your ears; it limits whiplash in a rear impact.',
     root, { pos: V(O.x + b.x + hp[0], b.y + hp[1], O.z), explode: V(-0.05, 0.25, 0) });
   HR.rotation.z = b.rec;
-  soft(HR, mm.seat, 0.085, 0.165, 0.27, 0.035, 0, 0, 0, [3, 4, 6], headDeform(0.135));
+  soft(HR, mm.head, 0.085, 0.165, 0.27, 0.035, 0, 0, 0, [3, 4, 6], headDeform(0.135));
   for (const s of [-1, 1]) cyl(HR, M.chrome, 0.0055, 0.0055, 0.08, 'y', -0.002, -0.115, s * 0.08, 10);
 }
 function rearSeats(K) {
@@ -965,7 +1003,7 @@ function rearSeats(K) {
     'One-piece rear cushion for three. It lifts up at the front so the backrests can fold flat into the load floor.',
     root, { explode: V(0.2, 0.12, 0) });
   const cg = grp(P, c.x, c.y, 0); cg.rotation.z = c.tilt;
-  soft(cg, mm.seat, c.L, c.H, c.W, 0.045, 0, 0, 0, [10, 4, 24], (v, nx, ny) => {
+  soft(cg, mm.cushion, c.L, c.H, c.W, 0.045, 0, 0, 0, [10, 4, 24], (v, nx, ny) => {
     const top = clamp((ny + 1) / 2, 0, 1) ** 1.6, az = Math.abs(v.z);
     v.y += top * (-0.012 * Math.exp(-(((az - 0.40) / 0.13) ** 2)) + 0.02 * sstep(0.54, 0.6, az) + 0.012 * sstep(0.08, 0.24, v.x));
   }, 0, 0, 0, 3);
@@ -976,7 +1014,7 @@ function rearSeats(K) {
       'The rear backrest is split 60/40 and each part folds forward on its own to extend the load area. Pull the release at the top corner and push the backrest forward once the cushion is lifted.',
       root, { explode: V(-0.15, 0.12, zc * 0.4) });
     const bg = grp(BP, b.x, b.y, zc); bg.rotation.z = b.rec;
-    soft(bg, mm.seat, b.T, b.H, W, 0.045, -b.T / 2, b.H / 2, 0, [4, 10, rep * 9], (v, nx) => {
+    soft(bg, mm.back, b.T, b.H, W, 0.045, -b.T / 2, b.H / 2, 0, [4, 10, rep * 9], (v, nx) => {
       const fr = clamp((nx + 1) / 2, 0, 1) ** 1.6, zz = Math.abs(v.z + zc), hy = clamp(v.y / b.H + 0.5, 0, 1);
       v.x += fr * (0.03 * sstep(0.50, 0.6, zz) * (1 - 0.6 * sstep(0.6, 0.95, hy)) + 0.012 * Math.exp(-(((hy - 0.3) / 0.15) ** 2)));
     }, 0, 0, 0, rep);
@@ -996,7 +1034,7 @@ function rearSeats(K) {
     const HR = part(id, name, 'interior', 'Rear head restraint on two posts. The outer ones can be folded down to improve the view through the rear window when nobody is sitting there.',
       root, { pos: V(b.x + hp[0], b.y + hp[1], z), explode: V(-0.1, 0.22, 0) });
     HR.rotation.z = b.rec;
-    soft(HR, mm.seat, 0.08, h, w, 0.03, 0, 0, 0, [3, 3, 5], headDeform(w / 2));
+    soft(HR, mm.head, 0.08, h, w, 0.03, 0, 0, 0, [3, 3, 5], headDeform(w / 2));
     for (const s of [-1, 1]) cyl(HR, M.chrome, 0.005, 0.005, 0.07, 'y', -0.002, -h / 2 - 0.02, s * (z === 0 ? 0.06 : 0.08), 10);
   }
 }
@@ -1017,7 +1055,7 @@ function seatBelts(K) {
     rbox(P, M.plastic, 0.03, 0.15, 0.01, 0.005, B_X, 1.17, z(0.735));
     rbox(P, M.plasticGrey, 0.055, 0.034, 0.016, 0.006, B_X, 1.215, z(0.727));
     web(P, [[B_X - 0.004, 1.2, z(0.722)], [B_X - 0.012, 0.95, z(0.734)], [-.219,.68,z(.732)],[-.222,.45,z(.712)],[-.235,.335,z(.698)]], [1, 0, 0]);
-    tongue(P, -0.068, 0.67, z(0.738), 0.25);
+    tongue(P, -.219, .67, z(.730), 0.25);
     box(P, M.steelDark, 0.05, 0.03, 0.006, -0.205, 0.322, z(0.695));
     buckle(P, -0.135, 0.455, z(0.118));
   }
@@ -1026,11 +1064,14 @@ function seatBelts(K) {
     root, { explode: V(-0.1, 0.08, 0) });
   for (const s of [-1, 1]) {
     rbox(R, M.plasticGrey, 0.05, 0.03, 0.016, 0.006, -1.04, 1.06, s * 0.674);
-    web(R, [[-1.04, 1.055, s * 0.664], [-1.13, 0.95, s * 0.632], [-1.09, 0.74, s * 0.624], [-1.0, 0.505, s * 0.612]], [0, 0, 1]);
-    tongue(R, -1.085, 0.72, s * 0.626, -0.4);
+    // Follow the raked backrest clear of the cushion and the wheel tub.
+    web(R, [[-1.04,1.055,s*.666],[-1.07,.95,s*.586],[-1.015,.755,s*.535],
+      [-.955,.565,s*.532],[-.968,.471,s*.574]], [0,0,1]);
+    tongue(R,-.998,.71,s*.535,-.4);
   }
-  rbox(R, M.plasticGrey, 0.05, 0.03, 0.06, 0.01, -1.235, 0.985, 0.075);
-  web(R, [[-1.235, 0.975, 0.075], [-1.19, 0.86, 0.072], [-1.1, 0.65, 0.062], [-1.0, 0.505, 0.05]], [0, 0, 1]);
+  rbox(R,M.plasticGrey,.05,.022,.064,.007,-1.212,.966,.067);
+  web(R,[[-1.19,.968,.067],[-1.15,.858,.067],[-1.05,.65,.065],
+    [-.984,.50,.062],[-.981,.472,.062]],[0,0,1]);
   for (const zb of [-0.22, -0.1, 0.12, 0.24]) buckle(R, -0.985, 0.5, zb, 0.6);
 }
 
@@ -1204,7 +1245,7 @@ const LF = { y: 0.576, x0: -1.168, x1: -2.17 };
 const archH = (x) => { const d = Math.abs(x + 1.32); return d < 0.44 ? 0.33 + Math.sqrt(0.44 * 0.44 - d * d) : 0; };
 const bootZ = (x, y) => Math.min(bodyW(x, y) - 0.045, 0.8);
 function bootProfile(x) {
-  const yb = BS.belt(x) - 0.004, ya = Math.max(0.62, archH(x) + 0.03), ar = sstep(0, 0.1, archH(x) - 0.6);
+  const yb = BS.belt(x) - 0.004, ya = Math.max(0.62, archH(x) + 0.03), ar = sstep(0, 0.1, archH(x) - 0.6) * sstep(1.07,1.24,-x);
   const z0 = lerp(bootZ(x, 0.6), 0.535, ar);
   return { z0, pts: [[z0, LF.y - 0.012], [z0, lerp(0.6, ya - 0.03, ar)], [z0 + 0.012 * ar, ya], [lerp(z0 + 0.012, bootZ(x, ya + 0.02) - 0.02, ar), ya + 0.012 * ar],
     [bootZ(x, ya + 0.03), ya + 0.03], [bootZ(x, lerp(ya, yb, 0.5)), lerp(ya, yb, 0.5)], [bootZ(x, yb), yb]] };
@@ -1218,6 +1259,16 @@ function loadArea(K) {
     const rows = [];
     for (let i = 0; i <= 34; i++) { const x = lerp(-0.95, -2.13, i / 34); rows.push(bootProfile(x).pts.map(([z, y]) => [x, y, s * z])); }
     surf(T, mm.trimDark, rows, { inside: [-1.5, 0.8, s * 3] });
+    // Close the forward end of each wheel tub beside the bench. The
+    // chassis liner is a 377 mm radius arc centred at (-1.32,.33).
+    const side=[];
+    for(let i=0;i<=24;i++){
+      const x=lerp(-.686,-1.16,i/24);
+      const h=Math.max(.441,.33+Math.sqrt(Math.max(0,.406**2-(x+1.32)**2)));
+      side.push([[.568,h-.105],[.58,h-.031],[.615,h-.003],[.645,h+.008],[.728,h+.009],
+        [.768,h+.019],[.78,Math.max(.627,h+.036)]].map(([z,y])=>[x,y,s*z]));
+    }
+    surf(T,M.carpet,side,{inside:[-1.1,0,s*.84]});
   }
   const bl = mm.lamp.clone(); K.A.bootLamp = bl;
   { const x = -1.9, y = 0.86, z = -(bootZ(x, y) - 0.004); const g = facing(T, x, y, z, [0, 0, 1]); rbox(g, M.plastic, 0.07, 0.03, 0.01, 0.004, 0, 0, 0); rbox(g, bl, 0.06, 0.022, 0.006, 0.003, 0, 0, 0.004); }

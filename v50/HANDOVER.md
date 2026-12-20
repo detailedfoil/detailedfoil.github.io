@@ -4,7 +4,11 @@
 
 PR #4 is open on `claude/stoic-heisenberg-3fk9zo`. Leave it unmerged until the owner approves. Read the latest commits first. The gallery renderer, rear details, flange and valve train are complete for this pass. Main and the live Pages site have not been changed.
 
-The owner moved the interior ahead of the auxiliary drive. Next, work on the upholstery, door cards and close-up cabin views. Refresh the gallery after the interior pass.
+The owner moved the interior ahead of the auxiliary drive. Next, add close-up views of the manual controls and seats. Refresh the gallery after the interior pass.
+
+## Seats, belts and door cards
+
+Both rows now use stitched leather inserts with plain bolsters in a provisional charcoal finish. Each moving door carries an armrest, grab recess, switch pack, silver pull, pocket and perforated grille. The front belt tongues sit on the webbing. The rear webs follow the bench. Rays through the bright gaps beside the rear backrests hit the wheel liners. Carpet and side trim now close those gaps. A local vertex test against SHAPE.F found the right front and rear door cards, both front seats, rear belts and load trims inside the skin. checkV50() passed with 311 parts. See research/Interior.md for evidence limits.
 
 ## Centre stack and tunnel
 
