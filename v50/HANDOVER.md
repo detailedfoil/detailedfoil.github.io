@@ -4,9 +4,17 @@
 
 The 2004 UK Volvo V50 2.4i SE has right-hand drive, a five-speed manual and 311 selectable parts. The current branch includes the revised door openings and hinges, front and rear glass, roof rails, side and interior pillar trims, grille and lower intakes, lamp housings, hatch, rear bumper and sculpted wheels. See research/Geometry.md for the drawings, photographic references and estimated stations. All 48 exterior frames and eight other views have been rendered again.
 
+## In progress: grille-to-headlamp gap
+
+Branch `claude/stoic-heisenberg-3fk9zo`, restarted from main at 68db90e. Findings before any change:
+
+- In the brochure front elevation the grille surround is 281 px wide, and the body-coloured gap to each lamp's inner edge is 42 to 44 px, about 0.15 of the grille width. Grille and lamp ends are at almost the same depth, so the ratio does not depend on the camera. On the model's 0.70 m grille that is a gap of about 105 mm. The model's lamp inner edge (`C.lampIn`, z 0.385 to 0.40) leaves 35 to 50 mm.
+- Plan: move the lamp's inner end out to z ≈ 0.455 and extend `grilleTop` and `grilleBot` to the new lamp corners. The existing body-coloured surround between the aperture and the grille edges then widens by itself, with no new panel. The grille, the level lamp tops and the bonnet centreline stay as they are. Move the inboard headlamp optics so they stay inside the shorter lamp.
+- The brochure also suggests the lamp's inner top sits about 40 mm above the grille top, but that depends on the unknown camera height, so heights are left alone.
+
 ## Headlamps and bonnet front corners
 
-On branch `claude/stoic-heisenberg-3fk9zo`, not merged yet. The owner asked for exterior work first. This session can reach volvoclub.org.uk and Wikimedia Commons. See research/Geometry.md for the overlay method.
+Merged to main in pull request #3 (68db90e) and live on Pages. The owner asked for exterior work first. This session can reach volvoclub.org.uk and Wikimedia Commons. See research/Geometry.md for the overlay method.
 
 Before the change, the model's headlamps swept steeply upward: the top edge climbed from 0.726 m beside the grille to 0.837 m at the outer corner, and the rear end sat at x = 1.721 m. In the UK MY05 brochure profile the lamp top is level at about 0.73 m, the lower edge tapers up to a tip above the front of the wheel arch at x ≈ 1.63 m, and the brochure front elevation and Commons front photo both show level lamp edges. The bonnet centreline already matched the brochure silhouette to within about 20 mm, so the error was only at the outer front corners.
 
@@ -34,7 +42,7 @@ The dimensions in `js/engine.js` use metres. The following figures are in millim
 
 ## Piston rings and skirt
 
-These changes are on branch `claude/stoic-heisenberg-3fk9zo`, restarted from main at 5f369b5, and are not merged yet. Main at 5f369b5 already contains pull request #2 and the exterior rebuild.
+Merged to main in pull request #3 (68db90e).
 
 Before the change, the three rings were 1.6 mm open bands at 83.1 mm OD. That is 0.1 mm larger than the 83.0 mm liner, so they cut into it. The piston had no grooves and was 82.8 mm from crown to skirt.
 
