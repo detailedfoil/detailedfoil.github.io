@@ -4,9 +4,23 @@
 
 The 2004 UK Volvo V50 2.4i SE has right-hand drive, a five-speed manual and 311 selectable parts. The current branch includes the revised door openings and hinges, front and rear glass, roof rails, side and interior pillar trims, grille and lower intakes, lamp housings, hatch, rear bumper and sculpted wheels. See research/Geometry.md for the drawings, photographic references and estimated stations. All 48 exterior frames and eight other views have been rendered again.
 
+## Headlamps and bonnet front corners
+
+On branch `claude/stoic-heisenberg-3fk9zo`, not merged yet. The owner asked for exterior work first. This session can reach volvoclub.org.uk and Wikimedia Commons. See research/Geometry.md for the overlay method.
+
+Before the change, the model's headlamps swept steeply upward: the top edge climbed from 0.726 m beside the grille to 0.837 m at the outer corner, and the rear end sat at x = 1.721 m. In the UK MY05 brochure profile the lamp top is level at about 0.73 m, the lower edge tapers up to a tip above the front of the wheel arch at x ≈ 1.63 m, and the brochure front elevation and Commons front photo both show level lamp edges. The bonnet centreline already matched the brochure silhouette to within about 20 mm, so the error was only at the outer front corners.
+
+Changes:
+
+- js/body.js `hBonnet`: a `corner` term lowers the outer front corners by up to 90 mm, fading out behind x = 1.45 m and inboard of 0.40 m. The bonnet centreline, cowl, struts and engine clearance zones are unchanged.
+- js/body.js `C.lampTop`, `C.lampBot`, `C.lampRear`, `C.bonSide`: the lamp opening now has a level top edge, a lower edge tapering to the rear tip, and the bonnet side line starting at the new corner. The wing-to-bumper joint is now the short line from the lamp tip to the arch.
+- js/chassis.js front strut tower: the upper apron box now ends at x = 1.72 m and the sloping upper rail drops to 0.69 m at x = 1.85 m, so neither shows through the lowered corners.
+
+Measured from the built mesh, including the lamp trim: the lamp top now sits between 0.719 and 0.752 m from x = 1.65 to 2.10 m, and the rear tip is at x = 1.625 m.
+
 ## Main journals and piston pins
 
-The engine changes are in [pull request #2](https://github.com/detailedfoil/detailedfoil.github.io/pull/2) on `claude/stoic-heisenberg-3fk9zo`, based on `main` at 82b2554. Check its status before resuming. While it is open, continue from the latest commit on that branch.
+These changes from [pull request #2](https://github.com/detailedfoil/detailedfoil.github.io/pull/2) are on main as of 5f369b5.
 
 Before the change, js/engine.js modelled 64 mm main journals in 64 mm housing bores, with the shells overlapping the bulkheads and caps. Pins were 22 × 66 mm in a 22.4 mm small end, with no piston bosses. W193 (engx18 and engx09, transcribed in research/Dimensions.csv) gives 65 mm journals and 21 × 57 mm pins. The workshop site itself was not reachable from the session, so the repository transcription was used.
 
@@ -18,11 +32,35 @@ The dimensions in `js/engine.js` use metres. The following figures are in millim
 - Each pin boss extends 12.5 to 28.5 mm from the cylinder centreline and connects to the underside of the crown. Its outer profile is reconstructed.
 - The 50 × 26 mm crankpins, 45 mm throw, 90 mm stroke, 147 mm rod centres and 83 mm bore are unchanged. The comparison and parts CSVs record the earlier model.
 
+## Piston rings and skirt
+
+These changes are on branch `claude/stoic-heisenberg-3fk9zo`, restarted from main at 5f369b5, and are not merged yet. Main at 5f369b5 already contains pull request #2 and the exterior rebuild.
+
+Before the change, the three rings were 1.6 mm open bands at 83.1 mm OD. That is 0.1 mm larger than the 83.0 mm liner, so they cut into it. The piston had no grooves and was 82.8 mm from crown to skirt.
+
+Changes in js/engine.js, named in `E` (figures in millimetres):
+
+- `RINGS`: the top, second and oil rings are 1.2, 1.5 and 2.0 mm wide (W193 engx08). They are now solid rings, each in its own groove cut into the piston lands.
+- `RING_OR`: the ring OD is 82.99 mm, 0.005 mm radially inside the 83.000 mm bore (the bottom of class C, engx04). The rings meet the bore without overlapping it.
+- `SKIRT_R`: below the oil ring groove the skirt is 82.955 mm, the middle of class C (82.950 to 82.960, engx06), to match the modelled class C bore. The lands stay at 82.8 mm.
+- Selecting a piston now lists its ring widths, pin size and skirt class.
+- Reconstructed, not in the research: the ring centres (25.5, 20.5 and 15.5 mm above the pin axis, unchanged), the 3 mm radial ring wall, the 3.2 mm groove depth, the 0.02 mm axial groove clearance and the land diameter. Ring end gaps are not modelled.
+
 ## Next task
 
-Piston rings in js/engine.js. Compare the three ring grooves with the W193 ring widths in research/Dimensions.csv (1.2, 1.5 and 2.0 mm, engx08) and the 83 mm bore classes. Keep the 21 × 57 mm pins, bosses and 90 mm stroke. Check the cutaway through two revolutions. Leave the valve train and accessory belts for later passes. For a separate pass, investigate the reported overlap of the 84 mm rear crank flange with the 72 mm rear end-plate bores.
+Exterior, front end. In js/body.js, widen the body-coloured gap between the grille surround and each headlamp's inner end from about 50 mm to about 100 mm, as the brochure front elevation and the Commons front photo show. That needs a separate grille-aperture side curve and a small bumper filler patch between it and `C.lampIn`, with `bonFront` and the `bumpU` top edge following. Keep the level lamp tops, the grille size and the bonnet centreline. Then look at the nose: in the brochure profile overlay, the model's bumper top over its first 150 mm is 30 to 45 mm higher and slightly longer than the photo's.
+
+Two follow-ups for a later pass. The fallback gallery in views/ still shows the earlier lamps: re-render it with a committed script so the 48 turntable framings can be repeated. The bonnet inner panel is 30 mm deep, so it now overlaps the release cable (12 mm below the skin) and the slam panel (20 mm below the skin). This is hidden while the bonnet is closed.
+
+The mechanical queue resumes afterwards with the rear crank flange: the 84 mm flange (`cyl(crank, …, 0.042, …)` centred at z −0.258) passes through the 72 mm rear end-plate bores of the block and bedplate. After that comes the valve train: 32 mm tappets and 8.68 and 9.05 mm peak cam lift (engx13 and engx14).
 
 ## Verification
+
+Headlamps and bonnet corners, tested in headless Chromium with SwiftShader: 311 parts, no build or console errors, and `checkV50()` passed (dimensions, opening panels, mirror, steering and indicators). In a side render matched to the brochure profile at the wheel centres, the model lamp now lies on the photo lamp. A 5 mm height map of the bonnet and wings, checked against every engine bay and chassis vertex, found no part above the closed panels in the changed area. The only contacts are at x < 1.06 m (door frames, cowl and firewall at the windscreen base) and match the unchanged code. Close-ups of the lamp, cowl corner, wing side and open bonnet were compared before and after. A speckled line along the bonnet-to-wing join near the cowl is present in both and was not changed.
+
+
+Piston rings, tested in headless Chromium with SwiftShader: 311 parts, no build or console errors, and `checkV50()` passed. In the cutaway, over 720° in 5° steps, every piston travelled 90 mm, the pins stayed on the small ends and the big ends on the crankpins (zero offset). Sampled every 90°, no piston, ring or boss vertex came further than 41.495 mm from its cylinder axis, inside the 41.5 mm liner radius. A close-up with the block hidden shows the three rings in their grooves, widening from top to bottom. The fallback gallery images were not rendered again.
+
 
 Claude tested the engine in Chromium with SwiftShader at 5° intervals over 720°. The rod ends stayed aligned with the piston pins and crankpins. The 1.5 mm axial gap on either side of each 22 mm small end comes from the geometry. The piston skirt hides the bosses in the assembled cutaway. The fallback images still show the previous internal geometry.
 

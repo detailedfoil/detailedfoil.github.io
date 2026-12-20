@@ -18,6 +18,10 @@ export const E = {
   LIFT_IN: 0.0095, LIFT_EX: 0.0090,
   // W193 (engx18, engx09): 65 mm main journals, 21 x 57 mm piston pins. MAIN_HSG (shell seat) is reconstructed.
   MAIN_R: 0.0325, MAIN_HSG: 0.034, PIN_R: 0.0105, PIN_L: 0.057,
+  // W193 engx08 ring widths (centre above pin axis, width). Ring OD sits 0.005 mm inside the 83.000 mm class C bore;
+  // skirt is class C 82.955 mm (engx06). Centres, 3 mm radial ring wall, groove depth, axial gaps and 82.8 mm lands are reconstructed.
+  RINGS: [[0.0255, 0.0012], [0.0205, 0.0015], [0.0155, 0.0020]],
+  RING_OR: 0.041495, RING_IR: 0.0385, GROOVE_R: 0.0382, RING_AX: 0.00002, LAND_R: 0.0414, SKIRT_R: 0.0414775,
 };
 E.DECK = E.CR + E.ROD + E.COMPH + 0.002;
 E.HY0 = E.DECK + 0.0015;
@@ -204,15 +208,22 @@ export function buildEngine(PT) {
   for (let i = 0; i < 6; i++) { const a = (i / 6) * Math.PI * 2 + 0.3; cyl(fw, M.steelDark, 0.008, 0.008, 0.004, 'z', Math.cos(a) * 0.09, Math.sin(a) * 0.09, -0.276, 12); }
 
   // ===== pistons and rods
-  const pistonGeo = new THREE.LatheGeometry([[0, 0.031], [0.040, 0.031], [0.0414, 0.0292], [0.0414, -0.034], [0.035, -0.034], [0.035, 0.019], [0, 0.019]].map(([a, b]) => new THREE.Vector2(a, b)), 40);
+  // ring grooves cut into the lands; the skirt steps out to class C below the oil ring groove
+  const pProf = [[0, 0.031], [0.040, 0.031], [E.LAND_R, 0.0292]];
+  for (const [c, w] of E.RINGS) {
+    const g = w / 2 + E.RING_AX;
+    pProf.push([E.LAND_R, c + g], [E.GROOVE_R, c + g], [E.GROOVE_R, c - g], [E.LAND_R, c - g]);
+  }
+  pProf.push([E.LAND_R, 0.0125], [E.SKIRT_R, 0.0115], [E.SKIRT_R, -0.034], [0.035, -0.034], [0.035, 0.019], [0, 0.019]);
+  const pistonGeo = new THREE.LatheGeometry(pProf.map(([a, b]) => new THREE.Vector2(a, b)), 40);
   const rodBeam = shape([[-0.013, 0.03], [0.013, 0.03], [0.008, ROD - 0.016], [-0.008, ROD - 0.016]]);
   E.CYLZ.forEach((zc, k) => {
     const pp = part('eng_piston' + (k + 1), 'Piston ' + (k + 1), 'engine',
       'Cast aluminium piston with two compression rings and an oil control ring. Combustion pressure pushes it down on the power stroke. Cylinder ' + (k + 1) + ' fires ' + ['first', 'second', 'fifth', 'third', 'fourth'][k] + ' in the 1-2-4-5-3 order.', PT,
-      { explode: V(0.2, 0.06, 0) });
+      { explode: V(0.2, 0.06, 0), specs: specs({ 'Ring widths': '1.2, 1.5 and 2.0 mm', 'Gudgeon pin': '21 × 57 mm', 'Skirt (class C)': '82.950 to 82.960 mm' }) });
     const pm = dyn(grp(pp, 0, 0, zc));
     addMesh(pm, pistonGeo, M.alu);
-    for (const y of [0.0255, 0.0205, 0.0155]) cyl(pm, M.steelDark, 0.04155, 0.04155, 0.0016, 'y', 0, y, 0, 40, true);
+    for (const [c, w] of E.RINGS) ring(pm, M.steelDark, E.RING_IR, E.RING_OR, w, 'y', 0, c, 0, 40);
     cyl(pm, M.steel, E.PIN_R, E.PIN_R, E.PIN_L, 'z', 0, 0, 0, 16);
     // pin bosses: bore matches the pin, outer shape reconstructed; inner faces clear the 22 mm small end
     for (const s of [1, -1]) {
