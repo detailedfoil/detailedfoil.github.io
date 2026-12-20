@@ -4,7 +4,11 @@
 
 PR #4 is open on `claude/stoic-heisenberg-3fk9zo`. Leave it unmerged until the owner approves. Read the latest commits first. The gallery renderer, rear details, flange and valve train are complete for this pass. Main and the live Pages site have not been changed.
 
-The owner moved the interior ahead of the auxiliary drive. Next, rebuild the floating stack and manual console, then the upholstery and door cards. Refresh the gallery after the interior pass.
+The owner moved the interior ahead of the auxiliary drive. Next, work on the upholstery, door cards and close-up cabin views. Refresh the gallery after the interior pass.
+
+## Centre stack and tunnel
+
+The stack has a recessed display and CD slot, narrow vertical keypad and four rotary controls. Brushed metal continues onto the tunnel around a new rectangular gaiter. The handbrake now points forwards on the left of the cupholders as in the right-hand-drive five-speed reference in research/Interior.md. The gear lever and gaiter move together. checkV50() passed with 311 parts and new checks for the manual layout, first and reverse, pedal travel, steering wheel rotation and all four door cards.
 
 ## Driver controls
 
