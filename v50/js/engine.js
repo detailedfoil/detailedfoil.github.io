@@ -1231,18 +1231,14 @@ export function buildEngine(PT) {
 
   // ===== mounts, filter, thermostat, starter, pipes, exhaust manifold
   buildOutside(PT);
-  const ks = part('eng_knock', 'Knock sensors', 'electrical', 'Two small microphones bolted to the block. They listen for pinking and let the engine computer retard the ignition before it does any damage.', PT, { explode: V(0.12, 0, 0) });
-  for (const z of [0.045, -0.135]) { cyl(ks, M.plastic, 0.013, 0.013, 0.012, 'x', 0.079, 0.15, z, 16); bolt(ks, M.steel, 0.004, 0.006, 'x', 0.087, 0.15, z); tube(ks, M.wire, [[0.08, 0.162, z], [0.095, 0.2, z + 0.02], [0.11, 0.24, z + 0.03]], 0.003, 12, 6); }
+  // one sensor on the non-turbo engine (component location list and wiring diagram, item 7/24)
+  const ks = part('eng_knock', 'Knock sensor', 'electrical', 'A small microphone bolted to the block under the air box. It listens for pinking and lets the engine computer retard the ignition before it does any damage.', PT, { explode: V(0.12, 0, 0) });
+  { const z = 0.045; cyl(ks, M.plastic, 0.013, 0.013, 0.012, 'x', 0.079, 0.15, z, 16); bolt(ks, M.steel, 0.004, 0.006, 'x', 0.087, 0.15, z); rbox(ks, M.plastic, 0.013, 0.016, 0.014, 0.003, 0.083, 0.163, z + 0.004); }
   const sens = part('eng_sensors', 'Crank and cam position sensors', 'electrical', 'The crank sensor sits over the flywheel and reads its teeth to measure engine speed and position. The cam sensors at the gearbox end tell the computer which cylinder is on its firing stroke.', PT, { explode: V(-0.1, 0.05, 0) });
   const cs = grp(sens, 0, 0, -0.287); cs.rotation.z = 0.42; // reads the flywheel teeth from above
   cyl(cs, M.plastic, 0.0090, 0.0090, 0.034, 'y', 0, 0.1740, 0, 12); rbox(cs, M.plastic, 0.022, 0.018, 0.022, 0.004, 0.004, 0.1960, 0); box(cs, M.steelDark, 0.030, 0.004, 0.020, 0, 0.1860, 0.014);
   for (const s of [1, -1]) { cyl(sens, M.plastic, 0.0098, 0.0098, 0.0060, 'y', s * 0.074, 0.3920, -0.2535, 14); box(sens, M.plastic, 0.012, 0.0070, 0.022, s * 0.074, 0.3920, -0.2680); }
-  const loom = part('eng_loom', 'Engine wiring loom', 'electrical', 'Bundle of wires that connects the ignition coils, injectors and sensors to the engine computer. One branch runs between the camshafts, another follows the fuel rail.', PT, { explode: V(0, 0.46, 0) });
-  tube(loom, M.wire, [[0.0235, 0.3815, 0.236], [0.0300, 0.3850, 0.200], [0.0265, 0.3850, 0.120], [0.0300, 0.3855, 0.045], [0.0265, 0.3850, -0.040], [0.0300, 0.3850, -0.130], [0.0265, 0.3850, -0.220], [0.0290, 0.3800, -0.268], [0.0300, 0.3500, -0.288], [0.0260, 0.3220, -0.320], [0.0200, 0.3120, -0.390], [0.0190, 0.3450, -0.450], [0.0200, 0.4150, -0.500]], 0.0055, 60, 7);
-  for (const zc of CYLZ) tube(loom, M.wire, [[0.0285, 0.3850, zc + 0.034], [0.0360, 0.3835, zc + 0.026], [0.0375, 0.3790, zc + 0.020]], 0.0028, 6, 5);
-  tube(loom, M.wire, [[0.0170, 0.4050, 0.2435], [0.0240, 0.4000, 0.2400], [0.0260, 0.3850, 0.2300]], 0.0028, 8, 5);
-  tube(loom, M.wire, [[0.1385, 0.3700, 0.212], [0.1370, 0.3740, 0.120], [0.1390, 0.3740, 0.020], [0.1370, 0.3740, -0.080], [0.1390, 0.3730, -0.200], [0.1300, 0.3500, -0.262], [0.0900, 0.3300, -0.290], [0.0400, 0.3200, -0.305], [0.0255, 0.3200, -0.325]], 0.0048, 44, 7);
-  for (const zc of CYLZ) tube(loom, M.wire, [[0.1380, 0.3740, zc + 0.030], [0.1440, 0.3680, zc + 0.014], [0.1465, 0.3560, zc + 0.002]], 0.0027, 7, 5);
+  // the engine loom, its plugs and the smaller sensors are built in wiring.js
   // ===== inlet manifold, throttle and fuel rail
   const tbFlap = buildInlet(PT);
 
@@ -1252,7 +1248,7 @@ export function buildEngine(PT) {
   lathe(cat, exm, [[0.03, 0.08], [0.045, 0.07], [0.06, 0.045], [0.06, -0.08], [0.045, -0.105], [0.03, -0.115]], 'y', -0.225, 0, 0, 32);
   ring(cat, exm, 0.024, 0.032, 0.012, 'y', -0.225, -0.118, 0, 24);
   const o2 = part('exh_o2', 'Oxygen sensors', 'exhaust', 'The front sensor measures oxygen in the exhaust so the engine computer can keep the mixture right; the one after the catalyst checks the catalyst is working.', PT, { explode: V(-0.12, 0.05, 0.1) });
-  for (const [y, z] of [[0.1, 0.045], [-0.09, 0.06]]) { cyl(o2, M.steel, 0.009, 0.009, 0.05, 'z', -0.225, y, z + 0.02, 6); tube(o2, M.wire, [[-0.225, y, z + 0.045], [-0.22, y + 0.06, z + 0.09], [-0.2, y + 0.12, z + 0.1]], 0.0035, 12, 6); }
+  for (const [y, z] of [[0.1, 0.045], [-0.09, 0.06]]) { cyl(o2, M.steel, 0.009, 0.009, 0.05, 'z', -0.225, y, z + 0.02, 6); }
 
   // ===== oil pump (crank-driven, behind the timing belt)
   const op = part('eng_oilpump', 'Oil pump', 'engine',
@@ -1262,9 +1258,6 @@ export function buildEngine(PT) {
   extrude(op, M.aluDarkCut, shape(opShape, [circlePts(0, 0, 0.022, 20)]), 0.018, 'z', 0, 0, BZ1 + 0.009);
   for (let i = 0; i < 7; i++) { const a = (i / 7) * Math.PI * 2 + 0.3; bolt(op, M.steelDark, 0.0035, 0.005, 'z', Math.cos(a) * 0.042 + 0.002, Math.sin(a) * 0.036 - 0.012, BZ1 + 0.02); }
   cyl(op, M.aluDarkCut, 0.012, 0.012, 0.02, 'z', 0.055, -0.03, BZ1 + 0.02, 14);
-  rbox(op, M.plastic, 0.014, 0.014, 0.012, 0.003, 0.066, -0.052, BZ1 + 0.02);
-  // oil pressure switch wire
-  tube(op, M.wire, [[0.066, -0.052, BZ1 + 0.028], [0.09, -0.03, BZ1 + 0.03], [0.12, 0.0, BZ1 + 0.01]], 0.0025, 10, 6);
 
   // ===== gas in the cylinders (shown in the cutaway): fresh charge, compression, combustion, exhaust
   const gasG = dyn(grp(PT));

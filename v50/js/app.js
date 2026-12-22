@@ -5,6 +5,7 @@ import { lighting, background } from './studio.js';
 import { E } from './engine.js';
 import { buildGarage } from './garage.js';
 import { makeFlow, makeNightLights, FLOWS } from './flow.js';
+import { buildWiring, makeWiringView } from './wiring.js';
 
 const params = new URLSearchParams(location.search);
 const TEST = params.has('test');
@@ -223,6 +224,10 @@ async function loadModules() {
   }
   setLoad(0.95, 'Finishing');
   await new Promise((r) => setTimeout(r, 0));
+  if (modules.engine && modules.bay) {
+    try { const t0 = performance.now(); buildWiring(ctx, PT); buildTimes.wiring = Math.round(performance.now() - t0); }
+    catch (e) { const msg = 'MODULE wiring failed: ' + e.message + '\n' + e.stack; console.error(msg); buildErrors.push(msg); }
+  }
   if (modules.body && modules.interior && modules.chassis) (await import('./fit.js')).fitToBody();
   const tb = performance.now();
   bakeAll();
@@ -237,11 +242,13 @@ async function loadModules() {
 
 // ---------------------------------------------------------------- flow view and night lights
 const flow=makeFlow({root,state,view,modules,onChange:()=>{markShadows();wake();}});
+const wiring=makeWiringView({onChange:()=>{markShadows();wake();}});
 const nightLights=makeNightLights(root);
 export function setFlow(id,mode=0){
   if((id||null)===(view.flow||null)&&!id)return;
   if(id){setHighlight(view.selected,false);setGhost(false);}
   flow.set(id,mode);
+  wiring.show(id==='wiring'?mode:null);
   scene.background=id||view.dark?nightTex:bgTex;
 }
 for(const [id,f] of Object.entries(FLOWS))setTimeout(()=>{VIEWS['flow_'+id]={...f.view,flow:id};},0);
@@ -253,6 +260,16 @@ function partOf(o) { while (o) { if (o.userData && o.userData.part) return o; o 
 function visibleChain(o) { while (o) { if (!o.visible) return false; o = o.parent; } return true; }
 export function pick(clientX, clientY) {
   const r = canvas.getBoundingClientRect();
+  if (view.flow === 'wiring') { // wires are thin, so look a finger's width around the tap; see-through parts never block one
+    const wires = wiring.meshes.filter((m) => m.visible && m.userData.wires && visibleChain(m));
+    for (const q of [0, 4, 8, 13]) for (let k = 0, n = q ? 8 : 1, best = null; k < n; k++) {
+      ndc.set(((clientX + Math.cos(k * Math.PI / 4) * q - r.left) / r.width) * 2 - 1, -((clientY + Math.sin(k * Math.PI / 4) * q - r.top) / r.height) * 2 + 1);
+      ray.setFromCamera(ndc, camera);
+      const h = ray.intersectObjects(wires, false)[0];
+      if (h && (!best || h.distance < best.distance)) best = h;
+      if (k === n - 1 && best) return { wire: wiring.at(best.object, best.faceIndex), point: best.point };
+    }
+  }
   ndc.set(((clientX - r.left) / r.width) * 2 - 1, -((clientY - r.top) / r.height) * 2 + 1);
   ray.setFromCamera(ndc, camera);
   const hits = ray.intersectObject(root, true);
@@ -637,7 +654,7 @@ function setDark(on) {
 // ---------------------------------------------------------------- app object, test API
 export const APP = {
   THREE, scene, camera, controls, renderer, root, PT, state, view, lift, modules, PARTS, SYS, SYSTEM_LIST, VIEWS, buildErrors,
-  setFlow, FLOWS, setView, zoomOut, focusPart, pick, markShadows, setDark, setCutaway, setDims, setHighlight, setGhost, setPartHidden, setSystemVisible, removePart, isolatePart, showAll, applyVis, frame, simulate,
+  setFlow, FLOWS, wiring, setView, zoomOut, focusPart, pick, markShadows, setDark, setCutaway, setDims, setHighlight, setGhost, setPartHidden, setSystemVisible, removePart, isolatePart, showAll, applyVis, frame, simulate,
   ready: false, onResize: () => resize(),
 };
 window.APP = APP;

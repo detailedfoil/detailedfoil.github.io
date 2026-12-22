@@ -747,30 +747,9 @@ export function buildBay(ctx) {
     for (const z of [-0.175, -0.36]) { rbox(ecv, M.plasticGrey, 0.018, 0.0035, 0.022, 0.0012, 1.7765, 0.7135, z); }
   }
 
-  // ---------------------------------------------------------------- main harness runs
-  const har = part('el_harness', 'Engine bay wiring harness', 'electrical',
-    'The main loom runs in black corrugated conduit, clipped to the body. Branches leave the fuse box for the engine computer, the engine sensors, the cooling fan, the lights and horns at the front and the steering pump, and one goes through the bulkhead into the cabin.', root,
-    { explode: V(0.1, 0.3, -0.3) });
-  const run = (ctrl, r, step = 0.012) => { hose(har, L.corr, ctrl, r, { rseg: 8, uScale: 1 / 0.007, step }); };
-  const LJ = [1.716, 0.60, -0.455];                                      // where the trunk splits
-  const LOOM = V(1.42, 0.815, -0.38);                                     // end of the engine loom (engine.js)
-  run([[1.686, 0.7605, -0.638], [1.70, 0.7605, -0.632], [1.7155, 0.755, -0.605], [1.7205, 0.743, -0.56], [1.7205, 0.71, -0.519], [1.718, 0.65, -0.48], LJ], 0.0118);
-  // engine computer, engine loom and starter side
-  run([LJ, [1.722, 0.565, -0.448], [1.745, 0.542, -0.432], [1.768, 0.547, -0.413], [1.779, 0.572, -0.395], [1.779, 0.592, -0.385]], 0.0098);
-  run([LJ, [1.70, 0.568, -0.43], [1.64, 0.551, -0.394], [1.52, 0.549, -0.389], [1.46, 0.548, -0.390], [1.424, 0.556, -0.391], [1.407, 0.60, -0.392], [1.4045, 0.70, -0.392], [1.4045, 0.79, -0.391], [1.409, 0.8225, -0.387], LOOM], 0.0085);
-  // along the back of the front panel from left to right
-  run([LJ, [1.75, 0.625, -0.468], [1.80, 0.67, -0.468], [1.84, 0.702, -0.45], [1.862, 0.709, -0.405], [1.866, 0.709, -0.3], [1.866, 0.709, 0], [1.866, 0.709, 0.3], [1.862, 0.709, 0.405], [1.846, 0.70, 0.455], [1.838, 0.69, 0.50]], 0.0078);
-  for (const z of [-0.36, -0.2, -0.04, 0.12, 0.32]) tie(har, [1.866, 0.709, z], [0, 0, 1], 0.0078);
-  // headlamps, fan, horns
-  for (const s of [-1, 1]) { run([[1.844, 0.7, s * 0.45], [1.87, 0.70, s * 0.495], [1.90, 0.69, s * 0.53], [1.918, 0.672, s * 0.545]], 0.0055); plug(har, [1.916, 0.674, s * 0.544], [0.8, -0.5, s * 0.3], 0.026, 0.018, 0.022); }
-  run([[1.868, 0.706, -0.35], [1.8835, 0.698, -0.342], [1.8855, 0.675, -0.332], [1.882, 0.652, -0.318], [1.876, 0.642, -0.306]], 0.0045, 0.008);
-  hose(har, M.wire, [[1.868, 0.704, 0.1], [1.89, 0.6985, 0.1], [1.914, 0.679, 0.1], [1.935, 0.6765, 0.1], [1.985, 0.6745, 0.11], [1.998, 0.66, 0.16], [2.004, 0.652, 0.236]], 0.003, { rseg: 5, step: 0.016 });
-  hose(har, M.wire, [[1.985, 0.6745, 0.11], [1.996, 0.65, 0.07], [1.996, 0.645, 0], [1.996, 0.645, -0.14], [2.004, 0.652, -0.236]], 0.003, { rseg: 5, step: 0.016 });
-  // cabin branch: under the battery box, inboard of the strut tower, through the bulkhead
+  // the looms themselves, their plugs and the bulkhead seal are built in wiring.js
+  const LJ = [1.716, 0.60, -0.455]; // cabin branch, kept for the parts that clip to it
   const CABIN = [LJ, [1.695, 0.566, -0.462], [1.63, 0.548, -0.434], [1.52, 0.547, -0.414], [1.425, 0.556, -0.412], [1.355, 0.628, -0.409], [1.22, 0.65, -0.405], [1.10, 0.69, -0.43], [1.02, 0.73, -0.47], [0.965, 0.745, -0.48]];
-  run(CABIN, 0.0105, 0.014);
-  const gr = og(har, [0.97, 0.745, -0.48], [1, 0.1, 0]); lathe(gr, M.rubber, [[0.0105, 0.03], [0.013, 0.026], [0.014, 0.006], [0.0165, 0.004], [0.0165, -0.004], [0, -0.004]], 'y', 0, 0, 0, 20);
-  
 
   // ---------------------------------------------------------------- horns, either side behind the grille
   const hn = part('el_horns', 'Horns', 'electrical',
