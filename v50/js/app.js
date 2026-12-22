@@ -4,6 +4,7 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { lighting, background } from './studio.js';
 import { E } from './engine.js';
 import { buildGarage } from './garage.js';
+import { makeFlow, makeNightLights, FLOWS } from './flow.js';
 
 const params = new URLSearchParams(location.search);
 const TEST = params.has('test');
@@ -46,7 +47,7 @@ controls.maxDistance = 16;
 controls.maxPolarAngle = Math.PI * 0.97;
 controls.screenSpacePanning = true;
 
-const hemi = new THREE.HemisphereLight(0xf6f9ff, 0xd7d4d0, 1.55);
+const hemi = new THREE.HemisphereLight(0xf6f9ff, 0xd7d4d0, 2.0);
 scene.add(hemi);
 const sun = new THREE.DirectionalLight(0xfffaf5, 2.1);
 sun.position.set(3.5, 7.5, 4.5);
@@ -222,6 +223,7 @@ async function loadModules() {
   }
   setLoad(0.95, 'Finishing');
   await new Promise((r) => setTimeout(r, 0));
+  if (modules.body && modules.interior && modules.chassis) (await import('./fit.js')).fitToBody();
   const tb = performance.now();
   bakeAll();
   buildTimes.bake = Math.round(performance.now() - tb);
@@ -232,6 +234,17 @@ async function loadModules() {
     p.traverse((o) => { if (o.isMesh) { o.castShadow = !o.material.transparent; if (o.isInstancedMesh) o.castShadow = true; } });
   }
 }
+
+// ---------------------------------------------------------------- flow view and night lights
+const flow=makeFlow({root,state,view,modules,onChange:()=>{markShadows();wake();}});
+const nightLights=makeNightLights(root);
+export function setFlow(id,mode=0){
+  if((id||null)===(view.flow||null)&&!id)return;
+  if(id){setHighlight(view.selected,false);setGhost(false);}
+  flow.set(id,mode);
+  scene.background=id||view.dark?nightTex:bgTex;
+}
+for(const [id,f] of Object.entries(FLOWS))setTimeout(()=>{VIEWS['flow_'+id]={...f.view,flow:id};},0);
 
 // ---------------------------------------------------------------- picking and highlight
 const ray = new THREE.Raycaster();
@@ -293,10 +306,10 @@ export function setGhost(on) {
 // ---------------------------------------------------------------- cutaway
 // The five cylinder section and open gearbox are separate display modes.
 // Keep the user's hidden systems and removed pieces independent of each mode.
-const cutParts=/^eng_(block|bedplate|sump|head|crank|piston\d|rod\d|camin|camex|valvesin|valvesex|plugs|coils|camcover|tbelt|cvvt|campulex|wpump|tensioner|idler|oilpump|flywheel)$/;
+const cutParts=/^eng_(block|bedplate|sump|head|crank|piston\d|rod\d|camin|camex|valvesin|valvesex|plugs|coils|camcover|tbelt|cvvt|campulex|wpump|tensioner|idler|oilpump|flywheel|tbackplate|oilcooler)$/;
 const transParts=/^tr_(disc|clutch|release|input|upper|output|diff|gear_.+|selector)$/;
-const timingHide=/^eng_(mountR|torquerod|tcover|auxbelt|auxtens|damper|loom|ac|alt|cover|cvvtsol)$/;
-const driveParts=/^(eng_|tr_|int_(rail|throttle|manifold)|exh_(manifold|cat|heatshield|o2))/;
+const timingHide=/^eng_(mountR|torquerod|tcover|tcovertop|auxbelt|auxtens|altbelt|alttens|accbracket|mountbracket|damper|loom|ac|alt|cover)$/;
+const driveParts=/^(eng_|tr_|int_(rail|throttle|manifold|lower)|cool_enginepipes|exh_(manifold|cat|heatshield|o2))/;
 function setMode(mode) {
   if(view.ancestors){
     for(const mesh of view.ancestors)mesh.visible=true;
@@ -327,7 +340,13 @@ export const VIEWS = {
   timing: {pos:[1.58,.562,1.53],target:[1.39,.524,.365],mode:'timing',fit:.86},
   drive: {pos:[3.57,1.32,-1.21],target:[1.36,.445,.006],mode:'drive',fit:1.13},
   under: {pos:[4.38,-1.37,1.34],target:[.35,.302,0],lift:1.55,fit:1.13},
-  interior: {pos:[-.164,1.184,.362],target:[.115,1.066,.292],fov:73,phoneFov:99},
+  // In-cabin viewpoints stay between the seats and glass. Moving the
+  // camera back to fit portrait screens would put it inside a headrest.
+  interior: {cabin:true,pos:[-.373,1.066,.154],target:[.53,.813,.064],fov:61,phoneFov:101,phoneTarget:[.53,.823,.215]},
+  driver: {cabin:true,pos:[-.21,1.077,.37],target:[.53,.829,.368],fov:56,phoneFov:84},
+  console: {cabin:true,pos:[-.212,1.178,.22],target:[.455,.656,-.016],fov:51,phoneFov:68},
+  seats: {cabin:true,pos:[.368,1.201,-.247],target:[-.114,.689,.368],fov:65,phoneFov:86,phoneTarget:[-.054,.689,.40]},
+  bench: {cabin:true,pos:[-.464,1.146,0],target:[-1.02,.81,0],fov:71,phoneFov:107},
   boot: {pos:[-4.83,1.36,.74],target:[-1.66,.831,0],fit:1.12},
   wheel: {pos:[1.91,.52,2.13],target:[1.32,.358,.72],fit:.85},
 };
@@ -351,7 +370,8 @@ function setView(name,instant=false) {
   const pos=V(...v.pos).add(offset),target=V(...v.target).add(offset);
   const aspect=camera.aspect||1;
   const fov=(v.fov?(aspect<1?v.phoneFov:v.fov):name==='under'&&aspect<1?82:aspect<1?50:38);
-  const k=name==='interior'?1:name==='top'?Math.max(1,.45/aspect)*Math.tan(19*D2R)/Math.tan(fov*.5*D2R):Math.max(1,(v.fit||1)/aspect)*Math.tan(19*D2R)/Math.tan(fov*.5*D2R);
+  if(aspect<1 && v.phoneTarget) target.fromArray(v.phoneTarget).add(offset);
+  const k=v.cabin?1:name==='top'?Math.max(1,.45/aspect)*Math.tan(19*D2R)/Math.tan(fov*.5*D2R):Math.max(1,((aspect<1&&v.phoneFit)||v.fit||1)/aspect)*Math.tan(19*D2R)/Math.tan(fov*.5*D2R);
   pos.sub(target).multiplyScalar(Math.min(4,k)).add(target);
   goTo({pos,target,fov},instant);
 }
@@ -461,13 +481,14 @@ function compose(dt){
   const compact=h<610&&w>h;
   if(w>=h)z=compact?.79:.94;
   if(view.current==='top'){z*=.79;y=h*.067;}
-  if(view.current==='interior'||view.current==='bay'||view.current==='engine'){z=1;y=0;}
+  if(VIEWS[view.current]?.cabin||view.current==='bay'||view.current==='engine'){z=1;y=0;}
+  if(view.flow){z=1;y=0;}
   if(panel){
     const r=panel.getBoundingClientRect();
     if(r.width<w*.55&&r.left>w*.4){ x=(w-r.left)/2;z=Math.min(compact?.88:1,(r.left-20)/(Math.min(w,h*1.5))); }
     else{y=Math.max(0,(h-r.top-45)/2);z=Math.min(1,(r.top-64)/(.82*h));}
-    if(w<h&&view.current!=='top'&&view.current!=='interior')z=Math.min(1,(r.top-48)/(w*.99));
-    if(view.current==='interior')z=1;
+    if(w<h&&view.current!=='top'&&!VIEWS[view.current]?.cabin)z=Math.min(1,(r.top-48)/(w*.99));
+    if(VIEWS[view.current]?.cabin||view.flow)z=1;
   }
   z=clamp(z,.48,1);
   const k=1-Math.exp(-dt*14);
@@ -483,11 +504,11 @@ function zoomOut(factor){
 const hiddenForExterior=[];
 const closedParts=/^(eng_|tr_|int_|el_|cool_|exh_(manifold|heatshield|cat|o2|frontpipe|flex)|fs_ps|br_(servo|abs|lines))/;
 const underFloor=/^(rs_|fs_(rack|trackrod|ishaft|subframe|arb|droplink|arm|topmount)|br_(hose|wss)|ch_(tank|neck|rear|tools|rail|tower|firewall)|wh_spare|in_(pedal|mats|seatrails|lashing)|exh_(midpipe|centresil|hangers|shields))/;
-const sealed=/^(eng_(piston|rod|valves|camin|camex|crank|bedplate|oilpump|plugs|flywheel)|tr_(disc|clutch|release|input|upper|output|diff|gear_|selector))/;
+const sealed=/^(eng_(piston|rod|valves|camin|camex|crank|oilpump|plugs|flywheel)|tr_(disc|clutch|release|input|upper|output|diff|gear_|selector))/;
 const inCabin=/^(eng_|tr_|int_|el_|cool_|exh_|fs_|rs_|br_|ch_|wh_)/;
 function renderFrame(){
   const pos=camera.position,above=pos.y-root.position.y;
-  const intact=view.mode==='car' && !view.selected && !view.explode && !view.ghostBody &&
+  const intact=view.mode==='car' && !view.selected && !view.explode && !view.ghostBody && !view.flow &&
     Object.values(SYS).every(sys=>sys.visible) && !Array.from(PARTS.values()).some(p=>p.userData.hidden||p.userData.removed||p.userData.rem);
   if(intact){
     const outside=above>.41&&(Math.abs(pos.x)>2.8||Math.abs(pos.z)>1.28||above>2.2);
@@ -517,7 +538,7 @@ function frame(dt) {
     } else {camera.position.y+=dy;controls.target.y+=dy;}
   }
   contact.material.opacity = .84*clamp(1-root.position.y/.8,0,1);
-  const stage=view.mode==='car'&&SYS.body.visible&&!view.ghostBody&&view.explode<.4;
+  const stage=view.mode==='car'&&SYS.body.visible&&!view.ghostBody&&!view.flow&&view.explode<.4;
   contact.visible=stage&&contact.material.opacity>.01;
   tyreShadows.visible=contact.visible&&SYS.wheels.visible&&view.explode<.01;
   garage.visible=view.mode==='car'&&(view.workshop||lift.h>.01||lift.target>0)&&camera.position.y>.02&&camera.position.y<3.45&&Math.hypot(camera.position.x,camera.position.z)<5.8;
@@ -532,6 +553,8 @@ function frame(dt) {
   if (modules.engine) modules.engine.update(state.theta, state.vvt);
   if (modules.engine && modules.engine.setThrottle) modules.engine.setThrottle(state.running ? state.throttle : 0);
   for (const k of ['chassis', 'trans', 'bay', 'body', 'interior']) if (modules[k] && modules[k].update) { try { modules[k].update(state, dt); } catch (e) { if (!modules[k]._err) { console.error(k + ' update: ' + e.message + '\n' + e.stack); modules[k]._err = 1; } } }
+  flow.update(dt,camera,innerHeight,innerWidth<720?25:32);
+  nightLights(state,view.dark,lift.h);
   // explode and removals
   view.explode = lerp(view.explode, view.explodeTarget, 1 - Math.exp(-dt * 4));
   if (Math.abs(view.explode - view.explodeTarget) < 0.001) view.explode = view.explodeTarget;
@@ -578,7 +601,7 @@ function frame(dt) {
   sun.position.copy(sun.target.position).add(sunOffset);
   renderFrame();
   const s=state;
-  active=!!(camTween||moving||s.running||s.starting||s.rpm||s.shift||s.wheelSpeed||s.wipers||s.lights.hazard||s.lights.indLeft||s.lights.indRight||controls.autoRotate);
+  active=!!(camTween||view.flow||moving||s.running||s.starting||s.rpm||s.shift||s.wheelSpeed||s.wipers||s.lights.hazard||s.lights.indLeft||s.lights.indRight||controls.autoRotate);
   if(moving||s.wipers)wake();
 }
 function resize() {
@@ -597,15 +620,15 @@ window.addEventListener('resize', resize);
 // dark garage mode so the lights show up
 function setDark(on) {
   view.dark=on;
-  hemi.intensity = on ? .15 : 1.55;
+  hemi.intensity = on ? .15 : 2.0;
   sun.intensity = on ? .22 : 2.1;
   fill.intensity = on ? .12 : 1.15;
-  scene.background=on?nightTex:bgTex;
+  scene.background=on||view.flow?nightTex:bgTex;
   scene.fog.color.setHex(on?0x07080a:0xc4cfd9);
   scene.traverse(o=>{
     const m=o.material;if(!m?.isMeshStandardMaterial)return;
     m.userData.baseEnv??=m.envMapIntensity;
-    m.envMapIntensity=on?.105*m.userData.baseEnv:m.userData.baseEnv;
+    m.envMapIntensity=on?.2*m.userData.baseEnv:m.userData.baseEnv;
   });
   shop.setDark(on);
   markShadows();
@@ -614,12 +637,12 @@ function setDark(on) {
 // ---------------------------------------------------------------- app object, test API
 export const APP = {
   THREE, scene, camera, controls, renderer, root, PT, state, view, lift, modules, PARTS, SYS, SYSTEM_LIST, VIEWS, buildErrors,
-  setView, zoomOut, focusPart, pick, markShadows, setDark, setCutaway, setDims, setHighlight, setGhost, setPartHidden, setSystemVisible, removePart, isolatePart, showAll, applyVis, frame, simulate,
+  setFlow, FLOWS, setView, zoomOut, focusPart, pick, markShadows, setDark, setCutaway, setDims, setHighlight, setGhost, setPartHidden, setSystemVisible, removePart, isolatePart, showAll, applyVis, frame, simulate,
   ready: false, onResize: () => resize(),
 };
 window.APP = APP;
 APP.resetTest = () => {
-  showAll(); setGhost(false); setDark(false); setCutaway(false); setDims(false); view.explode = view.explodeTarget = 0; lift.h = lift.target = 0;
+  setFlow(null); showAll(); setGhost(false); setDark(false); setCutaway(false); setDims(false); view.explode = view.explodeTarget = 0; lift.h = lift.target = 0;
   for (const k of Object.keys(state.doors)) state.doors[k] = state.doorTarget[k] = 0;
   Object.assign(state.lights, { head: 0, brake: 0, reverse: 0, hazard: 0, indLeft: 0, indRight: 0, fog: 0 });
   Object.assign(state, { shift:null,starting:0,theta:0,wheelSpeed:0,wheelAngle:0,speedKmh:0,blink:false,steer: 0, steerTarget: 0, gear: 'N', wipers: 0, running: false, rpm: 0, throttle: 0, brake: 0, clutch: 0 });
@@ -639,6 +662,7 @@ APP.test = async (o = {}) => {
   if (o.explode !== undefined) { view.explode = view.explodeTarget = o.explode; }
   if (o.lift !== undefined) { lift.h = lift.target = o.lift; }
   if (o.view) setView(o.view, true);
+  if (o.flow) { setView('flow_' + o.flow, true); setFlow(o.flow, o.flowMode || 0); }
   if(o.cutaway)setView("section",true);
   if (o.cam) { camera.position.set(...o.cam.pos); controls.target.set(...o.cam.target); if (o.cam.fov) { camera.fov = o.cam.fov; camera.updateProjectionMatrix(); } }
   if (o.select) { const p = PARTS.get(o.select); if (p) setHighlight(p, true); }

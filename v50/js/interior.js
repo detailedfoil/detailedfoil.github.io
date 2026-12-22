@@ -3,8 +3,9 @@
 // load area. Car frame: +X forward, +Y up, +Z right (driver side). Floor top about Y 0.25.
 import {
   THREE, V, D2R, lerp, clamp, part, dyn, grp, bake, M, TEX, box, rbox, cyl, sph, torus, lathe, ring, tube,
-  shape, circlePts, extrude, mono, addMesh, canvasTex,
+  shape, circlePts, extrude, mono, addMesh, canvasTex, enamelBar,
 } from './core.js';
+import { SHAPE, frontPillarEdges } from './body.js';
 
 // ================================================================= geometry helpers
 const v3 = (a) => new THREE.Vector3(a[0], a[1], a[2]);
@@ -209,87 +210,131 @@ function dialTex(kind) {
 function infoTex() {
   return canvasTex(256, 192, (g, w, h) => {
     g.fillStyle = '#040506'; g.fillRect(0, 0, w, h);
-    g.fillStyle = '#e8eef2'; g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.fillStyle = '#c4d994'; g.textAlign = 'center'; g.textBaseline = 'middle';
     g.font = '600 46px ' + FONT; g.fillText('21:47', w / 2, 40);
     g.font = '500 24px ' + FONT; g.fillText('+6\u00b0C', w / 2, 86);
     g.fillStyle = '#9fb0bc'; g.fillRect(28, 108, w - 56, 2);
-    g.fillStyle = '#e8eef2'; g.font = '500 25px ' + FONT; g.fillText('TRIP A  214.6', w / 2, 134);
+    g.fillStyle = '#c4d994'; g.font = '500 25px ' + FONT; g.fillText('TRIP A  214.6', w / 2, 134);
     g.fillText('87412 mi', w / 2, 168);
   });
 }
-// floating centre stack face: brushed aluminium with the audio unit, keypad and climate panel graphics
-export const STACK = { W: 480, H: 1024, knobs: { volume: [80, 176, 34], tune: [400, 176, 34], tempL: [108, 642, 50], fan: [240, 600, 38], tempR: [372, 642, 50] } };
+// The face follows the arc of the aluminium panel. Coordinates below are
+// pixels on that unrolled surface. The same anchors locate the 3D controls.
+export const STACK = { W:480, H:1024, knobs:{
+  volume:[90,325,42], tune:[390,325,42], tempL:[98,659,39], tempR:[382,659,39]
+}};
 function stackTex() {
-  return canvasTex(STACK.W, STACK.H, (g, w, h) => {
-    const gr = g.createLinearGradient(0, 0, w, 0);
-    gr.addColorStop(0, '#9da2a7'); gr.addColorStop(0.5, '#b9bec3'); gr.addColorStop(1, '#9ea3a8');
-    g.fillStyle = gr; g.fillRect(0, 0, w, h);
-    for (let i = 0; i < 1600; i++) { const y = Math.random() * h; g.fillStyle = (Math.random() < 0.5 ? 'rgba(255,255,255,' : 'rgba(0,0,0,') + (0.03 + Math.random() * 0.05) + ')'; g.fillRect(0, y, w, 1); }
-    const text = (t, x, y, size, col = '#16181b', wt = '600') => { g.fillStyle = col; g.font = wt + ' ' + size + 'px ' + FONT; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(t, x, y); };
-    const key = (x, y, ww, hh, label, size = 26, r = 10) => {
-      rr2(g, x - ww / 2, y - hh / 2, ww, hh, r); g.fillStyle = '#26282b'; g.fill();
-      const kg = g.createLinearGradient(0, y - hh / 2, 0, y + hh / 2); kg.addColorStop(0, 'rgba(255,255,255,0.16)'); kg.addColorStop(0.5, 'rgba(255,255,255,0.02)'); kg.addColorStop(1, 'rgba(0,0,0,0.25)');
-      g.fillStyle = kg; g.fill(); g.strokeStyle = 'rgba(0,0,0,0.6)'; g.lineWidth = 2; g.stroke();
-      if (label) text(label, x, y + 1, size, '#eceef0');
-    };
-    // audio display
-    rr2(g, 58, 30, 364, 100, 12); g.fillStyle = '#111316'; g.fill();
-    rr2(g, 72, 42, 336, 76, 6); g.fillStyle = '#07090a'; g.fill();
-    text('FM1', 112, 62, 20, '#ffb04a', '500'); text('P3', 370, 62, 20, '#ffb04a', '500');
-    text('88.40 MHz', 240, 90, 38, '#ffb04a', '600');
-    // knob seats and small audio keys
-    for (const k of ['volume', 'tune']) { const [x, y, r] = STACK.knobs[k]; g.fillStyle = '#2a2c30'; g.beginPath(); g.arc(x, y, r + 7, 0, Math.PI * 2); g.fill(); }
-    text('VOL', 80, 226, 16); text('TUNING', 400, 226, 16);
-    const ak = [['FM', 'AM', 'CD', 'MODE'], ['MENU', 'EXIT', '\u25c0\u25c0', '\u25b6\u25b6']];
-    for (let r = 0; r < 2; r++) for (let c = 0; c < 4; c++) key(166 + c * 49, 158 + r * 42, 44, 32, ak[r][c], 13, 7);
-    // phone-style keypad
-    const kp = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '*', '0', '#'];
-    for (let r = 0; r < 4; r++) for (let c = 0; c < 3; c++) key(140 + c * 100, 284 + r * 60, 88, 46, kp[r * 3 + c], 28);
-    key(52, 314, 40, 80, '', 0, 10); key(428, 314, 40, 80, '', 0, 10);
-    text('\u25b2', 52, 300, 16, '#eceef0'); text('\u25bc', 52, 330, 16, '#eceef0'); text('\u25b2', 428, 300, 16, '#eceef0'); text('\u25bc', 428, 330, 16, '#eceef0');
-    g.fillStyle = 'rgba(0,0,0,0.25)'; g.fillRect(40, 528, w - 80, 2);
-    // climate: temperature scales around the outer knobs, fan scale round the middle one
-    for (const k of ['tempL', 'tempR']) {
-      const [x, y, r] = STACK.knobs[k];
-      g.fillStyle = '#2a2c30'; g.beginPath(); g.arc(x, y, r + 8, 0, Math.PI * 2); g.fill();
-      for (let i = 0; i <= 20; i++) {
-        const a = (-140 + i * 14) * D2R, t = i / 20;
-        g.strokeStyle = 'rgb(' + Math.round(40 + 200 * t) + ',' + Math.round(90 - 40 * t) + ',' + Math.round(220 - 190 * t) + ')';
-        g.lineWidth = i % 5 === 0 ? 6 : 4; g.beginPath();
-        g.moveTo(x + Math.sin(a) * (r + 14), y - Math.cos(a) * (r + 14)); g.lineTo(x + Math.sin(a) * (r + (i % 5 === 0 ? 30 : 24)), y - Math.cos(a) * (r + (i % 5 === 0 ? 30 : 24))); g.stroke();
-      }
+  const {W,H}=STACK;
+  return canvasTex(W*2,H*2,g=>{
+    g.scale(2,2);
+    const grad=g.createLinearGradient(0,0,W,0);
+    for (const [x,c] of [[0,'#9f9e9b'],[.06,'#cac9c6'],[.46,'#abaead'],[.9,'#c4c5c4'],[1,'#969996']])
+      grad.addColorStop(x,c);
+    g.fillStyle=grad; g.fillRect(0,0,W,H);
+    for(let i=0;i<H;i++){
+      g.fillStyle='rgba(40,38,36,'+(.034+.029*Math.sin(i*43.13))+')';
+      g.fillRect(0,i,W,.6);
     }
-    { const [x, y, r] = STACK.knobs.fan; g.fillStyle = '#2a2c30'; g.beginPath(); g.arc(x, y, r + 7, 0, Math.PI * 2); g.fill();
-      for (let i = 0; i < 7; i++) { const a = (-120 + i * 40) * D2R; g.fillStyle = '#1b1d20'; g.beginPath(); g.arc(x + Math.sin(a) * (r + 22), y - Math.cos(a) * (r + 22), 3 + i * 0.9, 0, Math.PI * 2); g.fill(); }
-      text('AUTO', x, y + r + 48, 15); }
-    key(240, 708, 70, 34, 'AUTO', 16, 8);
-    // air distribution: seated figure with three arrow keys
-    key(178, 774, 56, 40, '\u2197', 24, 8); key(178, 824, 56, 40, '\u2192', 24, 8); key(178, 874, 56, 40, '\u2198', 24, 8);
-    g.fillStyle = '#1a1c1f';
-    g.beginPath(); g.arc(262, 770, 13, 0, Math.PI * 2); g.fill();
-    g.lineWidth = 10; g.lineCap = 'round'; g.strokeStyle = '#1a1c1f';
-    g.beginPath(); g.moveTo(262, 788); g.lineTo(258, 846); g.lineTo(304, 850); g.lineTo(306, 892); g.stroke();
-    g.beginPath(); g.moveTo(260, 806); g.lineTo(292, 826); g.stroke();
-    key(96, 824, 64, 40, '\u2744', 22, 8); key(384, 824, 64, 40, 'REC', 15, 8);
-    // bottom row
-    const br = [['A/C', 96], ['\u21bb', 180], ['MAX', 264], ['REAR', 348]];
-    for (const [t, x] of br) key(x + 18, 942, 74, 36, t, t.length > 2 ? 14 : 20, 8);
-    for (let i = 0; i < 4; i++) { g.fillStyle = i === 0 ? '#ff9a2a' : '#5a3a1a'; g.fillRect(114 + i * 84 - 9, 914, 18, 4); }
-    g.fillStyle = 'rgba(0,0,0,0.25)'; g.fillRect(40, 990, w - 80, 2);
+    const fill=(x,y,w,h,r,c)=>{rr2(g,x,y,w,h,r);g.fillStyle=c;g.fill();};
+    const text=(s,x,y,size=14,c='#eceee8')=>{
+      g.fillStyle=c;g.textAlign='center';g.textBaseline='middle';
+      g.font='600 '+size+'px '+FONT;g.fillText(s,x,y);
+    };
+    // A dark, tapered switch strip below the radio recess.
+    g.beginPath();g.moveTo(156,204);g.lineTo(324,204);g.lineTo(299,800);
+    g.quadraticCurveTo(299,820,282,820);g.lineTo(198,820);
+    g.quadraticCurveTo(181,820,181,800);g.closePath();g.fillStyle='#131619';g.fill();
+    function row(y,h,labels,size=14){
+      const w=(158-(y-215)*.08)/labels.length;
+      labels.forEach((label,i)=>{
+        const x=240+(i-(labels.length-1)/2)*w;
+        fill(x-w/2+1,y-h/2+1,w-2,h-2,2,'#34373a');
+        fill(x-w/2+3,y-h/2+1,w-6,1.6,.7,'#6c7072');
+        text(label,x,y+1,size);
+      });
+    }
+    row(240,28,['AM/FM','▲','CD'],12);
+    for (const [i,a] of [['1','2','3'],['4','5','6'],['7','8','9'],['✱','0','#']].entries())
+      row(271+34*i,34,a,18);
+    row(411,40,['PHONE','MENU'],11);
+    row(452,40,['','']);row(493,40,['ENTER','EXIT'],11);
+    row(530,31,['◀◀','▶▶']);
+    row(565,35,['AUTO','↻'],12);row(600,35,['−','FAN','+'],14);
+    for (let i=0;i<3;i++)row(638+i*36,36,['','']);
+    // Silhouette on the three air distribution keys.
+    g.strokeStyle='#d7dad9';g.lineWidth=3;g.lineCap='round';
+    g.beginPath();g.arc(261,636,10,0,2*Math.PI);g.stroke();
+    g.beginPath();g.moveTo(260,653);g.lineTo(250,681);g.lineTo(229,681);
+    g.lineTo(216,704);g.moveTo(271,654);g.quadraticCurveTo(262,701,235,691);
+    g.lineTo(226,708);g.stroke();
+    for(let i=0;i<3;i++)text('›',202,637+i*36,25);
+    row(746,33,['AC','OFF']);row(781,34,['L','R']);row(806,14,['','']);
   });
 }
-// seat cloth: plain bolsters, ribbed centre insert between u 0.3 and 0.7, piping at the seams
-function seatTex() {
-  return canvasTex(256, 256, (g, w, h) => {
-    g.fillStyle = '#2a2b2e'; g.fillRect(0, 0, w, h);
-    const id = g.getImageData(0, 0, w, h), d = id.data;
-    for (let i = 0; i < d.length; i += 4) { const n = (Math.random() - 0.5) * 18; d[i] += n; d[i + 1] += n; d[i + 2] += n; }
-    g.putImageData(id, 0, 0);
-    g.fillStyle = '#35363b'; g.fillRect(w * 0.2, 0, w * 0.6, h);
-    for (let y = 0; y < h; y += 8) { g.fillStyle = 'rgba(0,0,0,0.35)'; g.fillRect(w * 0.2, y, w * 0.6, 2); g.fillStyle = 'rgba(255,255,255,0.05)'; g.fillRect(w * 0.2, y + 3, w * 0.6, 2); }
-    for (let x = w * 0.2; x < w * 0.8; x += 3) { g.fillStyle = 'rgba(0,0,0,' + (Math.random() * 0.12) + ')'; g.fillRect(x, 0, 1, h); }
-    g.fillStyle = '#18191b'; g.fillRect(w * 0.2 - 3, 0, 4, h); g.fillRect(w * 0.8 - 1, 0, 4, h);
+function dialCap(name) {
+  return new THREE.MeshStandardMaterial({roughness:.55,map:canvasTex(160,160,g=>{
+    g.fillStyle='#323437';g.fillRect(0,0,160,160);g.textAlign='center';
+    const temp=name.startsWith('temp');
+    const arc=(c,a,b,r,w)=>{g.beginPath();g.arc(80,80,r,a,b);g.strokeStyle=c;g.lineWidth=w;g.stroke();};
+    arc('#afb2b4',0,Math.PI*2,74,3);
+    g.fillStyle='#eee';
+    if(temp){
+      arc('#63b2db',3.56,4.7,58,7);arc('#ec7057',4.73,5.87,58,7);
+      g.fillRect(76,37,8,39);g.font='bold 28px '+FONT;g.fillText('°C',80,111);
+    }else{
+      g.font='bold 25px '+FONT;g.fillText(name==='volume'?'POWER':'TUNING',80,74);
+      g.font='20px '+FONT;g.fillText(name==='volume'?'VOLUME':'SOUND',80,102);
+    }
+  })});
+}
+// The front squabs and backrests share a panel width, with different
+// cross seams. See research/Interior.md for the trim assumptions.
+const SEAMS={cushion:[.24,.74],back:[.35,.75],head:[]};
+function seatTex(kind) {
+  return canvasTex(512,512,(g,w,h)=>{
+    const head=kind==='head', edge=head?40:102;
+    g.fillStyle='#303032';g.fillRect(0,0,w,h);
+    const panels=[0,...SEAMS[kind].map(t=>(1-t)*h).reverse(),h];
+    for(let i=1;i<panels.length;i++){
+      const y=panels[i-1],end=panels[i];
+      const gr=g.createLinearGradient(0,y,0,end);
+      gr.addColorStop(0,'#282729');gr.addColorStop(.13,'#3a393a');
+      gr.addColorStop(.58,'#39383a');gr.addColorStop(.94,'#333234');gr.addColorStop(1,'#242326');
+      g.fillStyle=gr;g.fillRect(edge,y,w-2*edge,end-y);
+    }
+    const line=(x0,y0,x1,y1,colour,width,dash=[])=>{
+      g.beginPath();g.moveTo(x0,y0);g.lineTo(x1,y1);g.lineWidth=width;
+      g.setLineDash(dash);g.strokeStyle=colour;g.stroke();
+    };
+    for(const x of [edge,w-edge]){
+      const k=x===edge?-1:1;
+      line(x,0,x,h,'#131214',4);
+      line(x+3*k,0,x+3*k,h,'#464447',2);
+      for(const offset of [5,9])line(x+offset*k,0,x+offset*k,h,'#777578',1,[4,2]);
+    }
+    for(const y of panels.slice(1,-1)){
+      line(edge,y,w-edge,y,'#141416',3);
+      line(edge,y+3,w-edge,y+3,'#545254',1.5);
+    }
+    // Low-contrast leather grain with its own deterministic sequence.
+    const pixels=g.getImageData(0,0,w,h),d=pixels.data;
+    let seed=219;
+    for(let i=0;i<d.length;i+=4){
+      seed=(Math.imul(seed,1664525)+1013904223)>>>0;
+      const n=(seed/4294967296-.5)*11;
+      d[i]+=n; d[i+1]+=n; d[i+2]+=n;
+    }
+    g.putImageData(pixels,0,0);
   });
+}
+function upholstery(kind) {
+  const map=seatTex(kind);
+  return new THREE.MeshStandardMaterial({map,roughness:.54,bumpMap:map,bumpScale:.0016});
+}
+function crease(kind,lateral,t) {
+  const groove=x=>Math.exp(-((x/.024)**2));
+  const inset=1-sstep(.29,.315,lateral);
+  return .006*groove(lateral-.30)+.005*inset*SEAMS[kind].reduce((a,v)=>a+groove(t-v),0);
 }
 // gear knob top: 5-speed pattern with reverse beyond fifth
 function knobTex() {
@@ -311,9 +356,9 @@ function makeMats() {
     dialS: S({ color: 0xffffff, map: T.speedTex, emissive: 0xffffff, emissiveMap: T.speedTex, emissiveIntensity: 0, roughness: 0.55 }),
     dialR: S({ color: 0xffffff, map: T.revTex, emissive: 0xffffff, emissiveMap: T.revTex, emissiveIntensity: 0, roughness: 0.55 }),
     info: S({ color: 0xffffff, map: T.infoTex, emissive: 0xffffff, emissiveMap: T.infoTex, emissiveIntensity: 0, roughness: 0.3 }),
-    needle: S({ color: 0xff5a1e, emissive: 0xff4a10, emissiveIntensity: 0.15, roughness: 0.4 }),
-    stack: S({ color: 0xffffff, map: stackTex(), metalness: 0.35, roughness: 0.42 }),
-    seat: S({ color: 0xffffff, map: seatTex(), roughness: 0.95 }),
+    needle: S({ color: 0xdc3226, emissive: 0xff2c14, emissiveIntensity: 0.15, roughness: 0.4 }),
+    stack: S({ color: 0xb9bdc2, map: stackTex(), metalness: 0.55, roughness: 0.45, envMapIntensity: 0.55 }),
+    cushion: upholstery('cushion'), back: upholstery('back'), head: upholstery('head'),
     knobTop: S({ color: 0xffffff, map: knobTex(), roughness: 0.5 }),
     ink: S({ color: 0x050506, roughness: 0.9, side: THREE.DoubleSide }),
     lens: new THREE.MeshPhysicalMaterial({ color: 0xffffff, roughness: 0.04, transparent: true, opacity: 0.06, depthWrite: false, side: THREE.DoubleSide }),
@@ -410,13 +455,13 @@ function dashboard(K) {
   surf(P, M.dash, rows, { wrap: true, caps: true });
 
   // binnacle hood over the instruments
-  const hb = (z) => sstep(0, 0.075, Math.min(z - 0.15, 0.59 - z));
+  const hb = z => Math.sqrt(Math.max(0,1-((z-.37)/.22)**2));
   const hood = (z) => {
     const b = hb(z), q = (x, h) => [x, dashTopY(x) - 0.003 + h * b, z];
     return [q(0.80, 0.0), q(0.75, 0.075), q(0.70, 0.112), q(0.65, 0.124), q(0.62, 0.122), q(0.603, 0.115), q(0.594, 0.105),
       q(0.60, 0.097), q(0.625, 0.107), q(0.665, 0.111), q(0.72, 0.1), q(0.77, 0.045)];
   };
-  const hz = []; for (let i = 0; i <= 22; i++) hz.push(0.15 + (0.44 * i) / 22);
+  const hz = []; for (let i = 0; i <= 44; i++) hz.push(.37-.22*Math.cos(Math.PI*i/44));
   surf(P, M.dash, hz.map(hood), { wrap: true, caps: true });
 
   // demister slots along the windscreen base, speaker grilles, sun sensor
@@ -450,32 +495,45 @@ function dashboard(K) {
   };
   surf(P, mm.ink, lidRows(-0.004, 0.0012), {});
   surf(gb, M.dash, lidRows(0, 0.0045), { inside: [0.8, 0.7, -0.4] });
-  const hx = faceX(0.775) - 0.006;
-  rbox(gb, M.aluTrim, 0.012, 0.016, 0.12, 0.004, hx, 0.775, -0.40);
-  box(gb, mm.ink, 0.004, 0.022, 0.13, hx + 0.004, 0.775, -0.40);
+  const latch = facing(gb, faceX(.742)-.007, .742, -.402, [-1,.15,0]);
+  rbox(latch, mm.ink, .123,.068,.006,.008, 0,0,0);
+  rbox(latch, mm.trimDark,.119,.041,.009,.005, 0,.011,.003);
+  rbox(latch, M.dash,.117,.010,.012,.003, 0,-.012,.004);
+  cyl(latch, M.aluTrim,.008,.008,.003,'z',0,.012,.008,24);
+  box(latch, mm.ink,.002,.009,.001,0,.012,.01);
 
-  // air vents: round-ish outer vents at the dash ends, rectangular pair above the stack
-  const vp = part('in_vents', 'Air vents', 'interior',
-    'Adjustable face-level vents fed by the heater and air conditioning unit behind the dashboard. The thumb tab aims the louvres and a wheel closes each vent.',
-    root, { explode: V(-0.08, 0.06, 0) });
-  for (const s of [-1, 1]) {
-    const y = 0.912, g = facing(vp, faceX(y) - 0.001, y, s * 0.665, [-1, 0.08, 0]);
-    ring(g, M.aluTrim, 0.034, 0.043, 0.008, 'z', 0, 0, 0.003, 36);
-    cyl(g, mm.ink, 0.0345, 0.0345, 0.002, 'z', 0, 0, 0.001, 32);
-    for (let i = -2; i <= 2; i++) { const yy = i * 0.012, w = 2 * Math.sqrt(0.034 * 0.034 - yy * yy); box(g, M.plastic, w, 0.0018, 0.012, 0, yy, 0.004, -0.3, 0, 0); }
-    rbox(g, M.aluTrim, 0.01, 0.007, 0.008, 0.002, 0, 0.012, 0.011);
-    cyl(g, M.plasticGrey, 0.007, 0.007, 0.004, 'x', s * 0.047, -0.028, 0.0, 16);
-  }
-  for (const s of [-1, 1]) {
-    const y = 0.932, g = facing(vp, faceX(y) - 0.001, y, s * 0.057, [-1, 0.05, 0]), w = 0.092, h = 0.05;
-    extrude(g, M.aluTrim, shape(rrect(w / 2 + 0.006, h / 2 + 0.006, 0.01), [rrect(w / 2, h / 2, 0.006)]), 0.007, 'z', 0, 0, 0.003);
-    box(g, mm.ink, w, h, 0.002, 0, 0, 0.001);
-    for (let i = 0; i < 4; i++) box(g, M.plastic, w - 0.004, 0.0018, 0.011, 0, -h / 2 + (i + 0.5) * (h / 4), 0.004, -0.3, 0, 0);
-    rbox(g, M.aluTrim, 0.012, 0.008, 0.008, 0.002, s * -0.012, 0, 0.011);
+  // The rectangular outer outlets mirror the centre pair. Each has a
+  // recessed black throat, seven horizontal vanes and a knurled shutoff.
+  const vp=part('in_vents','Air vents','interior',
+    'Each vent has an aiming tab on the horizontal vanes and a thumb wheel for closing the air supply.',
+    root,{explode:V(-.08,.06,0)});
+  const vents=facing(vp,faceX(.93)-.005,.93,0,[-1,.052,0]);
+  rbox(vents,mm.ink,.274,.088,.009,.009,0,0,0);
+  rbox(vents,mm.trimDark,.270,.084,.009,.008,0,0,.002);
+  for (const s of [-1,1]) for(const outer of [false,true]) {
+    const y=outer?.926:.93, w=outer?.088:.098, h=.065;
+    const g=outer?facing(vp,faceX(y)-.004,y,s*.651,[-1,.063,-s*.08]):grp(vents,s*.065,0,0);
+    if(outer){
+      rbox(g,mm.ink,.126,.089,.009,.009,-s*.011,0,0);
+      rbox(g,mm.trimDark,.123,.086,.01,.007,-s*.011,0,.002);
+    }
+    const frame=shape(rrect(w/2+.003,h/2+.003,.007),[rrect(w/2,h/2,.004)]);
+    extrude(g,M.aluTrim,frame,.004,'z',0,0,.008);
+    rbox(g,mm.ink,w,h,.005,.002,0,0,.008);
+    for(let j=-2;j<=2;j++) box(g,M.plastic,.0016,h-.004,.002, j*w/6,0,.011);
+    for(let j=-3;j<=3;j++) {
+      rbox(g,M.plasticGrey,w-.002,.0022,.009,.001,0,j*.009,.014,-.23);
+      box(g,mm.trimDark,w-.004,.001,.001,0,j*.009+.001,.0185);
+    }
+    rbox(g,M.aluTrim,.024,.007,.011,.003,0,0,.021);
+    const x=outer?-s*.058:s*.059;
+    rbox(g,mm.ink,.013,.042,.005,.0025,x,0,.008);
+    rbox(g,M.plasticGrey,.009,.036,.008,.004,x,0,.010);
+    for(let j=-3;j<=3;j++)box(g,j?mm.trimDark:M.aluTrim,.008,.0018,.002,x,j*.004,.014);
   }
   // hazard switch between the centre vents
   const hz2 = part('in_hazard', 'Hazard warning switch', 'interior', 'Press to flash all the indicators together. It works with the ignition off.', root, { explode: V(-0.1, 0.05, 0) });
-  const hg = facing(hz2, faceX(0.932) - 0.001, 0.932, 0, [-1, 0.05, 0]);
+  const hg = facing(hz2, faceX(0.93) - 0.013, 0.948, 0, [-1, 0.05, 0]);
   rbox(hg, M.plastic, 0.02, 0.03, 0.012, 0.003, 0, 0, 0.005);
   const tri = flat(hg, K.mm.hazard, [[0, 0.008], [-0.007, -0.005], [0.007, -0.005]], 0, 0, 0.0115);
   K.A.hazard = tri.material;
@@ -499,12 +557,14 @@ function dashboard(K) {
   const ig = part('in_ignition', 'Ignition switch and key', 'interior',
     'Key-operated ignition lock beside the steering column. Turning the key to position II switches on the electrics and turning it further operates the starter; the key contains an immobiliser transponder.',
     root, { explode: V(-0.1, 0, 0.08) });
-  const kg = facing(ig, faceX(0.845) - 0.002, 0.845, 0.52, [-1, 0.18, 0.12]);
-  ring(kg, M.aluTrim, 0.011, 0.017, 0.006, 'z', 0, 0, 0.003, 24);
-  cyl(kg, M.plastic, 0.011, 0.011, 0.006, 'z', 0, 0, 0.002, 24);
+  const kg = facing(ig, faceX(.842) - .008, .842, .154, [-1, .14, .15]);
+  ring(kg, M.aluTrim, 0.014, 0.023, 0.009, 'z', 0, 0, 0.0045, 24);
+  cyl(kg, M.plastic, .014, .014, .009, 'z', 0, 0, .005, 24);
   const key = dyn(grp(kg, 0, 0, 0.006));
   box(key, M.steel, 0.002, 0.007, 0.012, 0, 0, 0.002);
-  rbox(key, M.plastic, 0.022, 0.032, 0.008, 0.006, 0, 0, 0.016);
+  rbox(key, M.plastic, .029, .041, .031, .007, 0, 0, .022);
+  for(let i=-1;i<=1;i++)rbox(key,mm.trimDark,.013,.008,.002,.001,0,i*.010,.038);
+  sph(key,mm.hazard,.0016,.009,.012,.038,8);
   K.A.key = key;
 }
 
@@ -542,7 +602,7 @@ function instruments(K) {
 }
 
 // ================================================================= floating centre stack
-const STK = { prof: [[0.586, 0.893], [0.582, 0.84], [0.576, 0.78], [0.568, 0.72], [0.556, 0.66], [0.538, 0.605], [0.512, 0.556], [0.478, 0.518], [0.44, 0.497]], hw: 0.105, t: 0.022 };
+const STK = { prof: [[0.586, 0.893], [0.582, 0.84], [0.576, 0.78], [0.568, 0.72], [0.556, 0.66], [.538,.603], [.516,.563], [.487,.54], [.448,.530], [.390,.528]], hw: 0.105, t: 0.022 };
 function stackFrame() {
   const pts = spline2(STK.prof, 40);
   const at = (v) => { // point and normal (towards the cabin) at arc fraction v
@@ -557,7 +617,7 @@ function centreStack(K) {
   const { root, mm } = K;
   const at = stackFrame();
   const P = part('in_stack', 'Floating centre stack', 'interior',
-    'The slim panel that stands clear of the dashboard with an open storage space behind it, a signature of this generation of Volvo. It carries the audio unit, phone keypad and climate controls.',
+    'A slim panel that stands clear of the dashboard with an open storage space behind it, a signature of this generation of Volvo. It carries the audio unit, phone keypad and climate controls.',
     root, { explode: V(-0.3, 0.02, 0) });
   // slab (solid) behind the printed face
   const NV = 30, rows = [];
@@ -569,10 +629,10 @@ function centreStack(K) {
   surf(P, M.aluTrim, rows, { wrap: true, caps: true });
   // printed face, split between the audio unit (top) and the climate panel (bottom)
   const AU = part('in_audio', 'Audio unit and keypad', 'interior',
-    'Radio and CD player built into the top of the centre stack, with volume and tuning knobs either side of the display. The phone-style keypad selects presets and, on cars with a phone, dials numbers.',
+    'Radio and CD player built into the top of the centre stack, with volume and tuning knobs flanking the preset keys below the display. The phone-style keypad selects presets and, on cars with a phone, dials numbers.',
     root, { explode: V(-0.42, 0.1, 0) });
   const CC = part('in_climate', 'Climate control panel', 'interior',
-    'Temperature knobs for each side, the fan speed knob in the middle and buttons that choose where the air goes, plus air conditioning, recirculation and demist controls.',
+    'Temperature knobs for each side, fan speed keys and buttons that choose where the air goes, plus air conditioning, recirculation and demist controls.',
     root, { explode: V(-0.42, -0.06, 0) });
   const face = (parent, v0, v1) => {
     const nv = Math.max(2, Math.round((v1 - v0) * 40)), nu = 6, rws = [], uvs = [];
@@ -586,23 +646,45 @@ function centreStack(K) {
     return addMesh(parent, geo, mm.stack);
   };
   face(AU, 0, 0.506); face(CC, 0.506, 1);
-  // knobs
-  const knob = (parent, name, rot) => {
-    const [px, py, rp] = STACK.knobs[name], f = at(py / STACK.H), z = -STK.hw + (px / STACK.W) * 2 * STK.hw, r = (rp / STACK.W) * 2 * STK.hw;
-    const g = facing(parent, f.x + f.nx * 0.001, f.y + f.ny * 0.001, z, [f.nx, f.ny, 0]);
-    cyl(g, M.plastic, r * 1.12, r * 1.12, 0.003, 'z', 0, 0, 0.0015, 32);
-    cyl(g, M.plasticGrey, r, r * 0.96, 0.016, 'z', 0, 0, 0.009, 32);
-    cyl(g, M.aluTrim, r * 0.9, r * 0.9, 0.002, 'z', 0, 0, 0.0172, 32);
-    const ind = grp(g, 0, 0, 0.0185); ind.rotation.z = rot;
-    box(ind, mm.white, 0.0018, r * 0.55, 0.001, 0, r * 0.5, 0);
-    return g;
+  const mount=(parent,px,py)=>{
+    const f=at(py/STACK.H);
+    return facing(parent,f.x+f.nx*.001,f.y+f.ny*.001,
+      STK.hw*(2*px/STACK.W-1),[f.nx,f.ny,0]);
   };
-  knob(AU, 'volume', 0.6); knob(AU, 'tune', 0);
-  knob(CC, 'tempL', 0.15); knob(CC, 'fan', -0.9); knob(CC, 'tempR', 0.15);
+  // Recess the LCD below the disc slot. The readout is illustrative.
+  const radio=mount(AU,240,116);
+  rbox(radio,mm.ink,.193,.095,.008,.005,0,0,.001);
+  extrude(radio,mm.trimDark,shape(rrect(.095,.046,.005),[rrect(.083,.037,.003)]),
+    .011,'z',0,0,.008,.001);
+  rbox(radio,M.plasticGrey,.164,.014,.013,.002,0,.012,.009);
+  rbox(radio,mm.ink,.15,.005,.003,.001,0,.025,.006);
+  const lcd=new THREE.MeshStandardMaterial({roughness:.28,map:canvasTex(768,180,g=>{
+    g.fillStyle='#111812';g.fillRect(0,0,768,180);
+    g.textBaseline='middle';g.fillStyle='#aec6af';g.font='40px monospace';
+    g.fillText('FM1',26,48);g.fillText('P3',675,48);
+    g.font='58px monospace';g.fillText('88.40 MHz',227,63);
+    g.font='36px monospace';g.fillText('21°    AUTO           AC    21°',28,145);
+  })});
+  addMesh(radio,new THREE.PlaneGeometry(.154,.036),lcd,0,-.016,.006);
+  const nav=mount(AU,240,446);
+  cyl(nav,mm.ink,.018,.018,.005,'z',0,0,.003,32);
+  ring(nav,M.satin,.013,.014,.004,'z',0,0,.005,32);
+  cyl(nav,M.plasticGrey,.012,.013,.008,'z',0,0,.004,32);
+  for(let i=0;i<4;i++){
+    const g=grp(nav);g.rotation.z=i*Math.PI/2;
+    flat(g,mm.white,[[-.002,.0145],[.002,.0145],[0,.017]],0,0,.0075);
+  }
+  for(const [name,[x,y,rp]] of Object.entries(STACK.knobs)){
+    const g=mount(name.startsWith('temp')?CC:AU,x,y), r=rp*2*STK.hw/STACK.W;
+    cyl(g,mm.ink,r*1.13,r*1.14,.005,'z',0,0,.002,36);
+    cyl(g,M.plasticGrey,r,r*1.03,.015,'z',0,0,.009,36);
+    torus(g,M.satin,r*.91,.0009,'z',0,0,.016,36,6);
+    addMesh(g,new THREE.CircleGeometry(r*.88,36),dialCap(name),0,0,.0166);
+  }
 }
 
 // ================================================================= steering wheel, column and stalks
-const SW = { c: [0.40, 0.95, 0.37], tilt: 25 * D2R, R: 0.185 };
+const SW = { c: [0.40, 0.909, 0.37], tilt: 23 * D2R, R: 0.173 };
 // frame at the wheel centre: wheel in the local XY plane, +Z back along the column towards the driver, +X = driver's right
 const colFrame = (parent) => facing(parent, 0, 0, 0, [-Math.cos(SW.tilt), Math.sin(SW.tilt), 0]);
 function steering(K) {
@@ -613,21 +695,74 @@ function steering(K) {
   const f = colFrame(P);
   const spin = dyn(grp(f));
   K.A.wheel = spin;
-  torus(spin, M.leather, SW.R, 0.0165, 'z', 0, 0, 0, 80, 12);
-  // airbag pad: rounded shield, slightly domed, no badge
-  soft(spin, M.dash, 0.150, 0.128, 0.045, 0.022, 0, 0.004, 0.034, [8, 8, 2], (v, nx, ny, nz) => {
-    v.x *= 1 - 0.16 * clamp(-ny, 0, 1) ** 2;
-    v.z += 0.008 * clamp(nz, 0, 1) * (1 - nx * nx * 0.6) * (1 - ny * ny * 0.6);
-  });
-  cyl(spin, M.plastic, 0.062, 0.05, 0.05, 'z', 0, 0, -0.012, 28);
-  // side spokes and twin lower spoke
-  for (const s of [-1, 1]) {
-    soft(spin, M.plastic, 0.115, 0.046, 0.024, 0.01, s * 0.122, -0.016, 0.012, [6, 2, 2], (v, nx) => { v.y += 0.012 * ((s * v.x) / 0.06) * (s * nx > 0 ? 1 : 0.3); }, 0, 0, s * 0.08);
-    rbox(spin, M.plasticGrey, 0.026, 0.014, 0.006, 0.003, s * 0.1, -0.006, 0.026);
-    rbox(spin, M.plasticGrey, 0.026, 0.014, 0.006, 0.003, s * 0.1, -0.026, 0.026);
-    soft(spin, M.plastic, 0.024, 0.11, 0.02, 0.008, s * 0.034, -0.118, 0.006, [2, 5, 2], null, 0, 0, s * 0.12);
+  // The early three-spoke wheel has palm swells, a wide solid lower
+  // spoke and a tapered centre pad. Dimensions are photo proportions.
+  const rimRows = [], seam = [];
+  for (let i=0;i<=112;i++) {
+    const t=i*Math.PI/56, c=Math.cos(t), s=Math.sin(t);
+    const grip=.005*Math.exp(-(((Math.abs(s)-.27)/.16)**2));
+    const row=[];
+    for (let j=0;j<18;j++) {
+      const a=j*Math.PI/9, r=SW.R-grip/2+(.017+grip/2)*Math.cos(a);
+      row.push([c*r,s*r,(.017+grip*.5)*Math.sin(a)]);
+    }
+    rimRows.push(row);
+    seam.push(row[8]);
   }
-  rbox(spin, M.aluTrim, 0.056, 0.03, 0.006, 0.004, 0, -0.112, 0.017);
+  surf(spin, M.leather, rimRows, {wrap:true,flip:true});
+  tube(spin,mm.trimDark,seam,.00095,112,5,true);
+  for (const side of [-1,1]) {
+    for (const a of [-.93,.77]) {
+      const t=side>0?a:Math.PI-a;
+      const join=torus(spin,mm.ink,.0171,.00085,'y',SW.R*Math.cos(t),SW.R*Math.sin(t),0,24,6);
+      join.rotation.z=t;
+    }
+    // Thumb rest runs into the rim above each switch pack.
+    const arm = [[.051,.037,-.044,.029],[.09,.033,-.032,.026],
+      [.125,.029,-.021,.022],[.144,.03,-.02,.019],[.156,.048,-.032,.014],[.168,.055,-.04,.008]];
+    surf(spin,M.leather,arm.map(([x,y0,y1,z])=>rrect((y0-y1)/2,.017,.011)
+      .map(([y,h])=>[x*side,(y0+y1)/2+y,z-.017+h])),{wrap:true,caps:true});
+    const pad=grp(spin,side*.11,.002,.024);
+    pad.rotation.y=side*.12;
+    pad.rotation.z=-side*.065;
+    rbox(pad,mm.ink,.052,.055,.011,.005,0,0,.002);
+    const button=(x,y,w,h,label)=>{
+      rbox(pad,mm.trimDark,w,h,.008,.0025,x,y,.007);
+      if (!label) return;
+      const map=canvasTex(144,64,(g,W,H)=>{
+        g.fillStyle='#303235';g.fillRect(0,0,W,H);
+        g.fillStyle='#e3e7e8';g.textAlign='center';g.textBaseline='middle';
+        g.font='bold '+(label.length>2?28:43)+'px '+FONT;
+        g.fillText(label,W/2,H/2);
+      });
+      addMesh(pad,new THREE.PlaneGeometry(w-.003,h-.003),
+        new THREE.MeshStandardMaterial({map,roughness:.54}),x,y,.0112);
+    };
+    button(0,.0165,.046,.015,side<0?'CRUISE':'');
+    const legends=side<0?['+','0','−','↻']:['◀◀','+','▶▶','−'];
+    legends.forEach((l,j)=>button(j%2?.012:-.012,j<2?-.0005:-.017,.0228,.0153,l));
+  }
+  // Tapered loft instead of a separate bar suspended below the hub.
+  const shield=[[-.172,.029,.009],[-.161,.038,.021],[-.146,.043,.027],
+    [-.121,.046,.031],[-.081,.056,.037],[-.048,.071,.046],
+    [-.026,.083,.051],[.002,.084,.054],[.033,.084,.053],[.043,.08,.048],
+    [.048,.067,.042],[.05,.032,.036]];
+  surf(spin,M.dash,shield.map(([y,w,z])=>rrect(w,(z+.012)/2,.012,7)
+    .map(([x,d])=>[x,y,d+(z-.012)/2+.004*(1-(x/w)**2)])),{wrap:true,caps:true});
+  cyl(spin, M.plastic, .062, .05, .05, 'z', 0, 0, -.018, 32);
+  // The iron mark and enamel bar are part of the spinning airbag cover.
+  const badge=grp(spin,0,.009,.058);
+  cyl(badge,mm.ink,.0178,.0178,.0016,'z',0,0,0,40);
+  torus(badge,M.chrome,.016,.00165,'z',0,0,.0013,40,8);
+  flat(badge,M.aluTrim,[[.008,.012],[.014,.018],[.011,.021],[.021,.021],[.021,.011],[.018,.014],[.012,.008]],0,0,.0015);
+  addMesh(badge,new THREE.PlaneGeometry(.035,.0083),enamelBar(),0,0,.0032);
+  const stamp=canvasTex(256,40,(g,w,h)=>{
+    g.fillStyle='#303236';g.textAlign='center';g.textBaseline='middle';
+    g.font='bold 29px '+FONT;g.fillText('SRS AIRBAG',w/2,h/2);
+  });
+  const label=addMesh(spin,new THREE.PlaneGeometry(.039,.006),
+    new THREE.MeshStandardMaterial({map:stamp,alphaTest:.5}),0,-.116,.0368);
+  label.rotation.x=.15;
 
   // column, shroud and lower shaft
   const C = part('in_column', 'Steering column', 'interior',
@@ -705,7 +840,6 @@ function pedals(K) {
 
 // ================================================================= centre console, gear lever, handbrake
 const CON = [[0.735, 0.118, 0.50], [0.50, 0.112, 0.50], [0.40, 0.108, 0.502], [0.28, 0.104, 0.505], [0.13, 0.097, 0.506], [0.0, 0.095, 0.51], [-0.13, 0.095, 0.53], [-0.155, 0.098, 0.572], [-0.47, 0.098, 0.572], [-0.48, 0.09, 0.565]];
-const conTop = mono([...CON].reverse().map((s) => [s[0], s[2]]));
 function centreConsole(K) {
   const { root, mm } = K;
   const P = part('in_console', 'Centre console', 'interior',
@@ -713,10 +847,23 @@ function centreConsole(K) {
     root, { explode: V(0, 0.12, 0) });
   const rows = CON.map(([x, w, h]) => [[-w, 0.27], [-w * 1.03, h - 0.08], [-w, h - 0.016], [-w + 0.014, h], [w - 0.014, h], [w, h - 0.016], [w * 1.03, h - 0.08], [w, 0.27]].map(([z, y]) => [x, y, z]));
   surf(P, M.dash, rows, { wrap: true, caps: true });
-  // gear lever surround
-  const gx = 0.235, gy = conTop(gx);
-  extrude(P, M.trimGloss, shape(rrect(0.085, 0.075, 0.03)), 0.006, 'y', gx, gy + 0.002, 0);
-  torus(P, M.aluTrim, 0.054, 0.0035, 'y', gx, gy + 0.006, 0, 40, 8);
+  // Continue the tangent of the floating stack across the tunnel. Keep a
+  // separate aperture for the movable gaiter, with a narrow reveal.
+  const gx=.248, gy=.528;
+  const surround=shape([[.142,.105],...rrect(.142,.105,.016).filter(([x])=>x<0),[.142,-.105]],[rrect(.084,.064,.016)]);
+  // Use the plain aluminium at the foot of the stack for the continuation.
+  const bezel=extrude(P,mm.stack,surround,.018,'y',gx,gy-.009,0,.0007);
+  const {position,uv}=bezel.geometry.attributes;
+  for(let i=0;i<position.count;i++)
+    uv.setXY(i,.5+position.getZ(i)/(2*STK.hw),.075-.5*position.getX(i));
+  extrude(P,mm.ink,shape(rrect(.085,.065,.017)),.017,'y',gx,gy-.01,0);
+  extrude(P,M.satin,shape(rrect(.083,.063,.015),[rrect(.079,.059,.012)]),
+    .005,'y',gx,gy-.001,0,.0005);
+  // Tray and socket just behind the lever.
+  rbox(P,M.plastic,.085,.01,.17,.005,.062,.509,0);
+  rbox(P,mm.ink,.07,.006,.154,.003,.062,.513,0);
+  cyl(P,M.plasticGrey,.016,.016,.014,'y',.062,.519,-.047,22);
+  ring(P,M.satin,.012,.013,.001,'y',.062,.526,-.047,22);
   // console rear with storage tray and 12 V socket under the armrest
   rbox(P, mm.ink, 0.004, 0.06, 0.12, 0.003, -0.482, 0.43, 0);
   cyl(P, M.plasticGrey, 0.012, 0.012, 0.006, 'x', -0.483, 0.36, 0, 18);
@@ -728,33 +875,52 @@ function centreConsole(K) {
   const lever = dyn(grp(G));
   cyl(lever, M.steelDark, 0.006, 0.006, 0.2, 'y', 0, 0.12, 0, 10);
   const kn = grp(lever, 0, 0.235, 0);
-  lathe(kn, M.leather, [[0.0, -0.032], [0.012, -0.031], [0.016, -0.024], [0.021, -0.008], [0.0225, 0.006], [0.0215, 0.016], [0.0185, 0.022], [0.0, 0.0225]], 'y', 0, 0, 0, 28);
+  lathe(kn, M.leather, [[0.0, -0.036], [0.014, -0.034], [0.016, -0.024], [0.021, -0.008], [0.0225, 0.006], [0.0215, 0.016], [0.0185, 0.022], [0.0, 0.0225]], 'y', 0, 0, 0, 28);
   ring(kn, M.aluTrim, 0.0172, 0.0193, 0.004, 'y', 0, 0.0205, 0, 28);
   const top = addMesh(kn, new THREE.CircleGeometry(0.0172, 28), mm.knobTop, 0, 0.0226, 0);
   top.rotation.set(-Math.PI / 2, -Math.PI / 2, 0, 'YXZ');
   const gai = dyn(grp(G, 0, 0.036, 0));
-  const prof = []; for (let k = 0; k <= 18; k++) { const t = k / 18; prof.push([lerp(0.05, 0.014, Math.pow(t, 0.75)) + 0.0035 * Math.sin(t * Math.PI * 7) * (1 - t), t * 0.135]); }
-  const gm = lathe(gai, M.leather, prof, 'y', 0, 0, 0, 28);
-  gm.geometry.computeVertexNormals();
-  K.A.gear = { lever, gaiter: gm, orig: gm.geometry.attributes.position.array.slice(), pivotY: -0.036, h: 0.135, ax: 0, az: 0 };
+  // Rounded rectangular foot, reducing to a round collar. Save this rest
+  // mesh before applying the same shift motion as the shaft.
+  const h=.174, prof=[];
+  for(let i=0;i<=26;i++){
+    const t=i/26;
+    prof.push([.014+.045*(1-t)**1.85,t*h]);
+  }
+  const gm=lathe(gai,M.leather,prof,'y',0,0,0,48);
+  const p=gm.geometry.attributes.position;
+  for(let i=0;i<p.count;i++){
+    const x=p.getX(i),z=p.getZ(i),t=p.getY(i)/h,a=Math.atan2(z,x);
+    const q=Math.abs(Math.cos(a))**8+Math.abs(Math.sin(a))**8;
+    const base=(1-t)**3;
+    const fold=Math.sin(6*Math.PI*t+2*Math.sin(3*a)+Math.cos(5*a));
+    const k=lerp(1,q**(-1/8),base)*(1+.15*fold*Math.sin(t*Math.PI));
+    p.setX(i,x*k*lerp(1,1.33,base)); p.setZ(i,z*k);
+  }
+  smoothNormals(gm.geometry);
+  K.A.gear={lever,gaiter:gm,orig:p.array.slice(),pivotY:-.036,h,ax:0,az:0};
 
-  // handbrake
-  const H = part('in_handbrake', 'Handbrake lever', 'interior',
-    'Pull up to apply the rear brakes through two cables. On this car the rear discs have small drum brakes inside their hubs just for the handbrake. Press the button on the end to release.',
-    root, { pos: V(0.11, conTop(0.11) - 0.012, 0.052), explode: V(0, 0.2, 0.06) });
-  box(H, mm.ink, 0.27, 0.004, 0.05, -0.13, 0.0135, 0);
-  const hl = dyn(grp(H)); hl.rotation.z = -0.13;
-  K.A.handbrake = hl;
-  soft(hl, M.plastic, 0.2, 0.034, 0.036, 0.012, -0.1, 0.012, 0, [4, 2, 2]);
-  soft(hl, M.leather, 0.12, 0.04, 0.04, 0.016, -0.235, 0.014, 0, [4, 2, 2]);
-  cyl(hl, M.aluTrim, 0.009, 0.009, 0.01, 'x', -0.299, 0.016, 0, 16);
+  // RHD manual reference: handle points forward along the passenger edge.
+  const H=part('in_handbrake','Handbrake lever','interior',
+    'The lever on the passenger side of the tunnel tensions the parking brake cables. Press the button on the end to release.',
+    root,{pos:V(-.137,.533,-.065),explode:V(0,.2,-.06)});
+  const hl=dyn(grp(H)); hl.rotation.z=.19;
+  K.A.handbrake=hl;
+  soft(hl,M.plastic,.13,.032,.034,.012,.045,.008,0,[4,2,2]);
+  soft(hl,M.leather,.122,.037,.036,.016,.148,.008,0,[5,3,3]);
+  cyl(hl,M.aluTrim,.008,.008,.012,'x',.212,.008,0,20);
 
-  // cupholders
-  const CU = part('in_cupholders', 'Cupholders', 'interior', 'Two cupholders in the console between the front seats.', root, { explode: V(0, 0.15, -0.08) });
-  for (const x of [0.065, -0.04]) {
-    const y = conTop(x);
-    ring(CU, M.plasticGrey, 0.033, 0.039, 0.004, 'y', x, y + 0.001, -0.045, 32);
-    cyl(CU, mm.ink, 0.0335, 0.0335, 0.001, 'y', x, y + 0.0012, -0.045, 28);
+  const CU=part('in_cupholders','Cupholders','interior',
+    'The two cupholders sit beside the handbrake between the front seats.',
+    root,{explode:V(0,.15,.08)});
+  const tray=grp(CU,-.061,.522,.026);
+  tray.rotation.z=-.13;
+  extrude(tray,mm.trimDark,shape(rrect(.084,.050,.014)),.011,'y',0,0,0);
+  extrude(tray,M.aluTrim,shape(rrect(.084,.05,.014),[rrect(.079,.045,.012)]),.005,'y',0,.006,0);
+  for(const x of [-.039,.039]){
+    ring(tray,M.plastic,.034,.038,.006,'y',x,.006,0,36);
+    cyl(tray,mm.ink,.034,.034,.002,'y',x,.006,0,36);
+    for(const s of [-1,1])rbox(tray,M.plasticGrey,.017,.005,.009,.002,x,.008,s*.031);
   }
   // armrest and storage box
   const AR = part('in_armrest', 'Armrest and storage box', 'interior',
@@ -773,6 +939,7 @@ function cushionDeform(halfW, bol = 0.036) {
     const top = clamp((ny + 1) / 2, 0, 1) ** 1.6, az = Math.abs(v.z);
     v.y += top * (bol * sstep(halfW - 0.11, halfW - 0.03, az) - 0.01 * (1 - sstep(0.05, halfW - 0.08, az)));
     v.y += top * 0.014 * sstep(0.08, 0.24, v.x);
+    v.y -= top * crease('cushion',az/(2*halfW),(nx+1)/2);
     if (az > halfW - 0.06) v.z -= Math.sign(v.z) * 0.012 * top;
   };
 }
@@ -780,6 +947,7 @@ function backDeform(halfW, H, bol = 0.05) {
   return (v, nx) => {
     const fr = clamp((nx + 1) / 2, 0, 1) ** 1.6, az = Math.abs(v.z), hy = clamp(v.y / H + 0.5, 0, 1);
     v.x += fr * (bol * sstep(halfW - 0.12, halfW - 0.03, az) * (1 - 0.7 * sstep(0.55, 0.95, hy)) + 0.016 * Math.exp(-(((hy - 0.28) / 0.14) ** 2)) * (1 - sstep(halfW - 0.15, halfW - 0.08, az)));
+    v.x -= fr * crease('back',az/(2*halfW),hy);
     v.z *= 1 - 0.11 * sstep(0.5, 1.0, hy);
     if (hy > 0.8) v.z *= 1 - 0.3 * ((hy - 0.8) / 0.2) ** 2 * sstep(halfW - 0.16, halfW - 0.02, az);
   };
@@ -791,13 +959,13 @@ function frontSeat(K, side) {
   const id = side > 0 ? 'drv' : 'pas', who = side > 0 ? "Driver's" : "Front passenger's";
   const O = V(FS.x, 0, side * FS.z), c = FS.cush, b = FS.back, out = side;
   const P = part('in_seat_' + id, who + ' seat', 'interior',
-    side > 0 ? 'Cloth-trimmed front seat with side bolsters, a reclining backrest and a ratchet height adjuster. A side airbag is built into the outer edge of the backrest.'
+    side > 0 ? 'Front seat with a reclining backrest and side bolsters. The model uses the leather upholstery listed for SE trim. A side airbag is built into the outer edge of the backrest.'
       : 'Front passenger seat with the same frame as the driver\'s, a side airbag in the outer bolster and a sensor that tells the airbag system whether the seat is occupied.',
     root, { pos: O, explode: V(0, 0.12, side * 0.5) });
   const cg = grp(P, c.x, c.y, 0); cg.rotation.z = c.tilt;
-  soft(cg, mm.seat, c.L, c.H, c.W, 0.045, 0, 0, 0, [10, 4, 10], cushionDeform(c.W / 2));
+  soft(cg, mm.cushion, c.L, c.H, c.W, 0.045, 0, 0, 0, [30, 4, 28], cushionDeform(c.W / 2));
   const bg = grp(P, b.x, b.y, 0); bg.rotation.z = b.rec;
-  soft(bg, mm.seat, b.T, b.H, b.W, 0.05, -b.T / 2, b.H / 2, 0, [4, 12, 10], backDeform(b.W / 2, b.H));
+  soft(bg, mm.back, b.T, b.H, b.W, 0.05, -b.T / 2, b.H / 2, 0, [4, 32, 28], backDeform(b.W / 2, b.H));
   soft(bg, M.plastic, 0.012, b.H * 0.6, b.W * 0.76, 0.005, -b.T - 0.002, b.H * 0.37, 0, [1, 3, 3]);
   box(bg, mm.ink, 0.004, 0.006, b.W * 0.7, -b.T - 0.008, b.H * 0.62, 0);
   for (const s of [-1, 1]) cyl(bg, M.plastic, 0.0095, 0.0095, 0.014, 'y', -0.048, b.H - 0.002, s * 0.08, 12);
@@ -826,7 +994,7 @@ function frontSeat(K, side) {
     'Height-adjustable head restraint on two steel posts. Set it so its middle is about level with the top of your ears; it limits whiplash in a rear impact.',
     root, { pos: V(O.x + b.x + hp[0], b.y + hp[1], O.z), explode: V(-0.05, 0.25, 0) });
   HR.rotation.z = b.rec;
-  soft(HR, mm.seat, 0.085, 0.165, 0.27, 0.035, 0, 0, 0, [3, 4, 6], headDeform(0.135));
+  soft(HR, mm.head, 0.085, 0.165, 0.27, 0.035, 0, 0, 0, [3, 4, 6], headDeform(0.135));
   for (const s of [-1, 1]) cyl(HR, M.chrome, 0.0055, 0.0055, 0.08, 'y', -0.002, -0.115, s * 0.08, 10);
 }
 function rearSeats(K) {
@@ -835,7 +1003,7 @@ function rearSeats(K) {
     'One-piece rear cushion for three. It lifts up at the front so the backrests can fold flat into the load floor.',
     root, { explode: V(0.2, 0.12, 0) });
   const cg = grp(P, c.x, c.y, 0); cg.rotation.z = c.tilt;
-  soft(cg, mm.seat, c.L, c.H, c.W, 0.045, 0, 0, 0, [10, 4, 24], (v, nx, ny) => {
+  soft(cg, mm.cushion, c.L, c.H, c.W, 0.045, 0, 0, 0, [10, 4, 24], (v, nx, ny) => {
     const top = clamp((ny + 1) / 2, 0, 1) ** 1.6, az = Math.abs(v.z);
     v.y += top * (-0.012 * Math.exp(-(((az - 0.40) / 0.13) ** 2)) + 0.02 * sstep(0.54, 0.6, az) + 0.012 * sstep(0.08, 0.24, v.x));
   }, 0, 0, 0, 3);
@@ -846,7 +1014,7 @@ function rearSeats(K) {
       'The rear backrest is split 60/40 and each part folds forward on its own to extend the load area. Pull the release at the top corner and push the backrest forward once the cushion is lifted.',
       root, { explode: V(-0.15, 0.12, zc * 0.4) });
     const bg = grp(BP, b.x, b.y, zc); bg.rotation.z = b.rec;
-    soft(bg, mm.seat, b.T, b.H, W, 0.045, -b.T / 2, b.H / 2, 0, [4, 10, rep * 9], (v, nx) => {
+    soft(bg, mm.back, b.T, b.H, W, 0.045, -b.T / 2, b.H / 2, 0, [4, 10, rep * 9], (v, nx) => {
       const fr = clamp((nx + 1) / 2, 0, 1) ** 1.6, zz = Math.abs(v.z + zc), hy = clamp(v.y / b.H + 0.5, 0, 1);
       v.x += fr * (0.03 * sstep(0.50, 0.6, zz) * (1 - 0.6 * sstep(0.6, 0.95, hy)) + 0.012 * Math.exp(-(((hy - 0.3) / 0.15) ** 2)));
     }, 0, 0, 0, rep);
@@ -866,7 +1034,7 @@ function rearSeats(K) {
     const HR = part(id, name, 'interior', 'Rear head restraint on two posts. The outer ones can be folded down to improve the view through the rear window when nobody is sitting there.',
       root, { pos: V(b.x + hp[0], b.y + hp[1], z), explode: V(-0.1, 0.22, 0) });
     HR.rotation.z = b.rec;
-    soft(HR, mm.seat, 0.08, h, w, 0.03, 0, 0, 0, [3, 3, 5], headDeform(w / 2));
+    soft(HR, mm.head, 0.08, h, w, 0.03, 0, 0, 0, [3, 3, 5], headDeform(w / 2));
     for (const s of [-1, 1]) cyl(HR, M.chrome, 0.005, 0.005, 0.07, 'y', -0.002, -h / 2 - 0.02, s * (z === 0 ? 0.06 : 0.08), 10);
   }
 }
@@ -887,7 +1055,7 @@ function seatBelts(K) {
     rbox(P, M.plastic, 0.03, 0.15, 0.01, 0.005, B_X, 1.17, z(0.735));
     rbox(P, M.plasticGrey, 0.055, 0.034, 0.016, 0.006, B_X, 1.215, z(0.727));
     web(P, [[B_X - 0.004, 1.2, z(0.722)], [B_X - 0.012, 0.95, z(0.734)], [-.219,.68,z(.732)],[-.222,.45,z(.712)],[-.235,.335,z(.698)]], [1, 0, 0]);
-    tongue(P, -0.068, 0.67, z(0.738), 0.25);
+    tongue(P, -.219, .67, z(.730), 0.25);
     box(P, M.steelDark, 0.05, 0.03, 0.006, -0.205, 0.322, z(0.695));
     buckle(P, -0.135, 0.455, z(0.118));
   }
@@ -896,44 +1064,36 @@ function seatBelts(K) {
     root, { explode: V(-0.1, 0.08, 0) });
   for (const s of [-1, 1]) {
     rbox(R, M.plasticGrey, 0.05, 0.03, 0.016, 0.006, -1.04, 1.06, s * 0.674);
-    web(R, [[-1.04, 1.055, s * 0.664], [-1.13, 0.95, s * 0.632], [-1.09, 0.74, s * 0.624], [-1.0, 0.505, s * 0.612]], [0, 0, 1]);
-    tongue(R, -1.085, 0.72, s * 0.626, -0.4);
+    // Follow the raked backrest clear of the cushion and the wheel tub.
+    web(R, [[-1.04,1.055,s*.666],[-1.07,.95,s*.586],[-1.015,.755,s*.535],
+      [-.955,.565,s*.532],[-.968,.471,s*.574]], [0,0,1]);
+    tongue(R,-.998,.71,s*.535,-.4);
   }
-  rbox(R, M.plasticGrey, 0.05, 0.03, 0.06, 0.01, -1.235, 0.985, 0.075);
-  web(R, [[-1.235, 0.975, 0.075], [-1.19, 0.86, 0.072], [-1.1, 0.65, 0.062], [-1.0, 0.505, 0.05]], [0, 0, 1]);
+  rbox(R,M.plasticGrey,.05,.022,.064,.007,-1.212,.966,.067);
+  web(R,[[-1.19,.968,.067],[-1.15,.858,.067],[-1.05,.65,.065],
+    [-.984,.50,.062],[-.981,.472,.062]],[0,0,1]);
   for (const zb of [-0.22, -0.1, 0.12, 0.24]) buckle(R, -0.985, 0.5, zb, 0.6);
 }
 
 // ================================================================= body shell outline
 // These tables mirror the outer-skin definition in body.js so the trims can sit just inside the glass and panels.
-const BS = {
-  belt: mono([[-2.5, 1.035], [-1.95, 1.035], [-1.6, 1.025], [-0.9, 1.006], [0, 0.99], [0.93, 0.97], [1.3, 0.958]]),
-  yc: mono([[-2.5, 0.93], [-1.95, 0.918], [-1.4, 0.902], [-0.9, 0.89], [0, 0.877], [0.9, 0.864], [1.5, 0.852], [2.0, 0.842], [2.4, 0.835]]),
-  wmax: mono([[-2.5,.853],[-2.1,.865],[-1.73,.871],[-1.55,.8765],[-1.28,.8766],[-.9,.873],[0,.872],[.9,.873],[1.2,.8766],[1.5,.8766],[1.75,.871],[1.88,.865],[2.4,.851]]),
-  dLow: mono([[0.10, 0.16], [0.17, 0.085], [0.195, 0.055], [0.215, 0.036], [0.24, 0.022], [0.28, 0.012], [0.34, 0.006], [0.45, 0.002], [0.58, 0], [2, 0]]),
-  dUp: mono([[-1, 0], [-0.3, 0], [-0.15, 0.002], [-0.07, 0.0065], [-0.02, 0.0115], [-0.006, 0.0145], [0.0, 0.0165], [0.008, 0.0205], [0.03, 0.029], [0.07, 0.042], [0.12, 0.058], [0.18, 0.080], [0.26, 0.112], [0.40, 0.18]]),
-  kUp: mono([[-2.5, 0.75], [-2.0, 0.6], [-1.6, 0.55], [-1.2, 0.7], [-0.9, 1.0], [0.9, 1.0], [1.3, 1.15], [2.4, 1.2]]),
-  wtop: mono([[-2.5, 0.635], [-2.0, 0.648], [-1.5, 0.658], [-0.9, 0.662], [0, 0.658], [0.3, 0.640], [0.6, 0.625], [1.0, 0.61]]),
-  xtr: mono([[0.10, -2.15], [0.18, -2.22], [0.24, -2.275], [0.30, -2.300], [0.40, -2.312], [0.45, -2.314], [0.52, -2.312], [0.58, -2.302], [0.61, -2.290], [0.64, -2.284], [0.80, -2.282], [0.90, -2.279], [0.95, -2.272], [0.99, -2.252], [1.10, -2.206], [1.20, -2.160], [1.30, -2.112], [1.39, -2.064], [1.45, -2.03], [1.6, -1.98]]),
-  ar: mono([[0.1, 0.28], [0.45, 0.30], [0.62, 0.30], [0.80, 0.31], [1.0, 0.34], [1.2, 0.38], [1.45, 0.40], [1.6, 0.4]]),
-  nr: mono([[0.1, 3.0], [0.6, 3.2], [1.0, 2.9], [1.4, 2.7], [1.6, 2.7]]),
-  hr0: mono([[-2.3, 1.38], [-2.1, 1.405], [-1.95, 1.42], [-1.6, 1.436], [-1.2, 1.446], [-0.8, 1.451], [-0.4, 1.452], [0, 1.448], [0.27, 1.44], [0.5, 1.43], [1.0, 1.42]]),
-};
-// outer half width of the body at (x, y), including the rear plan-view corner
+// Body shape from body.js: shape curves, and the outer half width at (x, y) solved on the body field.
+const BS = SHAPE.S;
 function bodyW(x, y) {
-  const wLow = (xx, yy) => BS.wmax(xx) - BS.dLow(yy) - BS.kUp(xx) * BS.dUp(yy - BS.yc(xx));
-  const b = BS.belt(x);
-  let W;
-  if (y > b) { const wb = wLow(x, b), wt = BS.wtop(x), t = (y - b) / (1.38 - b); W = wb + (wt - wb) * t + 0.048 * t * (1 - t); } else W = wLow(x, y);
-  const x0r = BS.xtr(y) + BS.ar(y);
-  if (x < x0r) { const u = (x0r - x) / BS.ar(y); if (u >= 1) return 0; W *= Math.pow(1 - Math.pow(u, BS.nr(y)), 1 / BS.nr(y)); }
-  return W;
+  const F = SHAPE.F;
+  if (F(x, y, 0) >= 0) return 0;
+  let a = 0, b = 1.2;
+  for (let i = 0; i < 26; i++) { const m = (a + b) / 2; if (F(x, y, m) < 0) a = m; else b = m; }
+  return a;
 }
-const roofY = (x, az) => { const q2 = (az / 0.62) ** 2; return BS.hr0(x) - 0.030 * q2 - 0.012 * q2 * q2 * q2; };
-function wsY(x, az) {
-  const q = (az / 0.78) ** 2, q2 = (az / 0.62) ** 2, xb = 0.955 - 0.075 * q, yb = 0.978 + 0.008 * q, xt = 0.14 - 0.06 * q2, yt = 1.418 - 0.012 * q2;
-  const u = (xb - x) / (xb - xt); return yb + (yt - yb) * u + 0.102 * u * (1 - u);
+// Height of the outer skin above (x, z), solved on the same field, for the roof and the windscreen alike.
+function skinTop(x, az) {
+  const F = SHAPE.F; let a = 0.9, b = 1.6;
+  if (F(x, a, az) >= 0) return a;
+  for (let i = 0; i < 24; i++) { const m = (a + b) / 2; if (F(x, m, az) < 0) a = m; else b = m; }
+  return a;
 }
+const roofY = skinTop, wsY = skinTop;
 function bisect(f, a, b, n = 30) { let fa = f(a); for (let i = 0; i < n; i++) { const m = (a + b) / 2, fm = f(m); if ((fm > 0) === (fa > 0)) { a = m; fa = fm; } else b = m; } return (a + b) / 2; }
 
 // ================================================================= carpets, mats and sill plates
@@ -1042,18 +1202,15 @@ function pillarTrims(K) {
   // D-shaped trim strip along a path, bulging towards `inn`
   const strip = (p, path, w, d, inn, mat = mm.pillar) => {
     const prof = (i, n) => { const ww = typeof w === 'function' ? w(i / (n - 1)) : w, out = []; for (let k = 0; k <= 10; k++) { const a = -ww / 2 + (ww * k) / 10; out.push([a, d * Math.sqrt(Math.max(0, 1 - ((2 * a) / ww) ** 2)) + 0.002]); } out.push([ww / 2, -0.004], [-ww / 2, -0.004]); return out; };
-    return addMesh(p, sweepGeo(path, prof, (i, P, T) => new THREE.Vector3().crossVectors(typeof inn === 'function' ? inn(P) : v3(inn), T), { caps: true }), mat);
+    return addMesh(p, sweepGeo(path, prof, (i, P, T) => new THREE.Vector3().crossVectors(typeof inn === 'function' ? inn(P) : inn, T), { caps: true }), mat);
   };
   // A-pillars follow the junction of the windscreen and the side glass
   const A = part('in_pillar_a', 'A-pillar trims', 'interior', 'Plastic covers over the windscreen pillars. They hide wiring for the tweeter speakers and the front end of the side curtain airbags, so they are held by special clips.', root, { explode: V(0.05, 0.08, 0) });
   for (const s of [-1, 1]) {
-    const path = [];
-    for (let i = 0; i <= 16; i++) {
-      const y = lerp(0.99, 1.372, i / 16);
-      const x = bisect((xx) => wsY(xx, bodyW(xx, y)) - y, 0.15, 1.0);
-      const W = bodyW(x, y);
-      path.push([x - 0.022, y - 0.012, s * (W - 0.03)]);
-    }
+    // The field width vanishes above the screen. Its zero is not the
+    // pillar. Run the lining just inside the glass edge from cowl to header.
+    const {w} = frontPillarEdges(s);
+    const path = w.map(p => [p.x-.026, p.y-.026, p.z-s*.025]);
     strip(A, path, (t) => lerp(0.085, 0.065, t), 0.02, (P) => V(-0.45, -0.25, -s * 0.86).normalize());
   }
   // B-pillars: upper trim with the belt height adjuster, lower trim between the door openings
@@ -1077,8 +1234,8 @@ function pillarTrims(K) {
   for (const s of [-1, 1]) {
     const rows = [];
     for (let i = 0; i <= 10; i++) {
-      const y = lerp(BS.belt(-1.8) + 0.005, 1.35, i / 10), r = [];
-      const xe = bisect((xx) => bodyW(xx, y) - 0.6, -1.7, -2.3);
+      const y = lerp(BS.belt(-1.8) + 0.005, 1.29, i / 10), r = [];
+      let xe = -1.76; while (xe > -2.2 && bodyW(xe - 0.01, y) > 0.56) xe -= 0.01;
       for (let j = 0; j <= 12; j++) { const x = lerp(-1.76, xe + 0.02, j / 12); r.push([x, y, s * (bodyW(x, y) - 0.03 - 0.012 * Math.sin((Math.PI * j) / 12))]); }
       rows.push(r);
     }
@@ -1091,7 +1248,7 @@ const LF = { y: 0.576, x0: -1.168, x1: -2.17 };
 const archH = (x) => { const d = Math.abs(x + 1.32); return d < 0.44 ? 0.33 + Math.sqrt(0.44 * 0.44 - d * d) : 0; };
 const bootZ = (x, y) => Math.min(bodyW(x, y) - 0.045, 0.8);
 function bootProfile(x) {
-  const yb = BS.belt(x) - 0.004, ya = Math.max(0.62, archH(x) + 0.03), ar = sstep(0, 0.1, archH(x) - 0.6);
+  const yb = BS.belt(x) - 0.004, ya = Math.max(0.62, archH(x) + 0.03), ar = sstep(0, 0.1, archH(x) - 0.6) * sstep(1.07,1.24,-x);
   const z0 = lerp(bootZ(x, 0.6), 0.535, ar);
   return { z0, pts: [[z0, LF.y - 0.012], [z0, lerp(0.6, ya - 0.03, ar)], [z0 + 0.012 * ar, ya], [lerp(z0 + 0.012, bootZ(x, ya + 0.02) - 0.02, ar), ya + 0.012 * ar],
     [bootZ(x, ya + 0.03), ya + 0.03], [bootZ(x, lerp(ya, yb, 0.5)), lerp(ya, yb, 0.5)], [bootZ(x, yb), yb]] };
@@ -1105,6 +1262,16 @@ function loadArea(K) {
     const rows = [];
     for (let i = 0; i <= 34; i++) { const x = lerp(-0.95, -2.13, i / 34); rows.push(bootProfile(x).pts.map(([z, y]) => [x, y, s * z])); }
     surf(T, mm.trimDark, rows, { inside: [-1.5, 0.8, s * 3] });
+    // Close the forward end of each wheel tub beside the bench. The
+    // chassis liner is a 377 mm radius arc centred at (-1.32,.33).
+    const side=[];
+    for(let i=0;i<=24;i++){
+      const x=lerp(-.686,-1.16,i/24);
+      const h=Math.max(.441,.33+Math.sqrt(Math.max(0,.406**2-(x+1.32)**2)));
+      side.push([[.568,h-.105],[.58,h-.031],[.615,h-.003],[.645,h+.008],[.728,h+.009],
+        [.768,h+.019],[.78,Math.max(.627,h+.036)]].map(([z,y])=>[x,y,s*z]));
+    }
+    surf(T,M.carpet,side,{inside:[-1.1,0,s*.84]});
   }
   const bl = mm.lamp.clone(); K.A.bootLamp = bl;
   { const x = -1.9, y = 0.86, z = -(bootZ(x, y) - 0.004); const g = facing(T, x, y, z, [0, 0, 1]); rbox(g, M.plastic, 0.07, 0.03, 0.01, 0.004, 0, 0, 0); rbox(g, bl, 0.06, 0.022, 0.006, 0.003, 0, 0, 0.004); }
@@ -1136,16 +1303,18 @@ function loadArea(K) {
   const cx = -1.425, cyy = 0.945, half = Math.min(bootZ(cx, cyy), 0.78) - 0.005;
   extrude(LC, M.plasticGrey, shape(rrect(0.036, 0.026, 0.02)), 2 * half, 'z', cx, cyy, 0);
   for (const s of [-1, 1]) rbox(LC, M.plastic, 0.075, 0.056, 0.02, 0.008, cx, cyy, s * (half - 0.008));
+  // The blind and its bar span the load area between the D-pillar trims.
+  const bz = bootZ(-1.935, 0.975);
   const blind = [];
   for (let i = 0; i <= 10; i++) {
     const t = i / 10, x = lerp(cx - 0.03, -1.93, t), y = lerp(cyy + 0.012, 0.975, t) - 0.012 * Math.sin(Math.PI * t), r = [];
-    for (let j = 0; j <= 8; j++) r.push([x, y, lerp(-0.69, 0.69, j / 8)]);
+    for (let j = 0; j <= 8; j++) r.push([x, y, lerp(-(bz - 0.05), bz - 0.05, j / 8)]);
     blind.push(r);
   }
   const blindMat = new THREE.MeshStandardMaterial({ color: 0x1b1c1e, roughness: 0.72, side: THREE.DoubleSide });
   surf(LC, blindMat, blind, { inside: [-1.6, 0, 0] });
-  rbox(LC, M.aluTrim, 0.03, 0.012, 1.44, 0.005, -1.935, 0.975, 0);
-  for (const s of [-1, 1]) rbox(LC, M.plastic, 0.03, 0.016, 0.04, 0.005, -1.935, 0.975, s * 0.73);
+  rbox(LC, M.aluTrim, 0.03, 0.012, 2 * (bz - 0.03), 0.005, -1.935, 0.975, 0);
+  for (const s of [-1, 1]) rbox(LC, M.plastic, 0.03, 0.016, 0.04, 0.005, -1.935, 0.975, s * (bz - 0.02));
 
   // lashing eyes in the corners of the floor
   const LE = part('in_lashing', 'Lashing eyes', 'interior', 'Steel loops in the corners of the load floor for strapping luggage or a cargo net down.', root, { explode: V(0, 0.1, 0) });

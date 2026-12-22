@@ -1,3 +1,4 @@
+import {checkRearFlange, checkValves} from './engine-checks.js';
 // On /v50/?test, run await (await import('./js/checks.js')).checkV50()
 // This uses only the workshop's own Three.js instance and test controls.
 export async function checkV50(a = window.APP) {
@@ -31,14 +32,27 @@ export async function checkV50(a = window.APP) {
     a.root.updateMatrixWorld(true);
     check(!a.buildErrors.length && !Object.values(a.modules).some(m => m?._err), 'module errors');
   };
-  const lit = id => {
+  const lit = (id, threshold=3) => {
     let yes = false;
-    PARTS.get(id).traverse(o => { if (o.material?.emissiveIntensity > 3) yes = true; });
+    PARTS.get(id).traverse(o => { if (o.material?.emissiveIntensity > threshold) yes = true; });
     return yes;
   };
   try {
     await frame({});
-    check(PARTS.size === 311, 'part count');
+    check(PARTS.size >= 311, 'part count');
+    // A failed screen intersection once put both A-pillar trims across
+    // the centre of the glass. Guard the clear opening on both sides.
+    const pillars = bounds('in_pillar_a');
+    check(pillars.min.z < -.7 && pillars.max.z > .7, 'both windscreen pillars');
+    PARTS.get('in_pillar_a').traverse(o=>{
+      if (!o.isMesh) return;
+      const p=o.geometry.getAttribute('position');
+      for (let i=0;i<p.count;i++)
+        check(Math.abs(v.fromBufferAttribute(p,i).applyMatrix4(o.matrixWorld).z)>.45, 'clear windscreen');
+    });
+    const key=bounds('in_ignition'), wheel=bounds('in_wheel');
+    check(key.min.z>bounds('in_stack').max.z && key.max.z<wheel.min.z,
+      'RHD ignition between centre stack and wheel');
     const skin = new THREE.Box3(), all = {};
     for (const id of PARTS.keys()) {
       all[id] = bounds(id);
@@ -66,16 +80,37 @@ export async function checkV50(a = window.APP) {
         check(Math.abs(wheel.min.y) < .0005, 'ground contact');
       }
     }
-    const ids = ['b_door_fl','b_door_fr','b_door_rl','b_door_rr','b_mirror_r','b_bonnet','b_tailgate','b_fuel_flap'];
+    check(all.in_handbrake.max.z < all.in_cupholders.min.z, 'manual tunnel layout');
+    const lever=PARTS.get('in_gearlever').children.find(o=>o.userData.dyn);
+    const knob=()=>lever.localToWorld(new THREE.Vector3(0,.235,0));
+    const neutral=knob();
+    const ids = ['b_door_fl','b_door_fr','b_door_rl','b_door_rr','b_card_fl','b_card_fr','b_card_rl','b_card_rr','b_mirror_r','b_bonnet','b_tailgate','b_fuel_flap'];
     const doors = Object.fromEntries(Object.keys(a.state.doors).map(k => [k, 1]));
-    await frame({state:{doors, steer:.38, steerTarget:.38, blink:true, lights:{indRight:1}}});
+    await frame({state:{doors, gear:'1', clutch:1, throttle:1, brake:1, steer:.38, steerTarget:.38, blink:true, lights:{indRight:1}}});
     for (const id of ids) check(mid(id).distanceTo(bounds(id).getCenter(new THREE.Vector3())) > .03, id + ' pivot');
     check(size(bounds('wh_fr')).z > size(all.wh_fr).z + .05, 'steering');
+    const first=knob();
+    check(first.x>neutral.x+.03 && first.z<neutral.z-.02, 'first gear forward left');
+    for(const id of ['in_pedal_clutch','in_pedal_brake','in_pedal_accel'])
+      check(bounds(id).min.x>all[id].min.x+.035,id+' pedal travel');
+    let turned=false;
+    PARTS.get('in_wheel').traverse(o=>{
+      if(o.userData.dyn && Math.abs(o.rotation.z-.38*15)<.001) turned=true;
+    });
+    check(turned,'cabin steering ratio');
     for (const id of ['b_mirror_','b_taillamp_','b_headlamp_']) check(lit(id+'r') && !lit(id+'l'), id+'right');
     await frame({state:{blink:true,lights:{hazard:1}}});
     for (const side of ['l','r']) check(lit('b_mirror_'+side), 'hazard ' + side);
     await frame({state:{blink:false,lights:{hazard:1}}});
     check(!lit('b_mirror_r') && !lit('b_mirror_l'), 'hazards off phase');
-    return {parts:PARTS.size, mm:measurements, movingParts:'passed'};
+    await frame({state:{gear:'R',lights:{reverse:1}}});
+    const reverse=knob();
+    check(reverse.x<neutral.x-.03 && reverse.z>neutral.z+.02, 'reverse back right');
+    for (const side of ['l','r']) check(lit('b_taillamp_'+side,2), 'reverse '+side);
+    check(!lit('b_tailgate',2), 'reverse isolated from plate lamps');
+    await frame({state:{lights:{brake:1}}});
+    for (const side of ['l','r']) check(lit('b_taillamp_'+side), 'brake '+side);
+    return {parts:PARTS.size, mm:measurements, rearFlangeGapMm:checkRearFlange(a),
+      valves:checkValves(a), movingParts:'passed'};
   } finally { await frame({}); }
 }

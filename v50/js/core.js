@@ -154,7 +154,8 @@ function cutVariant(m, capColor = '0.78,0.16,0.10') {
 export function initMaterials() {
   const S = (o) => new THREE.MeshStandardMaterial(o);
   const P = (o) => new THREE.MeshPhysicalMaterial(o);
-  M.paint = P({ color: 0x10141a, metalness: .34, roughness: .245, clearcoat: .93, clearcoatRoughness: .108, side: THREE.DoubleSide });
+  // Solid black under a polished clear coat. The paint swatches switch metalness for metallic finishes.
+  M.paint = P({ color: 0x0b0d10, metalness: 0, roughness: .55, clearcoat: 1, clearcoatRoughness: .025, side: THREE.DoubleSide });
   M.paintInner = S({ color: 0x0d0e10, metalness: 0.3, roughness: 0.55, side: THREE.DoubleSide });
   M.trim = S({ color: 0x0e0f10, metalness: 0.1, roughness: 0.55, side: THREE.DoubleSide });
   M.trimGloss = P({ color: 0x050505, metalness: 0.2, roughness: 0.12, clearcoat: 0.6 });
@@ -213,7 +214,7 @@ export function initMaterials() {
   M.dash = S({ color: 0x1f2022, metalness: 0, roughness: 0.75, side: THREE.DoubleSide });
   M.dashLight = S({ color: 0x55585c, metalness: 0.1, roughness: 0.7, side: THREE.DoubleSide });
   M.headliner = S({ color: 0x8d8a83, metalness: 0, roughness: 0.95, side: THREE.DoubleSide });
-  M.aluTrim = S({ color: 0xa8acb0, metalness: 0.85, roughness: 0.3 });
+  M.aluTrim = S({ color: 0x9a9ea3, metalness: 0.85, roughness: 0.42, envMapIntensity: 0.5 });
   M.screen = S({ color: 0x050607, metalness: 0.2, roughness: 0.15, emissive: 0x0d2c3a, emissiveIntensity: 0.6 });
   M.oil = P({ color: 0x8a5a10, metalness: 0, roughness: 0.1, transparent: true, opacity: 0.75 });
   M.coolant = P({ color: 0x2d7ad6, metalness: 0, roughness: 0.15, transparent: true, opacity: 0.65 });

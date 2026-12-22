@@ -5,12 +5,16 @@ export async function gallery(reason){
   const data=[
     ['spin0','Exterior','Drag left or right to rotate the car.'],
     ['open','Doors open','The four doors, fuel flap, bonnet and tailgate each have their own pivot.'],
-    ['bay','Engine bay','Five curved inlet runners feed the transverse 2.4-litre engine.'],
+    ['bay','Engine bay','The black inlet manifold sweeps over the top of the engine and doubles as its cover.'],
     ['section','Cutaway','The five pistons share a crankshaft. Red edges show the section through the block.'],
     ['timing','Timing belt','The toothed belt turns both camshafts at half crank speed.'],
     ['gearbox','Gearbox','Third gear is highlighted in blue in the M56 five-speed manual.'],
     ['drive','Powertrain','The differential sends drive to the two front hubs through jointed shafts.'],
     ['interior','Cabin','The driver sits on the right, beside the thin centre console.'],
+    ['driver','Driver\'s seat','The view from behind the wheel, with the two dials and the slim console.'],
+    ['console','Centre console','The floating panel, five-speed lever and handbrake.'],
+    ['seats','Front seat','Leather seats with stitched bolsters.'],
+    ['bench','Rear seats','The rear bench folds in two parts to extend the boot.'],
     ['boot','Boot','A compact spare sits under the load floor.'],
     ['under','Underneath','The exhaust follows the centre tunnel towards the rear silencer.'],
     ['brakes','Front brake','The caliper clamps the pads against the disc.'],
@@ -21,7 +25,7 @@ export async function gallery(reason){
   $('sheet').classList.remove('open');$('tour').classList.remove('open');$('info').classList.remove('open');
   document.body.className='flat';
   $('gauges').innerHTML='<button id="mode" title="About rendered views"><span></span> Rendered views <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 7.6v.3"/></svg></button>';
-  $('guide').innerHTML='<svg viewBox="0 0 24 24"><path d="M7 6h14M7 12h14M7 18h14M3 6h.1M3 12h.1M3 18h.1"/></svg>Parts <span>311</span>';
+  $('guide').innerHTML='<svg viewBox="0 0 24 24"><path d="M7 6h14M7 12h14M7 18h14M3 6h.1M3 12h.1M3 18h.1"/></svg>Parts';
   const reel=document.createElement('div');
   reel.id='reel';reel.innerHTML='<div id="surface"><img id="frame" alt="" draggable="false"></div>';
   document.body.prepend(reel);
@@ -55,7 +59,7 @@ export async function gallery(reason){
   function change(n){
     index=wrap(n,data.length);angle=0;dx=dy=0;magnify=1;apply();
     const [file,name,note]=data[index];
-    surface.classList.toggle('inset',['interior','boot','under','dark','bay','brakes'].includes(file));
+    surface.classList.toggle('inset',['interior','driver','console','seats','bench','boot','under','dark','bay','brakes'].includes(file));
     img.alt='Black 2004 Volvo V50 2.4i, '+name;
     if(img.getAttribute('src')===null)img.src=source(file);
     paint(source(file));
