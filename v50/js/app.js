@@ -46,7 +46,7 @@ controls.maxDistance = 16;
 controls.maxPolarAngle = Math.PI * 0.97;
 controls.screenSpacePanning = true;
 
-const hemi = new THREE.HemisphereLight(0xf6f9ff, 0xd7d4d0, 1.55);
+const hemi = new THREE.HemisphereLight(0xf6f9ff, 0xd7d4d0, 2.0);
 scene.add(hemi);
 const sun = new THREE.DirectionalLight(0xfffaf5, 2.1);
 sun.position.set(3.5, 7.5, 4.5);
@@ -604,7 +604,7 @@ window.addEventListener('resize', resize);
 // dark garage mode so the lights show up
 function setDark(on) {
   view.dark=on;
-  hemi.intensity = on ? .15 : 1.55;
+  hemi.intensity = on ? .15 : 2.0;
   sun.intensity = on ? .22 : 2.1;
   fill.intensity = on ? .12 : 1.15;
   scene.background=on?nightTex:bgTex;

@@ -12,38 +12,49 @@ const smax = (a, b, k) => { const h = Math.max(k - Math.abs(a - b), 0) / k; retu
 const smin = (a, b, k) => { const h = Math.max(k - Math.abs(a - b), 0) / k; return Math.min(a, b) - h * h * k * 0.25; };
 const S = {};
 // beltline (bottom of the side windows) and the shoulder crease height
-S.belt = mono([[-2.5, 1.035], [-1.95, 1.035], [-1.6, 1.025], [-0.9, 1.006], [0, 0.99], [0.93, 0.97], [1.3, 0.958]]);
-S.yc = mono([[-2.5, 0.93], [-1.95, 0.918], [-1.4, 0.902], [-0.9, 0.89], [0, 0.877], [0.9, 0.864], [1.5, 0.852], [2.0, 0.842], [2.4, 0.835]]);
+S.belt = mono([[-2.5, 0.981], [-1.9, 0.981], [-1.5, 0.9803], [-1.1, 0.9793], [-0.7, 0.9768], [-0.3, 0.9691], [0.1, 0.9563], [0.5, 0.9385], [0.9, 0.9155], [1.3, 0.8874]]);
+S.yc = mono([[-2.5, 0.9495], [-2.1, 0.9495], [-1.7, 0.9476], [-1.3, 0.9446], [-0.9, 0.9402], [-0.55, 0.9338], [-0.2, 0.9240], [0.1, 0.9125], [0.35, 0.9010], [0.6, 0.8880], [0.85, 0.8750], [1.0, 0.8675], [1.2, 0.8570], [1.3, 0.8475], [1.4, 0.8318], [1.5, 0.8088], [1.58, 0.7824], [1.66, 0.7424]]);
 // The front tapers in plan ahead of the front wheels (January 2004 plan drawing).
-S.wmax = mono([[-2.5,.853],[-2.1,.865],[-1.73,.871],[-1.55,.8765],[-1.28,.8766],[-.9,.873],[0,.872],[.9,.873],[1.2,.8766],[1.5,.8766],[1.62,.8745],[1.75,.859],[1.88,.841],[2.4,.805]]);
+S.wmax = mono([[-2.5,.853],[-2.1,.865],[-1.73,.871],[-1.55,.8765],[-1.28,.8766],[-.9,.873],[0,.872],[.5,.8705],[.86,.867],[1.2,.8766],[1.5,.8766],[1.62,.8745],[1.75,.859],[1.88,.841],[2.4,.805]]);
 S.dLow = mono([[0.10, 0.16], [0.17, 0.085], [0.195, 0.055], [0.215, 0.036], [0.24, 0.022], [0.28, 0.012], [0.34, 0.006], [0.45, 0.002], [0.58, 0], [2, 0]]);
-S.dUp = mono([[-1, 0], [-0.3, 0], [-0.15, 0.002], [-0.07, 0.0065], [-0.02, 0.0115], [-0.006, 0.0145], [0.0, 0.0165], [0.008, 0.0205], [0.03, 0.029], [0.07, 0.042], [0.12, 0.058], [0.18, 0.080], [0.26, 0.112], [0.40, 0.18]]);
+S.dUp = (d) => { const t = Math.max(0, d + 0.24), h = (a) => Math.log1p(Math.exp((d - a) / 0.0091)); return 0.467 * t * t + 0.0129 * (h(-0.0094) - 0.99 * h(0.0156)); };
 // Behind the rear wheels the lower body tapers at about 0.2 m per metre (plan drawing). wLow fades this out between the shoulder (0.95 m) and 1.25 m, so the roof and glasshouse keep their width.
 // The bumper steps in under the lamp feet by about 45 mm from X -2.06 m back, fading to zero at the wheel arch.
 // Source: owner supplied photos (not in the repository).
 S.bst = mono([[-2.5, 0.045], [-2.06, 0.045], [-1.97, 0.034], [-1.9, 0.015], [-1.83, 0], [2.4, 0]]);
 S.wtr = mono([[-2.5, 0.233], [-2.2, 0.147], [-2.05, 0.111], [-1.95, 0.089], [-1.85, 0.072], [-1.75, 0.057], [-1.65, 0.043], [-1.55, 0.0265], [-1.42, 0], [2.4, 0]]);
-S.kUp = mono([[-2.5, 0.75], [-2.0, 0.6], [-1.6, 0.55], [-1.2, 0.7], [-0.9, 1.0], [0.9, 1.0], [1.3, 1.15], [2.4, 1.2]]);
-S.wtop = mono([[-2.5, 0.635], [-2.0, 0.648], [-1.5, 0.658], [-0.9, 0.662], [0, 0.658], [0.3, 0.640], [0.6, 0.625], [1.0, 0.61]]);
+S.kUp = mono([[-2.5, 0.75], [-2.0, 0.6], [-1.6, 0.55], [-1.2, 0.7], [-0.9, 1.0], [0, 1.0], [0.2, 1.08], [0.4, 1.15], [0.6, 1.2], [0.85, 1.22], [1.3, 1.25], [2.4, 1.25]]);
+S.wtop = mono([[-2.5, 0.635], [-2.0, 0.648], [-1.5, 0.658], [-0.9, 0.662], [-0.25, 0.613], [0, 0.604], [0.1, 0.6], [0.2, 0.604], [0.3, 0.614], [0.45, 0.631], [0.6, 0.64], [1.0, 0.64]]);
 // front and rear ends: plan-view superellipse corners. tip x at the centreline, corner depth, exponent (all vs height)
-S.xtf = mono([[0.10, 2.0], [0.17, 2.09], [0.22, 2.135], [0.26, 2.162], [0.32, 2.174], [0.40, 2.182], [0.45, 2.183], [0.50, 2.181], [0.555, 2.178], [0.62, 2.165], [0.70, 2.147], [0.75, 2.140], [0.80, 2.125], [0.90, 2.10], [1.2, 2.10]]);
-// Front corners follow the January 2004 plan drawing: a near-elliptical sweep about 0.61 m deep at every height.
-S.af = mono([[0.1, 0.52], [0.25, 0.58], [0.45, 0.61], [0.56, 0.61], [0.65, 0.61], [0.75, 0.61], [0.85, 0.62], [1.2, 0.62]]);
-S.nf = mono([[0.1, 2.5], [0.3, 2.4], [0.45, 2.35], [0.60, 2.35], [0.75, 2.25], [0.9, 2.2], [1.2, 2.2]]);
+// Bumper face up to the rub strip: corner fitted to the January 2004 plan drawing (largest error 9 mm).
+S.xtf = mono([[0.10, 2.0], [0.17, 2.09], [0.22, 2.137], [0.26, 2.160], [0.32, 2.176], [0.40, 2.187], [0.46, 2.190], [0.51, 2.190], [0.56, 2.1875], [0.62, 2.1825], [0.67, 2.1745], [0.72, 2.160], [0.80, 2.13], [1.2, 2.10]]);
+S.af = mono([[0.1, 0.60], [0.25, 0.68], [0.42, 0.704], [1.2, 0.704]]);
+S.nf = () => 2.574;
 // Rear profile from the January 2004 side drawing (outer edge of its lines): the bumper stands about 80 mm proud of the tailgate, its load ledge sloping back from 0.633 to 0.565 m, the rub strip at 0.49 to 0.54 m is its fullest point, and its lower part sweeps forward.
 S.xtr = mono([[0.10, -2.06], [0.18, -2.13], [0.24, -2.175], [0.28, -2.235], [0.32, -2.268], [0.36, -2.290], [0.40, -2.299], [0.435, -2.304], [0.465, -2.305], [0.49, -2.306], [0.535, -2.306], [0.552, -2.304], [0.565, -2.298], [0.577, -2.286], [0.596, -2.262], [0.614, -2.241], [0.633, -2.231], [0.66, -2.226], [0.80, -2.224], [0.90, -2.222], [0.95, -2.216], [0.99, -2.205], [1.03, -2.188], [1.10, -2.148], [1.19, -2.082], [1.27, -2.018], [1.31, -1.99], [1.35, -1.957], [1.39, -1.92], [1.45, -1.85], [1.6, -1.70]]);
 // Rear, up to the shoulder: a flat face +/- zr0 wide, then a rounded corner, fitted to the plan drawing: bumper height (to 0.59 m) and lamp height (0.64 to 0.95 m) separately, within 12 mm. Above 1.25 m the earlier corner is kept.
 S.ar = mono([[0.1, 0.47], [0.3, 0.52], [0.59, 0.52], [0.64, 0.54], [0.95, 0.54], [1.25, 0.39], [1.45, 0.40], [1.6, 0.4]]);
 S.nr = mono([[0.1, 1.9], [0.3, 1.7], [0.59, 1.7], [0.64, 2.55], [0.95, 2.55], [1.25, 2.75], [1.4, 2.7], [1.6, 2.7]]);
 S.zr0 = mono([[0.1, 0.42], [0.3, 0.48], [0.59, 0.48], [0.64, 0.54], [0.95, 0.54], [1.25, 0], [1.6, 0]]);
-// top: bonnet centreline, roof centreline, underside
-S.hb0 = mono([[0.85, 0.99], [0.9, 0.983], [1.05, 0.966], [1.2, 0.953], [1.4, 0.932], [1.6, 0.904], [1.72, 0.882], [1.8, 0.864], [1.9, 0.838], [2.0, 0.805], [2.08, 0.772], [2.12, 0.750], [2.25, 0.69]]);
+// top: roof centreline, underside
 // The roof rolls off behind X -1.6 m into the raked tailgate (outer edge of the January 2004 side drawing).
 S.hr0 = mono([[-2.3, 1.15], [-2.1, 1.28], [-2.0, 1.335], [-1.95, 1.36], [-1.9, 1.377], [-1.85, 1.39], [-1.8, 1.402], [-1.7, 1.418], [-1.6, 1.436], [-1.2, 1.446], [-0.8, 1.451], [-0.4, 1.452], [0, 1.448], [0.27, 1.44], [0.5, 1.43], [1.0, 1.42]]);
 // Hinge line of the tailgate, where the roof panel ends.
 const XH = -1.85;
 S.ybot = mono([[-2.5, 0.30], [-2.32, 0.25], [-2.2, 0.235], [-1.8, 0.215], [-1.0, 0.195], [1.0, 0.195], [1.8, 0.205], [2.1, 0.215], [2.3, 0.24]]);
-S.ktop = (x, az) => (x < 0.5 ? 0.035 : x < 1.0 ? lerp(0.035, 0.05, (x - 0.5) / 0.5) : lerp(0.05, lerp(0.032, 0.066, sstep((az - 0.3) / 0.35)), clamp((x - 1.0) / 0.4, 0, 1)));
+S.ktop = (x, az) => (x < 0.5 ? 0.035 : x < 0.8 ? lerp(0.035, 0.04, (x - 0.5) / 0.3) : lerp(0.04, 0.03, sstep((x - 0.8) / 0.3)) + 0.008 * sstep((x - 1.85) / 0.2) * sstep((az - 0.24) / 0.1));
+
+// ---- Front half. The bonnet and the grille form one raised V: S.zA is its edge (half-width), beside the bonnet and down the inner end of the
+// headlamp; S.zB is the bonnet shut line just inside it and S.zC the raised crease on the bonnet. Traced on the January 2004 plan and side
+// drawings and checked with a camera solved from a front photo of a 2005 SE, which agree within about 10 mm. Cubics and smooth steps only, so
+// reflections run without kinks.
+const splus = (a, w) => w * Math.log1p(Math.exp(a / w)); // smooth max(a, 0)
+const lgs = (a) => 1 / (1 + Math.exp(-a)); // smooth step 0 to 1
+const ramp = (y, a, b, w) => (splus(y - a, w) - splus(y - b, w)) / (b - a); // 0 below a, 1 above b, corners rounded by w
+S.zA = (x) => { const t = x - 1.5; return 0.6657 - t * (0.2431 + t * (0.217 + 0.1276 * t)); };
+S.zB = (x) => { const t = x - 1.5; return 0.6276 - t * (0.2517 + t * (0.1873 + 0.1343 * t)); };
+S.zC = (x) => { const t = x - 1.5; return 0.5805 - t * (0.2747 + t * (0.2506 + 0.0036 * t)); };
+S.hb0 = (x) => { const t = x - 1.6; return 0.8967 - t * (0.1951 + t * (0.1158 + t * (0.2031 + 0.4027 * t))); }; // bonnet centreline
 
 function flare(x, y) {
   const ax = x > 0 ? 1.32 : -1.32;
@@ -51,57 +62,65 @@ function flare(x, y) {
   return 0.0045 * Math.exp(-(((r - 0.399) / 0.034) ** 2)) * clamp((y - 0.15) / 0.1, 0, 1);
 }
 // half width of the lower body side at (x, y)
-function wLow(x, y) { return S.wmax(x) - S.wtr(x) * (1 - sstep((y - 0.95) / 0.3)) - S.bst(x) * (1 - sstep((y - 0.575) / 0.065)) - S.dLow(y) - S.kUp(x) * S.dUp(y - S.yc(x)) + flare(x, y); }
+function wLow(x, y) { return Math.max(0.3, S.wmax(x) - S.wtr(x) * (1 - sstep((y - 0.95) / 0.3)) - S.bst(x) * (1 - sstep((y - 0.575) / 0.065)) - S.dLow(y) - S.kUp(x) * S.dUp(y - S.yc(x)) + flare(x, y)); }
 // half width of the side (lower body, or the glasshouse above the belt)
 function wSide(x, y) {
   const b = S.belt(x);
-  if (y > b && x < 0.965) {
-    const wb = wLow(x, b), wt = S.wtop(x), t = (y - b) / (1.38 - b);
-    return wb + (wt - wb) * t + 0.048 * t * (1 - t);
+  if (y > b && x < 1.03) {
+    const wb = wLow(x, b), wt = S.wtop(x), t = (y - b) / (1.38 - b), g = wb + (wt - wb) * t + 0.048 * t * (1 - t);
+    return x < 0.93 ? g : lerp(g, wLow(x, y), sstep((x - 0.93) / 0.1)); // the foot of the A-pillar runs into the wing
   }
   return wLow(x, y);
 }
-// windscreen height field
-function hWs(x, az) {
-  const q = (az / 0.78) ** 2, q2 = (az / 0.62) ** 2;
-  const xb = 0.955 - 0.075 * q, yb = 0.978 + 0.008 * q;
-  const xt = 0.14 - 0.06 * q2, yt = 1.418 - 0.012 * q2;
-  const u = (xb - x) / (xb - xt);
-  return yb + (yt - yb) * u + 0.102 * u * (1 - u);
-}
+// Windscreen: a parabola down the middle (2 mm from the side drawing), carried back towards the pillars by the bow of its base line in plan.
+const wsBow = (az) => az * az * (0.2457 + 0.2132 * az * az);
+function hWs(x, az) { const u = x + wsBow(az); return 1.4591 - u * (0.321 + 0.1315 * u); }
 function hBonnet(x, az) {
-  const zr = lerp(0.36, 0.47, clamp((2.1 - x) / 1.05, 0, 1));
-  const plat = 0.008 * sstep((zr - az) / 0.052 + 0.5) + .0038*Math.exp(-(((az-zr-.024)/.038)**2));
-  const fr = clamp((x - 1.4) / 0.7, 0, 1);
-  // Front corners fall to the level headlamp tops (about 0.73 m in the UK brochure profile and front elevation).
-  const corner = 0.09 * sstep((x - 1.45) / 0.5) * clamp((az - 0.40) / 0.38, 0, 1) ** 2;
-  return S.hb0(x) + plat - (0.030 + 0.025 * fr) * Math.pow(az / 0.74, 3) - corner;
+  const za = S.zA(x), zc = S.zC(x), q = splus(az - za, 0.006), zr = az - q, r = zr / za; // q runs outwards from the edge of the V, over the wing
+  const drop = 0.047 * lgs((2 - x) / 0.09) - 0.015 * sstep((1.15 - x) / 0.3);
+  const b = clamp((1.65 - x) / 0.65, 0, 1), step = (0.005 + 0.019 * b * Math.sqrt(b)) * lgs((az - za - 0.011) / (0.0042 - 0.0014 * b));
+  return S.hb0(x) - drop * (0.82 * r * r + 0.18 * splus(zr - zc, 0.012) / (za - zc)) - step - q * (0.15 + q * (1.1 + 2.2 * sstep((x - 1.5) / 0.22)));
 }
 function hRoof(x, az) { const q2 = (az / 0.62) ** 2; return S.hr0(x) - 0.030 * q2 - 0.012 * q2 * q2 * q2; }
 function hTop(x, z) {
   const az = Math.abs(z);
-  return smin(Math.max(hBonnet(x, az), hWs(x, az)), hRoof(x, az), 0.06);
+  return smin(Math.max(hBonnet(x, az), hWs(x, az)), hRoof(x, az), 0.12);
+}
+// distance to a plan section with a superellipse corner: tip xt, corner depth A, exponent n
+function corner(x, az, W, xt, A, n) {
+  const u = (x - xt + A) / A;
+  if (u <= 0) return az - W;
+  const un = Math.pow(u, n), vn = Math.pow(az / W, n);
+  return (Math.pow(un + vn, 1 / n) - 1) * (un * A + vn * W) / (un + vn + 1e-12);
+}
+// Plan section of the front at height y. Above the rub strip the headlamp sits back in a recess: r1 crosses the shelf under the lamp, r2 leans the
+// lamp back up to the wing. The V keeps the bumper outline and meets the lamp in a small fillet.
+function noseSection(x, y, az, W) {
+  const xt = S.xtf(y), A = S.af(y), n = S.nf(y), nose = corner(x, az, W, xt, A, n);
+  if (y < 0.48) return nose;
+  const r1 = ramp(y, 0.520, 0.572, 0.0045), r2 = ramp(y, 0.572, 0.737, 0.008);
+  const lamp = corner(x, az, W, 2.19 - 0.0746 * r1 - 0.043 * r2, 0.704 - 0.0272 * r1 + 0.2232 * r2, 2.574 + 0.1317 * r1 + 0.146 * r2);
+  const k = 0.022 * r1, v = smax(nose, (az - S.zA(x) - 0.009) * 0.86, 0.030);
+  return k < 1e-4 ? Math.min(v, lamp) : smin(v, lamp, k);
 }
 // signed field: negative inside the body, roughly metres
-function F(x, y, z) {
+function Ffront(x, y, z) {
   const az = Math.abs(z);
   const W = wSide(x, y);
-  let u = 0, n = 2.5, A = 0.3;
-  const xf = S.xtf(y), af = S.af(y), x0f = xf - af;
-  const xr = S.xtr(y), ar = S.ar(y), x0r = xr + ar;
-  let z0 = 0;
-  if (x > x0f) { u = (x - x0f) / af; n = S.nf(y); A = af; } else if (x < x0r) { u = (x0r - x) / ar; n = S.nr(y); A = ar; z0 = S.zr0(y); }
-  let fp;
-  if (u <= 0) fp = az - W;
+  let fp = az - W;
+  if (x > 1) fp = noseSection(x, y, az, W);
   else {
-    const Wc = W - z0, v = Math.max(0, az - z0) / Wc, un = Math.pow(u, n), vn = Math.pow(v, n);
-    const N = Math.pow(un + vn, 1 / n), L = (un * A + vn * Wc) / (un + vn + 1e-12);
-    fp = (N - 1) * L;
+    const ar = S.ar(y), u = (S.xtr(y) + ar - x) / ar;
+    if (u > 0) {
+      const n = S.nr(y), z0 = S.zr0(y), Wc = W - z0, v = Math.max(0, az - z0) / Wc, un = Math.pow(u, n), vn = Math.pow(v, n);
+      fp = (Math.pow(un + vn, 1 / n) - 1) * (un * ar + vn * Wc) / (un + vn + 1e-12);
+    }
   }
   const ft = y - hTop(x, z);
   const fb = S.ybot(x) - y;
   return smax(smax(fp, ft, S.ktop(x, az)), fb, 0.03);
 }
+function F(x, y, z) { return Ffront(x, y, z); }
 // SHAPE-END
 // The body field and its shape curves, so the interior trims follow the current skin instead of a copy.
 export const SHAPE = { F, S };
@@ -471,26 +490,192 @@ function pivot(parent, x, y, z) { const pv = dyn(grp(parent, x, y, z)); const g 
 function trimStart(c, g) { if (g(c[0]) >= 0) return c; const r = splitAt(c, g); return r[1]; }
 function trimEnd(c, g) { return cutAt(c, (p) => -g(p) - 1e-9); }
 const shift = (c, d) => c.map((p) => p.clone().add(d));
-const DLO = mono([[-1.80, 1.366], [-1.5, 1.376], [-1.0, 1.381], [-0.4, 1.383], [0.1, 1.379], [0.35, 1.366]]);
+const DLO = mono([[-1.80, 1.290], [-1.68, 1.312], [-1.5, 1.335], [-1.3, 1.3535], [-1.1, 1.366], [-0.9, 1.3755], [-0.6, 1.382], [-0.35, 1.379], [-0.1, 1.3655], [0.1, 1.336], [0.2, 1.3115], [0.3, 1.2785], [0.35, 1.262], [0.93, 1.10]]);
 const dloPts = (x0, x1, dy = 0) => { const n = Math.max(2, Math.ceil(Math.abs(x1 - x0) / 0.05)); const o = []; for (let i = 0; i <= n; i++) { const x = lerp(x0, x1, i / n); o.push([x, DLO(x) + dy]); } return o; };
-const xbW = (az) => 0.955 - 0.075 * (az / 0.78) ** 2; // windscreen base line
-const xhW = (az) => 0.14 - 0.06 * (az / 0.62) ** 2 + 0.012; // header line
+const xbW = (az) => 1.0867 - wsBow(az); // windscreen base line, level at Y 0.955
+const xhW = (az) => 0.287 - 0.11 * az * az; // header line
 // Approximate stations from the launch side elevation, relative to the axle midpoint.
 const B_POST=-.214, C_POST=-1.037, Q_START=-1.123, REAR_FOOT=-.857;
 const G = 0.0032, FLD = 0.018;
 
 // Share the actual windscreen and door edges with the cabin trim.
 export function frontPillarEdges(s) {
-  const axA = [0.90, 0.955, 0.71], axB = [0.114, 1.36, 0.57], n1 = [0.48, 0.88, 0.08], n2 = [0.06, 0.38, 0.92];
-  let w = edgeLine(axA, axB, n1, n2, -0.5, s);
-  w = trimStart(w, (p) => p.x <= xbW(Math.abs(p.z)) - 0.015 ? 1 : -1);
-  w = trimEnd(w, (p) => xhW(Math.abs(p.z)) - p.x);
-  let a = edgeLine(axA, axB, n1, n2, 0.7, s);
-  a = trimStart(a, (p) => p.y - S.belt(p.x));
-  a = trimEnd(a, (p) => p.y - DLO(p.x));
-  return {w,a};
+  // w: side of the windscreen, from the plan drawing. a: front edge of the door frame, from the brochure side view.
+  const w = sp2([[0.930, 0.7145], [0.89, 0.7085], [0.80, 0.694], [0.707, 0.678], [0.616, 0.6615], [0.524, 0.6445], [0.433, 0.6285], [0.341, 0.6135], [0.249, 0.600]], 0.02).map(([x, z]) => onTop(x, z * s));
+  const a = SV([[0.8235, 0.9212], [0.8225, 0.9415], [0.80, 0.9775], [0.75, 1.0205], [0.70, 1.0585], [0.60, 1.1275], [0.50, 1.1865], [0.40, 1.236], [0.30, DLO(0.30)]], s);
+  return { w, a };
 }
 
+// FRONT-BEGIN
+// ============================================================== front half (X forward of the B-post)
+// Everything here is laid out as explicit grids of points on the body field, so the rows run along the creases and neighbouring panels
+// share their edge points. Positions were read off a front photo of a 2005 SE through a solved camera, and off the January 2004 drawings.
+const GF = 0.0021;                                   // half of a shut-line gap
+const FARCH = { x: 1.32, y: 0.285, r: 0.397 };       // front wheel opening
+const archX = (y, d = 0) => FARCH.x + d * Math.sqrt(Math.max(0, FARCH.r ** 2 - (y - FARCH.y) ** 2));
+const onSkin = (x, y, z) => proj(V(x, y, z));
+const onTop = (x, z) => proj(V(x, hTop(x, z), z));
+const pline = (pts) => { const X = pts.map((p) => p[0]), n = X.length; return (x) => { let i = 0; while (i < n - 2 && x > X[i + 1]) i++; const t = clamp((x - X[i]) / (X[i + 1] - X[i]), 0, 1); return lerp(pts[i][1], pts[i + 1][1], t); }; };
+// spread points along a curve at the given fractions of its length
+function spread(c, F01) {
+  const cum = [0]; for (let i = 1; i < c.length; i++) cum.push(cum[i - 1] + c[i].distanceTo(c[i - 1]));
+  const L = last(cum); let k = 0;
+  return F01.map((f) => { const s = clamp(f, 0, 1) * L; while (k < c.length - 2 && cum[k + 1] < s) k++; return c[k].clone().lerp(c[k + 1], clamp((s - cum[k]) / ((cum[k + 1] - cum[k]) || 1), 0, 1)); });
+}
+// Mesh a grid P[row][col]. o.roll: edges ('0','1' first and last row, 'l','r' first and last column) that turn over like a folded panel edge,
+// o.fl: depth of the dark return behind an edge, o.dir: direction of the returns, o.inner: second skin { off(p), mat }, o.skip(row, col).
+function panelGrid(parent, mat, P, o = {}) {
+  P = P.map((r) => r.map((p) => p.clone()));
+  const roll = o.roll || '', near = (a, b) => { const L = a.distanceTo(b); return L < 0.008 ? a.clone().lerp(b, 0.4) : proj(a.clone().lerp(b, 0.0032 / L)); };
+  if (roll.includes('0')) P.splice(1, 0, P[0].map((p, i) => near(p, P[1][i])));
+  if (roll.includes('1')) { const n = P.length; P.splice(n - 1, 0, P[n - 1].map((p, i) => near(p, P[n - 2][i]))); }
+  if (roll.includes('l')) P = P.map((r) => [r[0], near(r[0], r[1]), ...r.slice(1)]);
+  if (roll.includes('r')) P = P.map((r) => [...r.slice(0, -1), near(last(r), r[r.length - 2]), last(r)]);
+  const nr = P.length, nc = P[0].length, N = o.N ? o.N(P) : P.map((r) => r.map((p) => nrm(p)));
+  const base = P.map((r) => r.map((p) => p.clone())), N0 = N.map((r) => r.map((n) => n.clone())), t = V();
+  const turn = (j, i, j2, i2) => { t.subVectors(base[j][i], base[j2][i2]); if (t.lengthSq() < 1e-12) return; N[j][i].addScaledVector(t.normalize(), 0.95).normalize(); P[j][i].addScaledVector(N0[j][i], -0.0011); };
+  for (let i = 0; i < nc; i++) { if (roll.includes('0')) turn(0, i, 1, i); if (roll.includes('1')) turn(nr - 1, i, nr - 2, i); }
+  for (let j = 0; j < nr; j++) { if (roll.includes('l')) turn(j, 0, j, 1); if (roll.includes('r')) turn(j, nc - 1, j, nc - 2); }
+  if (o.off) for (let j = 0; j < nr; j++) for (let i = 0; i < nc; i++) P[j][i].addScaledVector(N0[j][i], typeof o.off === 'function' ? o.off(P[j][i], j, i) : o.off);
+  const pos = [], nor = [], uv = [], ind = [], id = (j, i) => j * nc + i;
+  for (let j = 0; j < nr; j++) for (let i = 0; i < nc; i++) { const p = P[j][i], n = N[j][i]; pos.push(p.x, p.y, p.z); nor.push(n.x, n.y, n.z); uv.push(i / (nc - 1), j / (nr - 1)); }
+  let sgn = 0; const a = V(), b = V();
+  for (let j = 0; j < nr - 1; j++) for (let i = 0; i < nc - 1; i++) { a.subVectors(P[j][i + 1], P[j][i]); b.subVectors(P[j + 1][i], P[j][i]); sgn += a.cross(b).dot(N0[j][i]); }
+  const tri = (p, q, r) => { if (p.distanceToSquared(q) < 1e-13 || q.distanceToSquared(r) < 1e-13 || r.distanceToSquared(p) < 1e-13) return false; return true; };
+  for (let j = 0; j < nr - 1; j++) for (let i = 0; i < nc - 1; i++) {
+    if (o.skip && o.skip(j, i)) continue;
+    const A = id(j, i), B = id(j, i + 1), C = id(j + 1, i + 1), Dd = id(j + 1, i), q = [P[j][i], P[j][i + 1], P[j + 1][i + 1], P[j + 1][i]];
+    const d1 = q[0].distanceToSquared(q[2]) <= q[1].distanceToSquared(q[3]); // split across the shorter diagonal
+    for (const [u, v, w, x, y, z] of d1 ? [[A, B, C, q[0], q[1], q[2]], [A, C, Dd, q[0], q[2], q[3]]] : [[A, B, Dd, q[0], q[1], q[3]], [B, C, Dd, q[1], q[2], q[3]]]) if (tri(x, y, z)) sgn > 0 ? ind.push(u, v, w) : ind.push(u, w, v);
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(ind);
+  addMesh(parent, g, mat);
+  if (o.inner) {
+    const p2 = [], n2 = [], i2 = [];
+    for (let j = 0; j < nr; j++) for (let i = 0; i < nc; i++) { const q = base[j][i], n = N0[j][i], d = o.inner.off(q); p2.push(q.x - n.x * d, q.y - n.y * d, q.z - n.z * d); n2.push(-n.x, -n.y, -n.z); }
+    for (let q = 0; q < ind.length; q += 3) i2.push(ind[q], ind[q + 2], ind[q + 1]);
+    const g2 = new THREE.BufferGeometry();
+    g2.setAttribute('position', new THREE.Float32BufferAttribute(p2, 3)); g2.setAttribute('normal', new THREE.Float32BufferAttribute(n2, 3)); g2.setIndex(i2); addMesh(parent, g2, o.inner.mat);
+  }
+  const E = { 0: [P[0], N0[0]], 1: [P[nr - 1], N0[nr - 1]], l: [P.map((r) => r[0]), N0.map((r) => r[0])], r: [P.map((r) => r[nc - 1]), N0.map((r) => r[nc - 1])] };
+  for (const [k, d] of Object.entries(o.fl || {})) flange(parent, o.flMat || mat, E[k][0], E[k][1], d, o.dir);
+  return { P, N: N0, E };
+}
+// Outline of the bonnet and the lamps. Half-widths and heights in metres.
+const bonFrontX = mono([[0, 2.060], [0.1, 2.059], [0.2, 2.0558], [0.3, 2.0506], [0.35, 2.0472], [0.38, 2.0428], [0.405, 2.0325], [0.425, 2.016], [0.4461, 1.985]]);
+const bonRearX = mono([[0, 1.182], [0.15, 1.180], [0.25, 1.172], [0.33, 1.158], [0.4, 1.140], [0.5, 1.104], [0.6, 1.055], [0.65, 1.024], [0.70, 0.985], [0.7275, 0.960]]);
+const LAMP_TOP = 0.7275;
+// painted edge round the lamp: inner end (z, y), foot (z, y) and rear edge (x, y)
+const lampInner = [[0.447, 0.574], [0.449, 0.618], [0.4535, 0.652], [0.461, 0.676], [0.472, 0.694], [0.483, 0.706], [0.495, 0.717], [0.509, LAMP_TOP]];
+const lampFoot = [[0.447, 0.574], [0.52, 0.5735], [0.60, 0.5745], [0.67, 0.5755], [0.72, 0.5768], [0.755, 0.5798], [0.779, 0.587]];
+const lampRear = [[1.795, 0.5865], [1.773, 0.5925], [1.752, 0.603], [1.736, 0.6145], [1.712, 0.640], [1.692, 0.666], [1.672, 0.691], [1.6605, 0.707], [1.6575, 0.7165], [1.6635, 0.7245], [1.678, LAMP_TOP]];
+// point on the front at height y, seen from X 1.72 on the centreline; th in degrees from straight ahead
+const bumpPt = (th, y, s) => exitHit(V(1.72, y, 0), V(Math.cos(th * D2R), 0, Math.sin(th * D2R) * s));
+const bearingF = (p) => Math.atan2(Math.abs(p.z), p.x - 1.72) / D2R;
+const doorX = pline([[0.29, 0.857], [0.55, 0.853], [0.70, 0.847], [0.80, 0.839], [0.843, 0.834], [0.866, 0.830], [0.886, 0.8265], [0.908, 0.8245], [0.925, 0.8235], [0.95, 0.8225]]); // front edge of the front door, by height
+// Grille opening, right half, from the middle of the lower edge round to the middle of the top edge (z, y). d grows it evenly.
+function grilleHalf(d = 0) {
+  const top = (z) => 0.6785 - 0.055 * z * z + d, bot = (z) => 0.5365 - 0.075 * z * z - d, side = (y) => lerp(0.3045, 0.337, (y - 0.53) / 0.143) + d;
+  const pts = [], arcs = (cz, cy, r, a0, a1) => { for (let i = 0; i <= 8; i++) { const a = lerp(a0, a1, i / 8) * D2R; pts.push([cz + r * Math.cos(a), cy + r * Math.sin(a)]); } };
+  for (let i = 0; i <= 12; i++) { const z = (i / 12) * 0.277; pts.push([z, bot(z)]); }
+  const rb = 0.024 + d, rt = 0.021 + d; arcs(side(bot(0.28) + rb) - rb, bot(0.28) + rb, rb, -84, 6);
+  arcs(side(top(0.315) - rt) - rt, top(0.315) - rt, rt, 12, 92);
+  for (let i = 12; i >= 0; i--) { const z = (i / 12) * 0.311; pts.push([z, top(z)]); }
+  return { pts, cb: 13 + 4, ct: 13 + 9 + 4 }; // indices of the two corner middles
+}
+const SLOT = { z: 0.627, y: 0.322, r: 0.0505 };      // round outer end of the lower openings
+const slotTop = (z) => (z <= SLOT.z ? lerp(0.3775, SLOT.y + SLOT.r, z / SLOT.z) : SLOT.y + Math.sqrt(Math.max(0, SLOT.r ** 2 - (z - SLOT.z) ** 2)));
+const slotLow = (z) => (z <= SLOT.z ? lerp(0.262, SLOT.y - SLOT.r, (z / SLOT.z) ** 2) : SLOT.y - Math.sqrt(Math.max(0, SLOT.r ** 2 - (z - SLOT.z) ** 2)));
+const SPLIT_Y = 0.3045;                              // paint above, bare black plastic below, from the opening to the wheel
+
+function frontPanels({ W, bon, pBumpF, HL, P, GM }) {
+  const FL = 0.018, out = {};
+  // ---- bonnet: rows run from the front edge to the scuttle, columns fan out with the two creases
+  const half = [0, 0.13, 0.26, 0.39, 0.52, 0.64, 0.75, 0.84, 0.905, 0.945, 0.975, 1], vc = 1, edgeV = [1 / 3, 2 / 3, 1];
+  const cols = [...half.map((v) => [v, 0]), ...edgeV.map((v) => [vc, v])], full = [...cols.slice(1).reverse().map((c) => [-1, ...c]), ...cols.map((c) => [1, ...c])];
+  const zAt = (x, c) => lerp(S.zC(x) * c[1], S.zB(x) - GF, c[2]);
+  const U = [0, 0.025, 0.06, 0.10, 0.145, 0.19, 0.24, 0.29, 0.345, 0.40, 0.455, 0.51, 0.565, 0.62, 0.675, 0.73, 0.785, 0.84, 0.89, 0.935, 0.97, 1];
+  const grid = U.map((u) => full.map((c) => {
+    let xf = 2.04, xr = 1.1; for (let k = 0; k < 24; k++) { xf = lerp(xf, bonFrontX(zAt(xf, c)) - GF, 0.6); xr = lerp(xr, bonRearX(zAt(xr, c)) , 0.6); }
+    const x = lerp(xf, xr, u); return onTop(x, zAt(x, c) * c[0]);
+  }));
+  // inner panel depth: 3 cm, but never below the bay clearance heights (strut towers 0.875, engine 0.86)
+  const clr = (x, z) => Math.max(x > 1.25 && x < 1.35 && Math.abs(z) > 0.50 && Math.abs(z) < 0.62 ? 0.875 : -9, x > 1.15 && x < 1.72 && Math.abs(z - 0.12) < 0.3 ? 0.86 : -9);
+  const depth = (p) => { const c = Math.max(clr(p.x, p.z), clr(p.x + 0.03, p.z), clr(p.x - 0.03, p.z), clr(p.x, p.z + 0.03), clr(p.x, p.z - 0.03)); return clamp((p.y - c - 0.004) / Math.max(0.5, nrm(p).y), 0.006, 0.026); };
+  out.bonnet = panelGrid(bon.g, P, grid, { roll: '01lr', fl: { 0: 0.026, 1: 0.022, l: 0.022, r: 0.022 }, flMat: GM, dir: V(0, -1, 0), inner: { off: depth, mat: GM } });
+
+  for (const s of [1, -1]) {
+    const mir = (r) => r;
+    // ---- wing. Upper sheet: strip beside the bonnet, the edge of the V, the top of the wing and the turn over the shoulder.
+    const X1 = [0, 0.018, 0.04, 0.062, 0.084, 0.107, 0.135, 0.17, 0.21, 0.255, 0.30, 0.345, 0.39, 0.435, 0.48, 0.525, 0.565, 0.605, 0.64, 0.675, 0.705, 0.735, 0.76, 0.785, 0.808].map((d) => 0.8245 + d);
+    const X2 = [1.6455, 1.6575, 1.678, 1.70, 1.725, 1.75, 1.775, 1.80, 1.825, 1.85, 1.875, 1.90, 1.92, 1.94, 1.958, 1.978 - GF], XS = [...X1, ...X2], tip = X1.length + 1;
+    const lowY = (x) => S.yc(x) - lerp(0.045, 0.0271, sstep((x - 1.45) / 0.2075));
+    const fr = [0.12, 0.24, 0.36, 0.47, 0.57, 0.66, 0.75, 0.84, 0.92, 1], ab = [0, 0.004, 0.008, 0.0115, 0.015, 0.019, 0.025, 0.034];
+    const main = XS.map((x, i) => {
+      const a = x < 0.905 ? sideHit(x, 0.9415, s) : onTop(x, (S.zA(x) - 0.004) * s), b = i < tip ? sideHit(x, lowY(x), s) : i === tip ? sideHit(1.6575, 0.7165, s) : sideHit(x, LAMP_TOP, s);
+      const c = V(x, Math.min(a.y, b.y) - 0.012, (Math.abs(a.z) - 0.06) * s), c0 = [];
+      for (let k = 0; k <= 30; k++) { const q = a.clone().lerp(b, k / 30).sub(c); q.x = 0; c0.push(k === 0 ? a : k === 30 ? b : exitHit(c, q.normalize())); }
+      const L = polyLen(c0), sc = Math.min(1, L / 0.075), f = ab.map((d) => d * sc / L), f0 = last(f);
+      const row = spread(c0, [...f, ...fr.map((t) => lerp(f0, 1, t))]).map((p) => proj(p)); row[0] = a.clone(); row[row.length - 1] = b.clone();
+      return row;
+    });
+    // the first station lies along the door gap
+    main[0] = main[0].map((p) => sideHit(doorX(p.y) + GF, p.y, s));
+    panelGrid(W[s], P, main, { roll: '01', fl: { 0: FL, 1: FL }, flMat: GM });
+    const strip = XS.map((x, i) => [x, main[i][0]]).filter(([x]) => x >= 0.904).map(([x, a]) => {
+      const k = clamp((x - 0.905) / 0.075, 0, 1), xi = lerp(0.958, x, k * (2 - k) > 0.999 ? 1 : k), zi = (S.zB(Math.max(xi, 0.958)) + GF) * s;   // the rear end follows the foot of the A-pillar
+      const p0 = onTop(xi, zi); return [p0, proj(p0.clone().lerp(a, 0.35)), proj(p0.clone().lerp(a, 0.7)), a];
+    });
+    panelGrid(W[s], P, strip, { roll: 'l01', fl: { l: 0.028, 1: FL }, flMat: GM, dir: V(0, -1, 0) });
+    // Lower sheet: from the wheel opening up to the shoulder, closed at the front by the joint with the bumper.
+    const rear = lampRear.slice(2, 9).reverse().map(([x, y]) => sideHit(x, y, s)).slice(1);       // lamp tip down to the joint, along the lamp
+    const T = [...main.slice(0, tip + 1).map((r) => last(r)), ...rear.slice(0, -1)], cumT = [0]; for (let i = 1; i < T.length; i++) cumT.push(cumT[i - 1] + T[i].distanceTo(T[i - 1]));
+    const xFoot = archX(0.2925, -1), iF = T.findIndex((p) => p.x > xFoot + 0.012), yJ = 0.6075;
+    const a0 = Math.PI + Math.asin((0.285 - 0.2925) / FARCH.r), a1 = Math.asin((yJ - FARCH.y) / FARCH.r);
+    const Bt = T.map((p, i) => { if (i < iF) return [lerp(doorX(0.2925) + GF, xFoot, i / iF), 0.2925]; const t = (cumT[i] - cumT[iF]) / (last(cumT) - cumT[iF]), a = lerp(a0, a1, t); return [FARCH.x + FARCH.r * Math.cos(a), FARCH.y + FARCH.r * Math.sin(a)]; });
+    const K = [0, 0.03, 0.075, 0.14, 0.22, 0.32, 0.44, 0.57, 0.70, 0.82, 0.92, 1];
+    const lower = K.map((k) => T.map((p, i) => { if (k === 1) return p.clone(); const y = lerp(Bt[i][1], p.y, k); return sideHit(i === 0 ? doorX(y) + GF : lerp(Bt[i][0], p.x, k), y, s); }));
+    panelGrid(W[s], P, lower, { roll: '0lr', fl: { l: FL, r: FL }, flMat: GM });
+    flange(W[s], GM, lower[0], null, 0.032, V(0, 0, -s));
+    out['wing' + s] = { main, lower };
+
+    // ---- bumper cover, right and left halves
+    const seg = [[0.37, 0.385], [0.37, 0.405], [0.37, 0.43], [0.37, 0.455], [0.37, 0.48], [0.37, 0.50], [0.37, 0.511], [0.37, 0.52], [0.37, 0.5285], [0.384, 0.5368], [0.400, 0.5462], [0.416, 0.5557], [0.432, 0.5651], [0.447, 0.574]];
+    const inn = lampInner.slice(1), joint = [0.3, 0.65, 1].map((t) => { const z = lerp(0.509, S.zB(1.98) + 0.001, t); return onTop(1.978 + GF, z * s); });
+    const Oz = [...seg, ...inn].map(([z, y]) => frontHit(y, z * s)), O = [...Oz, ...joint], g = grilleHalf(0.0005), H2 = g.pts.map(([z, y]) => V(0, y, z));
+    const T14 = [0, 0.03, 0.09, 0.17, 0.26, 0.35, 0.44, 0.53, 0.62, 0.71, 0.80, 0.88, 0.95, 1];
+    const lenO = [0]; for (let i = 1; i < O.length; i++) lenO.push(lenO[i - 1] + O[i].distanceTo(O[i - 1])); const fO = lenO.map((l) => l / last(lenO));
+    const ruled = (A, B) => T14.map((t) => A.map((a, i) => (t === 1 ? B[i].clone() : frontHit(lerp(a.y, B[i].y, t), lerp(a.z, Math.abs(B[i].z), t) * s))));
+    const sideH = spread(H2.slice(g.cb, g.ct + 1), fO), right = ruled(sideH, O);
+    const lowO = [0, 0.05, 0.10, 0.15, 0.20, 0.25, 0.295, 0.335, 0.37].map((z) => frontHit(0.385, z * s)), lowH = spread(H2.slice(0, g.cb + 1), lowO.map((p) => Math.abs(p.z) / 0.37)), low = ruled(lowH, lowO);
+    const topZ = [0, 0.05, 0.10, 0.15, 0.20, 0.25, 0.30, 0.34, 0.37, 0.395, 0.415, 0.432, 0.4461], topO = [...topZ.map((z) => onTop(bonFrontX(z) + GF, z * s)), last(O)];
+    const lt = [0]; for (let i = 1; i < topO.length; i++) lt.push(lt[i - 1] + topO[i].distanceTo(topO[i - 1]));
+    const topH = spread(H2.slice(g.ct).reverse(), lt.map((l) => l / last(lt))), top = ruled(topH, topO);
+    const fl = { 0: 0.02 };
+    panelGrid(pBumpF, P, right, { roll: '0', fl, flMat: GM }); panelGrid(pBumpF, P, low, { roll: '0', fl, flMat: GM }); panelGrid(pBumpF, P, top, { roll: '01', fl: { 0: 0.02, 1: 0.02 }, flMat: GM });
+    // side of the cover: rows level with the rub strip and the edge of the shelf under the lamp
+    const foot = [...lampFoot.map(([z, y]) => frontHit(y, z * s)), ...lampRear.slice(0, 4).map(([x, y]) => sideHit(x, y, s)), ...[0.25, 0.5, 0.75, 1].map((t) => { const y = lerp(0.6145, yJ, t) - 2 * GF * Math.min(1, t * 4); return sideHit(lerp(1.736, archX(yJ), t), y, s); })];
+    const topY = pline(foot.map((p) => [bearingF(p), p.y])), thTop = bearingF(last(foot)), thEnd = (y) => bearingF(sideHit(archX(y) + 0.001, y, s));
+    const at385 = [0.40, 0.43, 0.46, 0.49, 0.52, 0.55, 0.58, 0.605, 0.627, 0.642, 0.655, 0.6655, 0.673, 0.6772, 0.690, 0.712].map((z) => bearingF(frontHit(0.385, z * s))), t0 = bearingF(Oz[0]), tE = thEnd(0.385);
+    const Wv = [0, ...at385.map((t) => (t - t0) / (tE - t0))]; for (let i = 1, a = last(Wv); i <= 11; i++) Wv.push(lerp(a, 1, i / 11));
+    const side = seg.map(([, y0], k) => Wv.map((w) => {
+      if (w === 0) return Oz[k].clone();
+      const b0 = bearingF(Oz[k]); let y = y0, th = lerp(b0, thEnd(y0), w);
+      if (y0 > 0.5285) { const e = lerp(0.5285, yJ - 2 * GF, (y0 - 0.5285) / 0.0455); th = lerp(b0, k === seg.length - 1 ? thTop : thEnd(e), w); y = lerp(0.5285, topY(th), (y0 - 0.5285) / 0.0455); }
+      return bumpPt(th, y, s);
+    }));
+    panelGrid(pBumpF, P, side, { roll: 'r', fl: { r: 0.03 }, flMat: GM, dir: V(0, 0, -s) });
+    // band above the lower openings, running round their outer ends to the wheel
+    const upper = [...lowO.slice(0, -1), ...side[0]], zu = upper.map((p, i) => (i < lowO.length ? Math.abs(p.z) : Math.abs(p.z)));
+    const down = upper.map((p, i) => { const z = zu[i], y = z < 0.6776 ? slotTop(z) : SPLIT_Y; return i < lowO.length ? frontHit(y, z * s) : z < 0.6776 ? frontHit(y, z * s) : bumpPt(i === upper.length - 1 ? thEnd(SPLIT_Y) : bearingF(p) + (thEnd(SPLIT_Y) - tE) * sstep((i - 26) / 9), y, s); });
+    const band = [0, 0.35, 0.7, 1].map((t) => upper.map((p, i) => (t === 0 ? p.clone() : t === 1 ? down[i] : proj(p.clone().lerp(down[i], t)))));
+    panelGrid(pBumpF, P, band, { roll: '1r', fl: { 1: 0.02, r: 0.03 }, flMat: GM });
+    out['bump' + s] = { O, Oz, side, band, foot };
+  }
+  return out;
+}
+// FRONT-END
 // ============================================================== build
 // Door furniture is mounted in the local frame of each moving door.
 // The manual RHD reference shows a silver pull, two lock buttons and a
@@ -577,7 +762,7 @@ export function buildBody(ctx) {
 
   // ---------------------------------------------------------------- parts and pivots
   const pBon = part('b_bonnet', 'Bonnet', 'body', 'Steel bonnet with an inner stiffening panel, hinged at the back next to the scuttle. The two raised creases on top line up with the sides of the grille.', root, { explode: V(0.3, 0.7, 0) });
-  const bon = pivot(pBon, 1.07, 0.958, 0);
+  const bon = pivot(pBon, 0.958, 0.905, 0);
   const pBumpF = part('b_bumper_f', 'Front bumper', 'body', 'Painted plastic bumper cover over an impact beam and foam absorber. It carries the lower air intake, the fog lamps and the front number plate.', root, { explode: V(0.6, -0.05, 0) });
   const pBumpR = part('b_bumper_r', 'Rear bumper', 'body', 'Painted plastic cover over the rear impact beam, with an unpainted black lower section that shrugs off stone chips and parking knocks. A grey rub strip protects the loading edge. Two parking sensors sit below it.', root, { explode: V(-0.6, -0.05, 0) });
   const pRoof = part('b_roof', 'Roof panel', 'body', 'Steel roof panel welded to the body sides. The black channels along each edge hide the joints and carry the roof rail mountings.', root, { explode: V(0, 0.7, 0) });
@@ -602,85 +787,14 @@ export function buildBody(ctx) {
     }
   }
 
-  // ---------------------------------------------------------------- front-end curves
+  // ---------------------------------------------------------------- front panels
   const FC = {};
   for (const s of [1, -1]) {
     const C = (FC[s] = {});
-    const cL = [1.80, 0.62, 0.45];
-    // Level top edge under the bonnet; the lower edge tapers up to a tip above the front of the arch (brochure profile).
-    C.lampTop = RP(cL, [[2.128, 0.724, 0.455], [2.09, 0.726, 0.53], [2.00, 0.729, 0.645], [1.90, 0.732, 0.725], [1.80, 0.736, 0.77]], s);
-    C.lampBot = RP(cL, [[2.158, 0.574, 0.45], [2.15, 0.580, 0.53], [2.06, 0.596, 0.67], [1.90, 0.620, 0.79], [1.72, 0.648, 0.835], [1.64, 0.672, 0.845]], s);
-    C.LA = C.lampBot[0]; C.LB = C.lampTop[0]; C.LC = last(C.lampTop); C.LD = last(C.lampBot);
-    C.lampRear = ends(RP(cL, [[1.64, 0.672, 0.845], [1.648, 0.702, 0.845], [1.70, 0.724, 0.83], [1.80, 0.736, 0.77]], s), C.LD, C.LC);
-    // Inner end stands about 105 mm clear of the grille surround (0.15 of the grille width in the brochure front elevation).
-    C.lampIn = ends(RP(cL, [[2.158, 0.574, 0.45], [2.145, 0.65, 0.452], [2.128, 0.724, 0.455]], s), C.LA, C.LB);
-    C.AR0 = sideHit(...archXY(1.32, 40), s);
-    C.joint = ends(sline(C.AR0, C.LD, 16), C.AR0, C.LD);
-    C.BR = topHit(1.05, 0.745 * s);
-    C.bonSide = ends(TV([[1.80, 0.770], [1.60, 0.775], [1.3, 0.764], [1.05, 0.745]], s), C.LC, C.BR);
-    C.doorF = SV([[0.895, 0.29], [0.925, S.belt(0.925)]], s, true);
+    C.doorF = crv((t) => { const y = lerp(0.29, 0.9212, t); return sideHit(doorX(y), y, s); }, 48);
     C.DF0 = C.doorF[0]; C.DF1 = last(C.doorF);
-    C.cowlCorner = ends(sline(C.DF1, C.BR, 10), C.DF1, C.BR);
   }
-  // The grille aperture runs out to the lamp corners, so the painted surround fills the gap between grille and lamps.
-  const grilleTop = ends(FV([[-0.455, 0.724], [-0.40, 0.722], [-0.2, 0.731], [0, 0.734], [0.2, 0.731], [0.40, 0.722], [0.455, 0.724]], 1), FC[-1].LB, FC[1].LB);
-  const grilleBot = ends(FV([[-0.45, 0.574], [-0.385, 0.572], [0, 0.566], [0.385, 0.572], [0.45, 0.574]], 1), FC[-1].LA, FC[1].LA);
-  const [gbL, gbR] = splitAt(grilleBot, (p) => p.z);
-  const gbHalf = { 1: gbR, '-1': rev(gbL) };
-
-  // ---------------------------------------------------------------- bonnet
-  const bonFront = cat(rev(FC[-1].lampTop), grilleTop, FC[1].lampTop);
-  const bonRear = ends(TV([[1.05, -0.745], [1.05, 0.745]], 1, true), FC[-1].BR, FC[1].BR);
-  // inner panel depth: 3 cm, but never below the bay clearance heights (strut towers 0.875, engine 0.86)
-  const bonClr = (x, z) => Math.max(x > 1.25 && x < 1.35 && Math.abs(z) > 0.50 && Math.abs(z) < 0.62 ? 0.875 : -9, x > 1.15 && x < 1.72 && Math.abs(z - 0.12) < 0.3 ? 0.86 : -9);
-  const bonInner = (p) => { const c = Math.max(bonClr(p.x, p.z), bonClr(p.x + 0.03, p.z), bonClr(p.x - 0.03, p.z), bonClr(p.x, p.z + 0.03), bonClr(p.x, p.z - 0.03)); return clamp((p.y - c - 0.004) / Math.max(0.5, nrm(p).y), 0.006, 0.03); };
-  const bonRes = quad(bon.g, P, bonFront, FC[1].bonSide, bonRear, FC[-1].bonSide, { ...pf, fl: [0.03, 0.03, 0.03, 0.03], inner: { off: bonInner, mat: GM }, res:.012, tag: 'bonnet' });
-  { // report the lowest inner-panel point over the clearance zones
-    let worst = 9; for (let k = 0; k < bonRes.P.length; k++) { const q = bonRes.P[k], c = bonClr(q.x, q.z); if (c > 0) worst = Math.min(worst, q.y - bonInner(q) * nrm(q).y - c); }
-    if (DEBUG) console.warn('bonnet inner clearance margin (m)', worst.toFixed(4));
-  }
-
-  // ---------------------------------------------------------------- wings and front bumper
-  const BF = {};
-  for (const s of [1, -1]) {
-    const C = FC[s];
-    const xr = archXY(1.32, angR(0.29))[0];
-    const wB = ends(cat(arc(1.32, 40, angR(0.29), s), SV([[xr, 0.29], [0.895, 0.29]], s, true)), C.AR0, C.DF0);
-    quad(W[s], P, wB, cat(C.doorF, C.cowlCorner), C.bonSide, cat(C.joint, C.lampRear), { ...pf, fl: [0.035, FLD, FLD, FLD], tag: 'wing' });
-    // bumper bands
-    const hz = (y) => cutAt(RH(1.72, y, 0, 100, s), archF);
-    const zs = (z) => (p) => p.z * s - z;
-    const L235 = hz(0.235), L27 = hz(0.27), L41 = hz(0.41);
-    const sp = (c) => { const [a, r1] = splitAt(c, zs(0.354)); const [b, r2] = splitAt(r1, zs(0.404)); const [cc, d] = splitAt(r2, zs(0.716)); return [a, b, cc, d]; };
-    const b27 = sp(L27), b41 = sp(L41);
-    const vl = (i, z) => ends(FV([[z, 0.27], [z, 0.41]], s, true), last(b27[i]), last(b41[i]));
-    const v40 = vl(0, 0.354), v50 = vl(1, 0.404), v66 = vl(2, 0.716);
-    const gb = gbHalf[s];
-    const cTop = FV([[0, 0.41], [0, gb[0].y]], 1, true);
-    quad(pBumpF, P, L41, arc(1.32, angF(0.41), 40, s), cat(gb, C.lampBot, rev(C.joint)), ends(cTop, L41[0], gb[0]), { gap: [0, G, G, 0], fl: [0, 0.03, FLD, 0], flMat: GM, tag: 'bumpU' });
-    quad(pBumpF, P, b27[1], v50, b41[1], v40, { tag: 'bumpM1' });
-    quad(pBumpF, P, b27[3], arc(1.32, angF(0.27), angF(0.41), s), b41[3], v66, { gap: [0, G, 0, 0], fl: [0, 0.03, 0, 0], flMat: GM, tag: 'bumpM3' });
-    quad(pBumpF, P, L235, arc(1.32, angF(0.235), angF(0.27), s), L27, FV([[0, 0.235], [0, 0.27]], 1, true), { gap: [0, G, 0, 0], fl: [0.03, 0.03, 0, 0], flMat: GM, tag: 'bumpL' });
-    // Join the bumper return to the forward lip of the undertray. Follow
-    // the curved lower edge at both corners instead of using a flat box.
-    const lower=resample(L235,54);
-    const lip=lower.map(q=>V(q.x-.023,.208+.019*sstep((Math.abs(q.z)-.58)/.18),q.z*.992));
-    const base=lower.map(q=>V(Math.min(2.045,q.x-.095),.143+.060*sstep((Math.abs(q.z)-.519)/.16),q.z*.95));
-    for(const [from,to] of [[lower,lip],[lip,base]]){
-      quad(pBumpF,M.texturedBlack,from,sline(last(from),last(to),3),to,sline(from[0],to[0],3),{proj:false,exactBT:true,nv:3,outward:V(1,-1,s)});
-    }
-    BF[s] = { b27, b41, v40, v50, v66 };
-  }
-  // openings: lower intake and fog lamp recesses (black walls going in)
-  const tex = M.texturedBlack, back = V(-1, 0, 0);
-  const wall = (c, d = 0.055) => flange(pBumpF, tex, c, null, d, back);
-  for (const s of [1, -1]) {
-    const b = BF[s];
-    wall(b.b27[0]); wall(b.b41[0]); wall(b.v40);
-    wall(b.b27[2], 0.05); wall(b.b41[2], 0.05); wall(b.v50, 0.05); wall(b.v66, 0.05);
-  }
-  const intakeB = cat(rev(BF[-1].b27[0]), BF[1].b27[0]), intakeT = cat(rev(BF[-1].b41[0]), BF[1].b41[0]);
-  quad(pBumpF, M.trim, shift(intakeB, V(-0.05, 0, 0)), shift(BF[1].v40, V(-0.05, 0, 0)), shift(intakeT, V(-0.05, 0, 0)), shift(BF[-1].v40, V(-0.05, 0, 0)), { proj: false, outward: V(1, 0, 0), res: 0.04 });
+  const front = frontPanels({ W, bon, pBumpF, HL, P, GM });
 
   // ---------------------------------------------------------------- glasshouse curves
   const GC = {};
@@ -694,7 +808,7 @@ export function buildBody(ctx) {
     const zi = zt - 0.027;
     g.chIn = TV([[xhW(zi), zi], [-0.08, 0.585], [-0.6, 0.585], [-1.5, 0.585], [XH, 0.585]], s);
     g.CF = g.chIn[0];
-    g.frontEdge = cat(sline(FC[s].DF1, g.AB, 6), g.AFE); // door frame front edge, belt to roof line
+    g.frontEdge = ends(g.AFE, FC[s].DF1, null); // door frame front edge, belt to roof line
   }
 
   // ---------------------------------------------------------------- rear-end curves
@@ -736,9 +850,9 @@ export function buildBody(ctx) {
     const zIn = (p) => Math.max(0.01, Math.abs(p.z) - 0.745);
     const dopt = { gap: [G, G, G, G], fl: [zIn, zIn, zIn, zIn], flDir: V(0, 0, -s), flMat: GM };
     const fd = D['f' + s], rd = D['r' + s];
-    const fdB = SV([[.895,.29],[B_POST,.29]],s,true);
+    const fdB = SV([[doorX(.29),.29],[B_POST,.29]],s,true);
     const xB = SV([[B_POST,.29],[B_POST,S.belt(B_POST)]],s,true);
-    const fdT = SV(beltPts(.925,B_POST),s,true);
+    const fdT = SV(beltPts(.8235,B_POST),s,true);
     const fdRes = quad(fd.g, P, fdB, xB, fdT, C.doorF, { ...dopt, tag: 'fdoor' });
     const rdB=SV([[B_POST,.29],[REAR_FOOT,.29]],s,true);
     // The back edge wraps around the front quadrant of the rear wheel housing.
@@ -747,9 +861,9 @@ export function buildBody(ctx) {
     const rdRes = quad(rd.g, P, rdB, xC, rdT, xB, { ...dopt, tag: 'rdoor' });
     DR[s] = { fdRes, rdRes };
     // window frames and glass
-    const fTop = ends(SV(dloPts(g.AT.x, B_POST), s, true), g.AT, null);
+    const fTop = ends(SV(dloPts(0.30, B_POST), s, true), g.AT, null);
     const xBup = SV([[B_POST,S.belt(B_POST)],[B_POST,DLO(B_POST)]], s, true);
-    const hb = SV(beltPts(0.70, B_POST+.045, 0.008), s, true), hr = SV([[B_POST+.045,S.belt(B_POST+.045)+.008],[B_POST+.045,DLO(B_POST+.045)-.024]], s, true);
+    const hb = SV(beltPts(0.66, B_POST+.045, 0.008), s, true), hr = SV([[B_POST+.045,S.belt(B_POST+.045)+.008],[B_POST+.045,DLO(B_POST+.045)-.024]], s, true);
     let ain = g.AFE.map((p) => sideHit(p.x - 0.024, p.y, s));
     ain = trimEnd(ain, (p) => p.y - (DLO(p.x) - 0.024));
     const [, ainUp] = splitAt(ain, (p) => p.y - 1.075);
@@ -796,10 +910,10 @@ export function buildBody(ctx) {
     quad(SD[s], P, cat(sline(R.QBR, R.TC, 10), rev(R.lampTop)), R.tseAbove, cat(chB, chEnd), cat(R.QR, dUp), { gap: [G, G, 0, 0], fl: [FLD, FLD, 0, 0], flMat: GM, tag: 'dpil' });
     // A-pillar + cant rail strip, matched along its length
     const kA = Math.max(8, Math.ceil(polyLen(g.frontEdge) / 0.02)), kR = Math.max(20, Math.ceil(polyLen(chA) / 0.03));
-    const dloRun = ends(SV(dloPts(g.AT.x, -1.728), s, true), g.AT, last(R.QT));
+    const dloRun = ends(SV(dloPts(0.30, -1.728), s, true), g.AT, last(R.QT));
     const inner = cat(resample(g.WSE, kA + 1), resample(chA, kR + 1).slice(1));
-    const outer = cat(resample(g.frontEdge, kA + 1), resample(dloRun, kR + 1).slice(1));
-    const ar = quad(SD[s], P, sline(g.WB, C.DF1, 6), outer, sline(CT, last(R.QT), 6), inner, { exactLR: true, nu: 6, gap: [G, G, 0, 0], fl: [FLD, FLD, 0, 0], flMat: GM, tag: 'apil' });
+    const outer = cat(resample(g.frontEdge.filter((p) => p.y > 0.9414), kA + 1), resample(dloRun, kR + 1).slice(1));
+    const ar = quad(SD[s], P, crv((t) => (t < 0.5 ? onTop(lerp(0.930, 0.905, t * 2), lerp(0.7145, 0.7585, t * 2) * s) : sideHit(lerp(0.905, 0.8225, t * 2 - 1), 0.9415, s)), 12), outer, sline(CT, last(R.QT), 6), inner, { exactLR: true, nu: 6, gap: [G, G, 0, 0], fl: [FLD, FLD, 0, 0], flMat: GM, tag: 'apil' });
     // roof channel
     quad(pRoof, M.trim, sline(g.chIn[0], g.WT, 3), cat(chA, chB, chEnd).length ? ends(cat(chA, chB.slice(1)), g.WT, null) : chA, sline(last(g.chIn), last(chB), 3), g.chIn, { off: -0.0025, res: 0.03, tag: 'chan' });
   }
@@ -859,31 +973,7 @@ export function buildBody(ctx) {
   const glassM=M.glass.clone();glassM.opacity=.37;
   const lamps={},signals={},doors={},mirrors=[];
   const grille=part('b_grille','Upper radiator grille','body','The early V50 has a satin surround, slim upright vanes and the diagonal Volvo badge bar. The intake duct draws its air just behind it.',root,{explode:V(.44,.07,0)});
-  const aperture=[grilleBot,FC[1].lampIn,grilleTop,FC[-1].lampIn];
-  const gl=FV([[-.304,.579],[-.158,.575],[0,.574],[.158,.575],[.304,.579]]);
-  const gu=FV([[-.336,.715],[-.175,.721],[0,.723],[.175,.721],[.336,.715]]);
-  const cheek=s=>FV([[.304,.579],[.32,.587],[.341,.644],[.35,.7],[.346,.711],[.336,.715]],s);
-  const grEdges=[gl,cheek(1),gu,cheek(-1)];
-  framed(pBumpF,P,...aperture,...grEdges,{gap:[0,G,G, G],res:.015},{fl:.022,flMat:GM});
-  quad(grille,dark,...grEdges,{off:-.031,res:.014});
-  const grBorder=outline(grEdges);
-  flange(grille,dark,grBorder,null,.033);
-  trim(grille,bright,grBorder,.009,.002);
-  for(let i=-15;i<=15;i++){
-    const z=i*.0199;
-    const rib=FV([[z,.577+.006*(i/15)**2],[z*1.053,.647],[z*1.099,.719-.008*(i/15)**2]]);
-    trim(grille,dark,rib,.0058,-.009);trim(grille,bright,rib,.0022,-.001);
-  }
-  const slash=FV([[.30,.58],[.12,.62],[0,.648],[-.148,.677],[-.334,.716]]);
-  const stripe=slash.map(q=>q.clone().addScaledVector(nrm(q),.006));
-  sweep(grille,bright,stripe,rectProf(.015,.008),q=>nrm(q),true,true);
-  const medal=grp(grille,frontHit(.648,0).x+.012,.648,0);medal.rotation.z=.213;
-  cyl(medal,dark,.059,.059,.012,'x',0,0,0,56);
-  torus(medal,bright,.050,.008,'x',.009,0,0,52,8);
-  box(medal,bright,.009,.012,.036,.011,.044,-.044,-.785,0,0);
-  box(medal,bright,.01,.011,.029,.012,.06,-.049);
-  box(medal,bright,.01,.029,.011,.012,.05,-.06);
-  addMesh(medal,new THREE.PlaneGeometry(.127,.031),enamelBar(),.019,0,0,0,Math.PI/2,0);
+  // FRONT-DETAIL-GRILLE
   // Raised body-colour rub strips terminate at the wheel arches.
   function moulding(parent,path,depth=.010){
     const points=resample(path,Math.max(10,Math.ceil(polyLen(path)/.014)));
@@ -892,13 +982,6 @@ export function buildBody(ctx) {
     sweep(parent,P,path3,prof,p=>nrm(p),true,true);
     trim(parent,GM,path,.0016,depth);
   }
-  // Follow the bumper curvature across the whole radiator intake.
-  for(let i=0;i<5;i++){
-    const y=.282+i*.028;
-    const blade=FV([[-.354,y],[-.22,y],[0,y],[.22,y],[.354,y]]);
-    sweep(pBumpF,M.trim,blade.map(q=>q.clone().add(V(-.026,0,0))),rectProf(.009,.023),q=>nrm(q),true,true);
-  }
-  for(let i=-3;i<=3;i++)trim(pBumpF,M.trim,FV([[i*.085,.271],[i*.085,.409]]),.004,-.039);
   // Keep the display plates anonymous on both ends.
   for(const front of [true,false]){
     const p=front?pBumpF:tg.g,dir=front?1:-1;
@@ -935,54 +1018,8 @@ export function buildBody(ctx) {
     // Clear side and rear repeaters use an amber bulb under a clear fluted lens.
     const signal=lit(M.clearLens,0xff6a04);signal.opacity=.91;signal.color.setHex(0xa7b1b6);
     signals[s]=signal;
-    const outlineH=[C.lampBot,C.lampRear,C.lampTop,C.lampIn];
-    const hull=outline(outlineH);
-    quad(A,lightInner,...outlineH,{off:-.058,res:.025});
-    flange(A,M.trim,hull,null,.065);
-    quad(A,lens,...outlineH,{gap:[G,G,G,G],off:.0006,res:.013});
-    trim(A,dark,hull,.005,.001);trim(A,bright,hull,.003,-.005);
-    // Inboard rectangular high beam, central projector and outboard reflector.
-    const mainHit=frontHit(.655,.503*s);
-    const highCup=grp(A,...mainHit.clone().addScaledVector(nrm(mainHit),-.024).toArray());
-    highCup.quaternion.setFromUnitVectors(V(1,0,0),nrm(mainHit));
-    rbox(highCup,reflector,.04,.109,.075,.018,-.004,0,0);
-    rbox(highCup,brightBeam,.018,.092,.062,.009,.008,0,0);
-    for(let j=-4;j<=4;j++){
-      const x=.018-.008*(j/4)**2;
-      box(highCup,reflector,.003,.011,.052,x,j*.009,0,0,0,j*.105);
-    }
-    cyl(highCup,brightBeam,.012,.015,.014,'x',.015,0,0,20);
-    optic(A,.701,.705*s,.044,brightBeam,.029,.86);
-    optic(A,.674,s*.605,.060,dipped,.026);
-    const corner=frontHit(.718,s*.768);
-    const wrap=grp(A,...corner.clone().addScaledVector(nrm(corner),-.018).toArray());
-    wrap.quaternion.setFromUnitVectors(V(1,0,0),nrm(corner));
-    rbox(wrap,indicator,.013,.098,.040,.006,0,0,0,0,0,.18);
-    for(let i=-3;i<=3;i++)rbox(wrap,lens,.007,.09,.005,.002,.014,0,i*.006);
-    // Painted bumper return and a narrow washer cover under each lamp.
-    const cover=roundRect('front',s*.583,.535,.111,.035,.012,1);
-    quad(pBumpF,P,...cover,{off:.003,res:.01});
-    trim(pBumpF,GM,outline(cover),.0015,.004);
-    moulding(pBumpF,trimStart(RH(1.72,.485,0,98,s),q=>Math.abs(q.z)-.358).filter(q=>q.x>1.695),.0078);
+    // FRONT-DETAIL-LAMP
     moulding(pBumpR,RH(-1.95,.512,180,92,s).filter(q=>q.x< -1.882&&Math.abs(q.z)>.475),.007);   // the grey rub strip covers the back
-    for(let j=0;j<4;j++)trim(A,bright,resample(C.lampBot,36).slice(1,34),.0018,-.012-j*.007);
-    const b=BF[s];
-    // Radiused outer ends and the sloping inner divider of the lower intakes.
-    const opening=[FV([[.423,.271],[.605,.271],[.651,.274],[.678,.288]],s),
-      FV([[.678,.288],[.698,.312],[.707,.353],[.701,.389],[.683,.404]],s),
-      FV([[.407,.409],[.619,.409],[.665,.409],[.683,.404]],s),
-      FV([[.423,.271],[.415,.331],[.407,.409]],s)];
-    framed(pBumpF,P,b.b27[2],b.v66,b.b41[2],b.v50,...opening,{off:.001,res:.009},{fl:.036,flMat:dark});
-    quad(pBumpF,M.texturedBlack,...opening,{off:-.042});
-    trim(pBumpF,dark,outline(opening),.0035,.001);
-    const fogPos=frontHit(.34,.615*s),fogCup=grp(pBumpF,...fogPos.toArray());
-    fogCup.rotation.y=-s*.49;
-    rbox(fogCup,M.trim,.031,.115,.13,.015,-.028,0,0);
-    rbox(fogCup,reflector,.018,.082,.105,.009,-.02,0,0);
-    rbox(fogCup,fog,.013,.067,.092,.006,-.014,0,0);
-    rbox(fogCup,lens,.008,.076,.099,.004,-.004,0,0);
-    for(let i=0;i<4;i++)trim(pBumpF,M.trim,FV([[.405,.29+i*.031],[.504,.29+i*.031],[.567,.29+i*.031]],s),.005,-.018);
-
     // The combination lamps wrap around the shoulders, then rise beside the glass.
     const tc=[R.lampBot,rev(R.lampFront),R.lampTop,R.tseLamp];
     quad(T,M.satin,...tc,{off:-.015});
@@ -1107,7 +1144,6 @@ export function buildBody(ctx) {
     rbox(shell,dark,.099,.029,.184,.013,.004,-.061,0);
     const blade=sp3([[.073,-.036,.015],[.073,-.036,.05],[.066,-.037,.082],[.049,-.038,.102],[.018,-.039,.108],[-.015,-.039,.107]].map(([x,y,z])=>V(x,y,s*z)),.004);
     sweep(shell,signal,blade,ellProf(.012,.018,10),V(0,1,0),true,true);
-    moulding(W[s],SV([[.961,.521],[.927,.522]],s),.0063);
     
     // Roof rails follow the roof crown and leave room for the opening tailgate.
     const rail=part('b_rail_'+k,'Roof rail, '+sideName(s),'body','Longitudinal rail with two tapered end mounts along the roof channel.',root,{explode:V(0,.92,s*.1)});
@@ -1131,9 +1167,7 @@ export function buildBody(ctx) {
   const capG=onQuarter(cap);cyl(capG,M.plastic,.043,.043,.016,'z',0,0,-.016,24);rbox(capG,M.trim,.056,.012,.017,.005,0,0,-.006);
   // Windscreen base, screen seals and working wiper blades.
   const cowl=part('b_cowl','Scuttle panel','body','Vented moulding below the windscreen over the wiper linkage and fresh air intake.',root,{explode:V(.02,.41,0)});
-  quad(cowl,M.trim,wsB,sline(last(wsB),last(bonRear)),bonRear,sline(wsB[0],bonRear[0]),{off:-.003});
-  trim(pWs,dark,outline([wsB,GC[1].WSE,wsT,GC[-1].WSE]),.012,.001);
-  for(let i=-26;i<=26;i++)trim(cowl,dark,TV([[.964,i*.024],[1.027,i*.024]]),.004,-.002);
+  // FRONT-DETAIL-COWL
   const wipers=[];
   for(const s of [-1,1]){
     const w=part('b_wiper_'+sk(s),'Windscreen wiper, '+sideName(s),'body','The pivot moves a sprung arm. Its rubber blade sweeps across the curved screen.',root,{explode:V(0,.22,.12*s)});
@@ -1203,9 +1237,9 @@ export function buildBody(ctx) {
   const props=[];
   for(const s of [-1,1]){
     for(const front of [true,false]){
-      const moving=front?bon:tg, z=s*(front?.677:.516);
+      const moving=front?bon:tg, z=s*(front?.585:.516);
       const p=part('b_strut_'+(front?'f':'r')+sk(s),(front?'Bonnet':'Tailgate')+' support, '+sideName(s),'body','A sliding rod follows the panel between the two end pivots.',root,{explode:V(0,.16,.35*s)});
-      const fixed=front?V(1.164,.827,z):V(-2.15,1.032,z),end=front?V(1.595,.856,z):V(-1.97,1.212,z);
+      const fixed=front?V(1.10,.795,z):V(-2.15,1.032,z),end=front?V(1.50,.838,z):V(-1.97,1.212,z);
       const support=dyn(grp(p,...fixed.toArray()));
       cyl(support,M.trim,.011,.011,.56,'y',0,.28,0,10);
       cyl(support,M.satin,.005,.005,.44,'y',0,.78,0,10);
