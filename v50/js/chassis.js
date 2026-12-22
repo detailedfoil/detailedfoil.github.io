@@ -84,6 +84,8 @@ function makeMats() {
   t.subDS = ds(M.subframe);
   t.ironDS = ds(M.iron);
   t.shieldDS = ds(M.heatShield);
+  t.zincDS = S({ color: 0x74777a, metalness: 0.65, roughness: 0.55, side: THREE.DoubleSide }); // brake splash shields
+  t.hat = S({ color: 0x5f5b57, metalness: 0.55, roughness: 0.62 }); // weathered cast iron of the disc hat
   t.padF = S({ color: 0x2f2a26, metalness: 0.15, roughness: 0.92 });
   t.bump = S({ color: 0xcbb98d, metalness: 0, roughness: 0.85 });
   t.tank = S({ color: 0x1c1d1f, metalness: 0, roughness: 0.6 });
@@ -292,6 +294,19 @@ function loftGeo(rings, closed = true, hard = false) {
   return g;
 }
 const loft = (p, mat, rings, closed, hard) => addMesh(p, loftGeo(rings, closed, hard), mat);
+// make a closed skin face outwards whichever way its rings were wound
+function outward(g) {
+  const P = g.attributes.position.array, I = g.index.array; let v = 0;
+  const ox = P[0], oy = P[1], oz = P[2];
+  for (let i = 0; i < I.length; i += 3) {
+    const a = I[i] * 3, b = I[i + 1] * 3, c = I[i + 2] * 3, ax = P[a] - ox, ay = P[a + 1] - oy, az = P[a + 2] - oz, bx = P[b] - ox, by = P[b + 1] - oy, bz = P[b + 2] - oz, cx = P[c] - ox, cy = P[c + 1] - oy, cz = P[c + 2] - oz;
+    v += ax * (by * cz - bz * cy) + ay * (bz * cx - bx * cz) + az * (bx * cy - by * cx);
+  }
+  if (v < 0) { for (let i = 0; i < I.length; i += 3) { const t = I[i + 1]; I[i + 1] = I[i + 2]; I[i + 2] = t; } g.computeVertexNormals(); }
+  return g;
+}
+// lathe profile along z for either side of the car, keeping it the right way out
+const zprof = (prof, s) => (s > 0 ? prof : prof.map(([r, z]) => [r, -z]).reverse());
 // outlines below are [x, z] in plan; `lift` makes a ring of them at height y
 const lift = (pts, y) => pts.map(([x, z]) => [x, y, z]);
 // flat sheet at height y with holes, seen from both sides (use a double-sided material)
@@ -301,11 +316,70 @@ function sheetY(p, mat, out, holes, y) {
   g.rotateX(-PI / 2);
   return addMesh(p, g, mat, 0, y, 0);
 }
+// the same with the height given per point, for gently sloping pressings
+function sheetF(p, mat, out, holes, yf) {
+  const m = sheetY(p, mat, out, holes, 0), P = m.geometry.attributes.position;
+  for (let i = 0; i < P.count; i++) P.setY(i, yf(P.getX(i), P.getZ(i)));
+  m.geometry.computeVertexNormals(); return m;
+}
+// box pressing with rounded edges between two heights (numbers or functions of x and z)
+function pressing(p, mat, out, y0, y1, r = 0.005, holes = []) {
+  const f = (y) => (typeof y === 'function' ? y : () => y), a = f(y0), b = f(y1), at = (pts, y, d) => pts.map(([x, z]) => [x, y(x, z) + d, z]), i1 = inset(out, r * 0.3), i2 = inset(out, r);
+  loft(p, mat, [at(i2, a, 0), at(i1, a, r * 0.3), at(out, a, r), at(out, b, -r), at(i1, b, -r * 0.3), at(i2, b, 0)], true);
+  sheetF(p, mat, i2, holes, a); sheetF(p, mat, i2, holes, b);
+  for (const h of holes) loft(p, mat, [at(h, a, 0), at(h, b, 0)], true);
+}
 // pressed island on a panel: sloping wall from the outline at y0 to a flat face at y1
 function padY(p, mat, out, y0, y1, d = 0.004, holes = []) {
   const top = inset(out, d);
   loft(p, mat, [lift(out, y0), lift(top, y1)], true);
   sheetY(p, mat, top, holes, y1);
+}
+// cast or forged limb: a rounded section swept along a smooth curve. st = [[x, y, z, half height along `up`, half width], ...]
+function limbGeo(st, up = V(0, 1, 0), seg = 10, rs = 10, sq = 0.8, cap = true) {
+  const c = new THREE.CatmullRomCurve3(st.map((q) => V(q[0], q[1], q[2])), false, 'centripetal'), n = st.length - 1, rings = [];
+  const ringAt = (P, T, ra, rb) => {
+    const side = new THREE.Vector3().crossVectors(T, up); if (side.lengthSq() < 1e-6) side.crossVectors(T, V(1, 0, 0)); side.normalize();
+    const u = new THREE.Vector3().crossVectors(side, T).normalize(), out = [];
+    for (let k = 0; k < rs; k++) {
+      const a = (k / rs) * PI * 2, cs = Math.cos(a), sn = Math.sin(a), x = Math.sign(cs) * Math.abs(cs) ** sq * rb, y = Math.sign(sn) * Math.abs(sn) ** sq * ra;
+      out.push([P.x + side.x * x + u.x * y, P.y + side.y * x + u.y * y, P.z + side.z * x + u.z * y]);
+    }
+    return out;
+  };
+  const dome = (P, T, ra, rb, dir) => { const d = Math.min(ra, rb); return [[0.02, 0.5], [0.62, 0.36]].map(([k, o]) => ringAt(P.clone().addScaledVector(T, dir * d * o), T, ra * k, rb * k)); };
+  for (let i = 0; i <= seg; i++) {
+    const t = (i / seg) * n, k = Math.min(n - 1, Math.floor(t)), f = t - k, P = c.getPoint(i / seg), T = c.getTangent(i / seg);
+    const ra = lerp(st[k][3], st[k + 1][3], f), rb = lerp(st[k][4], st[k + 1][4], f);
+    if (cap && i === 0) rings.push(...dome(P, T, ra, rb, -1));
+    rings.push(ringAt(P, T, ra, rb));
+    if (cap && i === seg) rings.push(...dome(P, T, ra, rb, 1).reverse());
+  }
+  return outward(loftGeo(rings, true));
+}
+const limb = (p, mat, st, up, seg, rs, sq, cap) => addMesh(p, limbGeo(st, up, seg, rs, sq, cap), mat);
+// closed section [[radius, z], ...] swept about the local z axis from a0 to a1, with flat ends (caliper and carrier parts)
+function arcSolid(p, mat, prof, a0, a1, seg = 7) {
+  const row = ([r, z]) => Array.from({ length: seg + 1 }, (_, i) => { const a = lerp(a0, a1, i / seg); return [r * Math.cos(a), r * Math.sin(a), z]; });
+  const g = loftGeo([...prof, prof[0]].map(row), false, true), pos = Array.from(g.attributes.position.array), idx = Array.from(g.index.array);
+  const tri = THREE.ShapeUtils.triangulateShape(prof.map(([r, z]) => new THREE.Vector2(r, z)), []);
+  let area = 0; prof.forEach(([r, z], i) => { const [r1, z1] = prof[(i + 1) % prof.length]; area += r * z1 - r1 * z; });
+  for (const end of [0, 1]) {
+    const o = pos.length / 3, a = end ? a1 : a0;
+    for (const [r, z] of prof) pos.push(r * Math.cos(a), r * Math.sin(a), z);
+    for (const t of tri) { const cross = (prof[t[1]][0] - prof[t[0]][0]) * (prof[t[2]][1] - prof[t[0]][1]) - (prof[t[1]][1] - prof[t[0]][1]) * (prof[t[2]][0] - prof[t[0]][0]); const f = (cross > 0) === (area > 0) ? t : [t[0], t[2], t[1]]; idx.push(o + f[0], o + f[end ? 2 : 1], o + f[end ? 1 : 2]); }
+  }
+  const h = new THREE.BufferGeometry();
+  h.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); h.setIndex(idx);
+  h.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array((pos.length / 3) * 2), 2)); h.computeVertexNormals();
+  return addMesh(p, outward(h), mat);
+}
+// flanged hex nut or bolt head on a surface; `dir` points away from the surface
+function hexAt(p, mat, at, dir, r = 0.009, h = 0.009, stud = 0) {
+  const g = frameGrp(p, at, vv(dir));
+  cyl(g, mat, r * 1.45, r * 1.45, h * 0.22, 'y', 0, h * 0.11, 0, 14); cyl(g, mat, r, r * 1.04, h, 'y', 0, h * 0.6, 0, 6);
+  if (stud) cyl(g, M.steel, r * 0.55, r * 0.55, stud, 'y', 0, h + stud / 2, 0, 8);
+  return g;
 }
 const rectP = (x0, x1, z0, z1, r = 0.006, n = 3) => roundPoly([[x0, z0, r], [x1, z0, r], [x1, z1, r], [x0, z1, r]], n);
 // flanged screw or push fixing seen from below
@@ -416,11 +490,11 @@ function discTemplate(R, rIn, zc, th, vented, hatR, nVanes) {
   } else {
     lathe(g, M.disc, [[rIn, z0], [R - 0.001, z0], [R, z0 + 0.001], [R, z1 - 0.001], [R - 0.001, z1], [hatR, z1], [hatR, z1 - 0.004], [rIn, z1 - 0.004], [rIn, z0]], 'z', 0, 0, 0, 48);
   }
-  ring(g, M.discRust, hatR - 0.005, hatR, -0.006 - z1, 'z', 0, 0, (z1 - 0.006) / 2, 40);
+  ring(g, T.hat, hatR - 0.005, hatR, -0.006 - z1, 'z', 0, 0, (z1 - 0.006) / 2, 40);
   const holes = [circlePts(0, 0, 0.0325, 28)];
   for (let k = 0; k < 5; k++) { const a = (k / 5) * PI * 2 + PI / 2; holes.push(circlePts(Math.cos(a) * 0.054, Math.sin(a) * 0.054, 0.0076, 10)); }
   holes.push(circlePts(Math.cos(PI / 2 + PI / 5) * 0.045, Math.sin(PI / 2 + PI / 5) * 0.045, 0.004, 8));
-  extrude(g, M.discRust, shape(circlePts(0, 0, hatR, 40), holes), 0.006, 'z', 0, 0, -0.003);
+  extrude(g, T.hat, shape(circlePts(0, 0, hatR, 40), holes), 0.006, 'z', 0, 0, -0.003);
   bake(g);
   return g;
 }
@@ -441,9 +515,12 @@ function hubTemplate(rear) {
 }
 
 // ---------------------------------------------------------------- front corners
+// Layout follows the factory pictures: caliper ahead of the axle, steering arm behind it, L-shaped lower arm with its
+// front bush level with the ball joint and the big rear bush well behind it. Positions are scaled to the known track.
 const F = {
   lbj: [1.333, 0.19, 0.72], top: [1.30, 0.845, 0.56], strut: [1.32, 0.48, 0.64],
-  eye: [1.18, 0.345, 0.665], calA: 140 * D2R, earA: [112 * D2R, 168 * D2R],
+  eye: [1.18, 0.345, 0.665], calA: 7 * D2R, earA: [-17 * D2R, 31 * D2R],
+  bushF: [1.312, 0.207, 0.402], bushR: [1.050, 0.214, 0.372],
 };
 function buildFront(root, A, tpl) {
   for (const s of [1, -1]) {
@@ -473,122 +550,134 @@ function buildFront(root, A, tpl) {
     A.spins.push(dsp);
     // ---- hub and bearing
     const hp = part('fs_hub_' + sid, Cap + ' hub and wheel bearing', 'fsusp',
-      'The hub carries the brake disc and wheel and turns on a sealed double-row bearing pressed into the knuckle. The driveshaft splines through the middle and is held by the big hub nut. A rumbling that changes with speed and cornering is the classic sign of a worn bearing.', off,
+      'The hub carries the brake disc and wheel and turns on a sealed double-row bearing pressed into the knuckle. The driveshaft splines through the middle and is held by the big hub bolt. A rumbling that changes with speed and cornering is the classic sign of a worn bearing.', off,
       { explode: V(0, 0, s * 0.2) });
     const hsp = dyn(grp(hp, FX, WY, Z(FHZ)));
     const hm = tpl.hubF.clone(); if (s < 0) hm.rotation.y = PI; hsp.add(hm);
     A.spins.push(hsp);
-    // ---- caliper, carrier and pads
-    buildFrontCaliper(off, s, sid, Cap);
-    // ---- knuckle
+    buildFrontCaliper(off, s, sid, Cap, C);
     buildFrontKnuckle(off, s, sid, Cap, C);
-    // ---- strut, spring, top mount
     buildFrontStrut(root, off, s, sid, Cap, C);
-    // ---- lower arm
     buildFrontArm(root, s, sid, Cap);
-    // ---- wheel speed sensor
+    // ---- wheel speed sensor, clipped into the top of the bearing housing
+    const sp = (d, dx, dz) => Ks.clone().addScaledVector(sAx, d).add(V(dx, 0, Z(dz)));
     const ws = part('br_wss_' + sid, Cap + ' wheel speed sensor', 'brakes',
       'Magnetic sensor that reads a coded ring on the wheel bearing seal. The ABS and stability control computer compares all four wheel speeds to spot a wheel locking or spinning. A faulty one turns on the ABS warning light.', off,
       { explode: V(0, 0.08, s * 0.08) });
-    const wa = 100 * D2R, wx = FX + Math.cos(wa) * 0.040, wy = WY + Math.sin(wa) * 0.040;
-    cyl(ws, M.plastic, 0.0085, 0.0085, 0.026, 'z', wx, wy, Z(0.709), 14);
-    rbx(ws, M.plastic, 0.02, 0.014, 0.012, 0.003, wx, wy + 0.012, Z(0.703));
-    bolt(ws, M.steelDark, 0.003, 0.004, 'z', wx - 0.012, wy + 0.01, Z(0.697));
-    const sp = (d, dx, dz) => Ks.clone().addScaledVector(sAx, d).add(V(dx, 0, Z(dz)));
-    tube(ws, M.wire, [[wx, wy + 0.014, Z(0.698)], [wx - 0.01, wy + 0.06, Z(0.69)], [1.296, 0.47, Z(0.665)], sp(0.08, -0.03, 0).toArray(), sp(0.16, -0.028, 0).toArray(), sp(0.25, -0.05, -0.015).toArray(), [1.24, 0.70, Z(0.595)]], 0.0028, 40, 6);
-    // ---- flexible brake hose (moves with the steering)
+    const wx = FX - 0.030, wy = WY + 0.050;
+    rbx(ws, M.plastic, 0.013, 0.020, 0.024, 0.003, wx, wy, Z(0.712), 0, 0, 0.5);
+    rbx(ws, M.plastic, 0.016, 0.012, 0.012, 0.003, wx - 0.006, wy + 0.012, Z(0.703), 0, 0, 0.5);
+    bolt(ws, M.steelDark, 0.003, 0.004, 'z', wx + 0.012, wy + 0.012, Z(0.701));
+    tube(ws, M.wire, [[wx - 0.008, wy + 0.018, Z(0.700)], [wx - 0.012, wy + 0.055, Z(0.690)], [1.286, 0.475, Z(0.668)], sp(0.06, -0.036, 0.012).toArray(), sp(0.105, -0.040, -0.016).toArray(), sp(0.17, -0.060, -0.045).toArray(), [1.212, 0.672, Z(0.560)]], 0.0028, 32, 5);
+    for (const q of [sp(0.06, -0.034, 0.010)]) box(ws, M.plastic, 0.012, 0.010, 0.010, q.x, q.y, q.z);
+    // ---- flexible brake hose: caliper, strut bracket, then the body bracket (moves with the steering)
     const hose = part('br_hose_' + sid, Cap + ' brake hose', 'brakes',
       'Reinforced rubber hose that lets the caliper move with the steering and suspension while carrying fluid from the steel pipe on the body. Look for cracks or bulges at every service.', off, { explode: V(0, 0.1, s * 0.12) });
-    const bk = sp(0.11, -0.036, 0);
-    const ca = F.calA, bx = FX + Math.cos(ca) * 0.142, by = WY + Math.sin(ca) * 0.142;
-    tube(hose, M.hose, [[bx, by, Z(0.706)], [bx + 0.004, by + 0.05, Z(0.703)], [1.235, 0.50, Z(0.672)], [bk.x - 0.002, bk.y - 0.03, bk.z], bk.toArray()], 0.0052, 30, 8);
-    box(hose, M.zinc, 0.004, 0.03, 0.018, bk.x, bk.y, bk.z);
-    tube(hose, M.hose, [bk.toArray(), [bk.x - 0.03, bk.y + 0.04, Z(0.612)], [1.215, 0.665, Z(0.598)]], 0.0052, 16, 8);
-    cyl(hose, M.steel, 0.007, 0.007, 0.016, 'z', bx, by, Z(0.712), 6);
+    const bk = C.hoseBk, bj = C.banjo;
+    tube(hose, M.hose, [bj.toArray(), [bj.x - 0.002, bj.y + 0.030, bj.z - s * 0.012], [1.419, 0.425, Z(0.668)], [1.398, 0.488, Z(0.646)], [bk.x + 0.002, bk.y - 0.022, bk.z + s * 0.002], bk.toArray()], 0.0054, 28, 7);
+    cyl(hose, M.steel, 0.0075, 0.0085, 0.020, 'y', bj.x, bj.y + 0.004, bj.z - s * 0.001, 10);
+    lathe(hose, M.rubber, [[0.006, -0.013], [0.0105, -0.009], [0.0105, -0.003], [0.0085, 0], [0.0105, 0.003], [0.0105, 0.009], [0.006, 0.013]], 'y', bk.x, bk.y, bk.z, 12);
+    tube(hose, M.hose, [bk.toArray(), [bk.x + 0.010, bk.y + 0.035, bk.z - s * 0.012], [1.402, 0.622, Z(0.594)], [1.404, 0.655, Z(0.576)]], 0.0054, 14, 7);
+    cyl(hose, M.steel, 0.007, 0.007, 0.018, 'y', 1.404, 0.660, Z(0.574), 6);
+    box(hose, M.zinc, 0.034, 0.003, 0.026, 1.404, 0.652, Z(0.568));
   }
 }
 
-function buildFrontCaliper(off, s, sid, Cap) {
+function buildFrontCaliper(off, s, sid, Cap, C) {
   const cal = part('br_caliper_' + sid, Cap + ' brake caliper', 'brakes',
-    'Single-piston sliding caliper. Fluid pressure pushes the piston against the inner pad, and the whole caliper slides on two greased guide pins to pull the outer pad on as well. It is held to its carrier by the two guide bolts, so pads can be changed without disturbing the carrier.', off,
-    { explode: V(-0.06, 0.12, s * 0.22), specs: SP({ Type: 'Single piston, sliding', Pistons: '1' }) });
-  const zc = -0.045, u0 = zc - 0.0125, u1 = zc + 0.0125; // disc faces (outboard units)
-  const g0 = sideGrp(cal, FX, WY, s * FHZ, s);
-  const g = grp(g0); g.rotation.z = sa(F.calA, s);
-  const up = s > 0 ? -1 : 1; // tangential sign that points up on this side
-  const ci = M.caliper;
-  // piston housing (inboard), bridge over the disc and outboard fingers
-  cyl(g, ci, 0.031, 0.032, 0.042, 'z', 0.126, 0, u0 - 0.0335, 28);
-  rbx(g, ci, 0.046, 0.086, 0.034, 0.008, 0.128, 0, u0 - 0.03);
-  rbx(g, ci, 0.022, 0.082, u1 - u0 + 0.062, 0.006, 0.161, 0, zc - 0.018);
-  for (const sg of [-1, 1]) rbx(g, ci, 0.05, 0.03, 0.012, 0.004, 0.135, sg * 0.024, u1 + 0.0115);
-  // guide pin bosses with boots and bolts
+    'Single-piston sliding caliper. Fluid pressure pushes the piston against the inner pad, and the whole caliper slides on two greased guide pins to pull the outer pad on as well. It is held to its carrier by the two guide pins, so pads can be changed without disturbing the carrier.', off,
+    { explode: V(0.08, 0.06, s * 0.22), specs: SP({ Type: 'Single piston, sliding', Pistons: '1' }) });
+  const zc = -0.045, u0 = zc - 0.0125, u1 = zc + 0.0125, ci = M.caliper; // disc faces (outboard units)
+  const g0 = sideGrp(cal, FX, WY, s * FHZ, s), g = grp(g0); g.rotation.z = sa(F.calA, s);
+  const up = s > 0 ? 1 : -1; // tangential sign that points up on this side
+  // bridge over the disc edge in two halves, leaving the inspection window in the middle
   for (const sg of [-1, 1]) {
-    cyl(g, ci, 0.011, 0.011, 0.028, 'z', 0.104, sg * 0.054, u0 - 0.032, 14);
-    bolt(g, M.steelDark, 0.0055, 0.008, 'z', 0.104, sg * 0.054, u0 - 0.05);
-    cyl(g, M.rubber, 0.0085, 0.0065, 0.012, 'z', 0.104, sg * 0.054, u0 - 0.012, 12);
+    const lo = Math.min(sg * 6.5, sg * 23.5) * D2R, hi = Math.max(sg * 6.5, sg * 23.5) * D2R;
+    arcSolid(g, ci, [[0.155, u0 - 0.022], [0.155, u1 + 0.016], [0.169, u1 + 0.016], [0.1745, u1 + 0.009], [0.1755, u0 - 0.010], [0.171, u0 - 0.022]], lo, hi, 5);
+    const f0 = Math.min(sg * 3, sg * 20.5) * D2R, f1 = Math.max(sg * 3, sg * 20.5) * D2R; // two outer fingers
+    arcSolid(g, ci, [[0.105, u1 + 0.0145], [0.105, u1 + 0.021], [0.112, u1 + 0.0265], [0.152, u1 + 0.0275], [0.152, u1 + 0.0145]], f0, f1, 4);
+    // ears out to the guide pins, with their rubber caps
+    limb(g, ci, [[0.124, sg * 0.018, u0 - 0.034, 0.013, 0.014], [0.119, sg * 0.043, u0 - 0.033, 0.010, 0.011], [0.110, sg * 0.0645, u0 - 0.032, 0.012, 0.012]], V(0, 0, 1), 6, 8);
+    cyl(g, ci, 0.0118, 0.0118, 0.034, 'z', 0.109, sg * 0.0665, u0 - 0.033, 14);
+    lathe(g, M.rubber, [[0.0005, -0.0165], [0.0085, -0.0155], [0.0105, -0.012], [0.0105, -0.004], [0.0088, 0]], 'z', 0.109, sg * 0.0665, u0 - 0.050, 12);
+    ring(g, M.rubber, 0.005, 0.0095, 0.010, 'z', 0.109, sg * 0.0665, u0 - 0.0115, 12);
   }
-  // bleed nipple with cap
-  rod(g, M.steel, [0.152, up * 0.02, u0 - 0.04], [0.168, up * 0.024, u0 - 0.046], 0.0035, 8);
-  rod(g, M.rubber, [0.168, up * 0.024, u0 - 0.046], [0.175, up * 0.026, u0 - 0.049], 0.0045, 8);
-  // hose union (banjo)
-  cyl(g, M.steel, 0.008, 0.008, 0.012, 'z', 0.142, -up * 0.0, u0 - 0.052, 6);
-  // carrier with two arms reaching over the disc
+  arcSolid(g, ci, [[0.134, u1 + 0.0145], [0.134, u1 + 0.0255], [0.140, u1 + 0.0285], [0.162, u1 + 0.0280], [0.1720, u1 + 0.020], [0.1720, u1 + 0.0145]], -23.5 * D2R, 23.5 * D2R, 9);
+  arcSolid(g, ci, [[0.099, u0 - 0.019], [0.172, u0 - 0.019], [0.172, u0 - 0.026], [0.158, u0 - 0.037], [0.110, u0 - 0.039], [0.099, u0 - 0.032]], -19 * D2R, 19 * D2R, 7);
+  // piston housing with its domed end, the piston and the dust boot
+  lathe(g, ci, [[0.0005, -0.0685], [0.016, -0.068], [0.026, -0.065], [0.0325, -0.058], [0.0345, -0.048], [0.0350, -0.034]], 'z', 0.124, 0, u0 + 0.001, 28);
+  for (const a of [-0.9, 0, 0.9]) { const r = grp(g, 0.124, 0, u0 - 0.052); r.rotation.z = a; box(r, ci, 0.008, 0.062, 0.030, 0, 0, 0); }
+  cyl(g, M.steel, 0.0275, 0.0275, 0.010, 'z', 0.124, 0, u0 - 0.0165, 24);
+  lathe(g, M.rubber, [[0.0275, 0], [0.0315, 0.001], [0.031, 0.003], [0.0335, 0.005]], 'z', 0.124, 0, u0 - 0.0195, 20);
+  // outer spring clip
+  tube(g, M.steel, [[-24, 0.158], [-17, 0.149], [-10, 0.127], [-4, 0.119], [4, 0.119], [10, 0.127], [17, 0.149], [24, 0.158]].map(([a, r]) => [Math.cos(a * D2R) * r, Math.sin(a * D2R) * r, u1 + 0.0295]), 0.0015, 26, 5);
+  // bleed nipple with its cap at the highest point, and the boss for the hose
+  rod(g, M.steel, [0.142, up * 0.028, u0 - 0.046], [0.156, up * 0.036, u0 - 0.056], 0.0036, 8);
+  nut(g, M.steel, 0.0052, 0.005, 'z', 0.145, up * 0.0295, u0 - 0.049);
+  rod(g, M.rubber, [0.155, up * 0.0355, u0 - 0.0555], [0.163, up * 0.040, u0 - 0.061], 0.0048, 8);
+  cyl(g, ci, 0.010, 0.011, 0.020, 'z', 0.104, up * 0.012, u0 - 0.058, 14);
+  const bj = V(Math.cos(F.calA) * 0.104 - Math.sin(F.calA) * 0.012, Math.sin(F.calA) * 0.104 + Math.cos(F.calA) * 0.012, 0);
+  C.banjo = V(FX + bj.x, WY + bj.y + 0.004, s * (FHZ + u0 - 0.073));
+  cyl(cal, M.steel, 0.0078, 0.0078, 0.008, 'z', C.banjo.x, C.banjo.y, C.banjo.z, 6);
+
+  // carrier: inner tie with the two mounting lugs, and an arm reaching over the disc at each end
   const car = part('br_carrier_' + sid, Cap + ' caliper carrier', 'brakes',
-    'Cast iron bracket bolted to the steering knuckle. The pads sit in it and it takes the braking torque, while the caliper body only clamps. Its two mounting bolts are much tighter than the guide bolts.', off,
-    { explode: V(-0.05, 0.06, s * 0.16) });
-  const h0 = sideGrp(car, FX, WY, s * FHZ, s);
-  const h = grp(h0); h.rotation.z = sa(F.calA, s);
+    'Cast iron bracket bolted to the steering knuckle. The pads sit in it and it takes the braking torque, while the caliper body only clamps. Its two mounting bolts are much tighter than the guide pins.', off,
+    { explode: V(0.05, 0.02, s * 0.16) });
+  const h0 = sideGrp(car, FX, WY, s * FHZ, s), h = grp(h0); h.rotation.z = sa(F.calA, s);
+  arcSolid(h, M.iron, [[0.0925, u0 - 0.0165], [0.0925, u0 - 0.007], [0.0995, u0 - 0.0045], [0.108, u0 - 0.0045], [0.108, u0 - 0.0165]], -31 * D2R, 31 * D2R, 10);
   for (const sg of [-1, 1]) {
-    rbx(h, M.iron, 0.05, 0.016, 0.014, 0.004, 0.113, sg * 0.066, u0 - 0.009);
-    rbx(h, M.iron, 0.016, 0.016, u1 - u0 + 0.03, 0.004, 0.156, sg * 0.064, zc);
-    rbx(h, M.iron, 0.034, 0.014, 0.01, 0.003, 0.138, sg * 0.064, u1 + 0.007);
+    const lo = Math.min(sg * 24.5, sg * 32) * D2R, hi = Math.max(sg * 24.5, sg * 32) * D2R;
+    arcSolid(h, M.iron, [[0.100, u0 - 0.0165], [0.100, u0 - 0.0045], [0.1525, u0 - 0.0045], [0.1525, u1 + 0.0045], [0.115, u1 + 0.0045], [0.115, u1 + 0.0150], [0.120, u1 + 0.0170], [0.163, u1 + 0.0170], [0.168, u1 + 0.011], [0.168, u0 - 0.012], [0.163, u0 - 0.0165]], lo, hi, 3);
+    const a = sg * 24 * D2R; cyl(h, M.iron, 0.0145, 0.0145, 0.018, 'z', Math.cos(a) * 0.106, Math.sin(a) * 0.106, u0 - 0.0115, 14);
   }
-  rbx(h, M.iron, 0.02, 0.14, 0.012, 0.004, 0.098, 0, u0 - 0.009);
-  // pads
+  // pads: backing plates with hooked ends and bonded lining with a wear groove
   const pads = part('br_pads_' + sid, Cap + ' brake pads', 'brakes',
     'Two pads, one each side of the disc. The friction material is bonded to a steel backing plate and wears down over time; most have a thin spring tab that squeals when they are nearly worn out.', off,
-    { explode: V(-0.03, 0.2, s * 0.1), specs: SP({ 'Minimum lining': 'about 2 to 3 mm' }) });
-  const q0 = sideGrp(pads, FX, WY, s * FHZ, s);
-  const q = grp(q0); q.rotation.z = sa(F.calA, s);
-  const sector = (r0, r1, a) => { const o = []; for (let i = 0; i <= 10; i++) { const t = -a + (2 * a * i) / 10; o.push([Math.cos(t) * r1, Math.sin(t) * r1]); } for (let i = 10; i >= 0; i--) { const t = -a + (2 * a * i) / 10; o.push([Math.cos(t) * r0, Math.sin(t) * r0]); } return shape(o); };
-  for (const [fz, bz] of [[u0 - 0.005, u0 - 0.0125], [u1 + 0.005, u1 + 0.0125]]) {
-    extrude(q, T.padF, sector(0.102, 0.147, 0.33), 0.0098, 'z', 0, 0, fz);
-    extrude(q, M.steelDark, sector(0.098, 0.150, 0.40), 0.005, 'z', 0, 0, bz);
+    { explode: V(0.03, 0.2, s * 0.1), specs: SP({ 'Minimum lining': 'about 2 to 3 mm' }) });
+  const q0 = sideGrp(pads, FX, WY, s * FHZ, s), q = grp(q0); q.rotation.z = sa(F.calA, s);
+  for (const [z0, z1, p0, p1] of [[u0 - 0.0098, u0 - 0.0002, u0 - 0.0153, u0 - 0.0098], [u1 + 0.0002, u1 + 0.0098, u1 + 0.0098, u1 + 0.0143]]) {
+    for (const sg of [-1, 1]) arcSolid(q, T.padF, [[0.102, z0], [0.147, z0], [0.147, z1], [0.102, z1]], Math.min(sg * 0.8, sg * 19) * D2R, Math.max(sg * 0.8, sg * 19) * D2R, 4);
+    arcSolid(q, M.steelDark, [[0.0985, p0], [0.150, p0], [0.150, p1], [0.0985, p1]], -20.5 * D2R, 20.5 * D2R, 8);
+    for (const sg of [-1, 1]) arcSolid(q, M.steelDark, [[0.118, p0], [0.131, p0], [0.131, p1], [0.118, p1]], Math.min(sg * 20.5, sg * 24.2) * D2R, Math.max(sg * 20.5, sg * 24.2) * D2R, 1);
   }
 }
 
 function buildFrontKnuckle(off, s, sid, Cap, C) {
-  const Z = (z) => s * z;
+  const Z = (z) => s * z, ir = M.iron;
   const k = part('fs_knuckle_' + sid, Cap + ' steering knuckle', 'fsusp',
     'Cast iron upright that holds the wheel bearing. The strut clamps into its top, the lower arm ball joint into its bottom and the track rod end into the steering arm at the back, so the whole corner pivots on these points when you steer.', off,
     { explode: V(0, -0.02, s * 0.12) });
-  const ir = M.iron;
-  ring(k, ir, 0.0405, 0.06, 0.072, 'z', FX, WY, Z(0.759), 40);
-  ring(k, M.steel, 0.034, 0.0405, 0.004, 'z', FX, WY, Z(0.721), 32);
-  const ear = F.earA.map((a) => [FX + Math.cos(a) * 0.108, WY + Math.sin(a) * 0.108]);
-  const hull = hullCircles([[FX, WY, 0.07], [1.326, 0.40, 0.026], [1.333, 0.238, 0.022], [1.258, 0.318, 0.02]]);
-  extrude(k, ir, shape(hull, [circlePts(FX, WY, 0.045, 24)]), 0.022, 'z', 0, 0, Z(0.735));
-  F.earA.forEach((a, i) => { const [x, y] = ear[i]; cyl(k, ir, 0.016, 0.016, 0.034, 'z', x, y, Z(0.737), 16); bolt(k, M.steelDark, 0.0065, 0.01, 'z', x, y, Z(0.717)); beam(k, ir, [FX + Math.cos(a) * 0.05, WY + Math.sin(a) * 0.05, Z(0.737)], [x, y, Z(0.737)], 0.022, 0.026, V(0, 0, 1), 0.005); });
-  // upper arm to the strut clamp
-  beam(k, ir, [FX + 0.004, 0.37, Z(0.735)], [1.322, 0.44, Z(0.66)], 0.045, 0.03, V(1, 0, 0), 0.008);
+  // bearing housing
+  lathe(k, ir, zprof([[0.0405, -0.024], [0.053, -0.024], [0.058, -0.019], [0.0595, -0.002], [0.066, 0.004], [0.066, 0.013], [0.060, 0.016], [0.0405, 0.016]], s), 'z', FX, WY, Z(0.734), 36);
+  ring(k, M.steel, 0.034, 0.0405, 0.004, 'z', FX, WY, Z(0.714), 28);
+  // caliper lugs on a common web ahead of the axle
+  const ear = F.earA.map((a) => [FX + Math.cos(a) * 0.106, WY + Math.sin(a) * 0.106]);
+  extrude(k, ir, shape(hullCircles([[FX + 0.012, WY + 0.004, 0.052], [...ear[0], 0.013], [...ear[1], 0.013]], 12), [circlePts(FX, WY, 0.044, 20)]), 0.010, 'z', 0, 0, Z(0.7335), 0.002);
+  for (const [x, y] of ear) { cyl(k, ir, 0.0155, 0.0155, 0.0215, 'z', x, y, Z(0.7345), 16); hexAt(k, M.steelDark, [x, y, Z(0.7237)], V(0, 0, -s), 0.0088, 0.0085); }
+  // swan neck up to the strut clamp, inside the wheel rim
+  limb(k, ir, [[1.322, 0.352, Z(0.7345), 0.013, 0.036], [1.324, 0.398, Z(0.7330), 0.014, 0.030], [1.323, 0.437, Z(0.7170), 0.015, 0.026], [1.321, 0.462, Z(0.6780), 0.017, 0.027]], V(0, 0, 1), 9, 10);
+  for (const dx of [-0.022, 0.022]) limb(k, ir, [[1.323 + dx, 0.365, Z(0.724), 0.010, 0.004], [1.324 + dx, 0.410, Z(0.719), 0.011, 0.004], [1.322 + dx * 0.9, 0.442, Z(0.693), 0.011, 0.004]], V(0, 0, 1), 5, 6);
+  // split clamp round the strut with its pinch bolt at the back
   const sf = frameGrp(k, C.Ks, C.sAx, V(0, 0, 1));
-  ring(sf, ir, 0.0255, 0.034, 0.10, 'y', 0, -0.026, 0, 28);
-  for (const dz of [-0.008, 0.008]) box(sf, ir, 0.03, 0.08, 0.007, -0.046, -0.026, dz);
-  bolt(sf, M.steelDark, 0.0055, 0.01, 'z', -0.052, -0.045, 0.02);
-  // lower boss with the ball joint pinch bolt
-  beam(k, ir, [FX + 0.004, 0.27, Z(0.735)], [1.333, 0.235, Z(0.722)], 0.042, 0.03, V(1, 0, 0), 0.008);
-  cyl(k, ir, 0.021, 0.021, 0.032, 'y', 1.333, 0.229, Z(0.72), 20);
-  bolt(k, M.steelDark, 0.0055, 0.01, 'x', 1.362, 0.228, Z(0.72));
-  // steering arm and track rod end eye
-  beam(k, ir, [1.262, 0.312, Z(0.733)], [1.184, 0.343, Z(0.668)], 0.026, 0.024, V(0, 1, 0), 0.006);
-  cyl(k, ir, 0.016, 0.016, 0.024, 'y', F.eye[0], F.eye[1], Z(F.eye[2]), 18);
-  // sensor boss
-  rbx(k, ir, 0.024, 0.02, 0.02, 0.004, FX - 0.007, WY + 0.055, Z(0.722));
-  // splash shield (backing plate), open where the caliper sits
-  const g0 = sideGrp(k, FX, WY, Z(0.7535), s);
-  const phi = (a) => sa(a, s) + PI / 2;
-  latheArc(g0, T.zincDS, [[0.064, -0.003], [0.068, 0.0], [0.142, 0.0], [0.147, 0.006]], phi(180 * D2R), 285 * D2R, 'z', 0, 0, 0, 40);
+  lathe(sf, ir, [[0.0265, -0.066], [0.034, -0.066], [0.0365, -0.062], [0.0365, 0.014], [0.034, 0.018], [0.0265, 0.018]], 'y', 0, 0, 0, 24);
+  for (const dz of [-0.0085, 0.0085]) rbx(sf, ir, 0.030, 0.062, 0.010, 0.003, -0.044, -0.024, dz);
+  cyl(sf, ir, 0.011, 0.011, 0.034, 'z', -0.050, -0.024, 0, 12);
+  hexAt(sf, M.steelDark, [-0.050, -0.024, -0.017], V(0, 0, -1), 0.0085, 0.008); hexAt(sf, M.steelDark, [-0.050, -0.024, 0.017], V(0, 0, 1), 0.0085, 0.007, 0.006);
+  // lower boss; the ball joint pin comes up through it and is held by a nut
+  limb(k, ir, [[1.323, 0.278, Z(0.7345), 0.013, 0.036], [1.328, 0.246, Z(0.7320), 0.014, 0.026], [1.333, 0.226, Z(0.7240), 0.014, 0.020]], V(0, 0, 1), 6, 10);
+  cyl(k, ir, 0.0185, 0.0205, 0.028, 'y', F.lbj[0], 0.2275, Z(F.lbj[2]), 18);
+  hexAt(k, M.steelDark, [F.lbj[0], 0.2415, Z(F.lbj[2])], V(0, 1, 0), 0.0098, 0.0105, 0.006);
+  // steering arm to the track rod end
+  limb(k, ir, [[1.283, 0.325, Z(0.7345), 0.020, 0.011], [1.243, 0.336, Z(0.7250), 0.014, 0.011], [1.208, 0.343, Z(0.6980), 0.011, 0.012], [F.eye[0], F.eye[1], Z(F.eye[2]), 0.011, 0.015]], V(0, 1, 0), 9, 10);
+  cyl(k, ir, 0.0165, 0.0165, 0.025, 'y', F.eye[0], F.eye[1], Z(F.eye[2]), 18);
+  // splash shield: a dished plate behind the disc, cut away round the caliper and the hub, with stiffening swages
+  const g0 = sideGrp(k, FX, WY, Z(0.7525), s), at = (a, r, z) => [r * Math.cos(sa(a, s)), r * Math.sin(sa(a, s)), z];
+  const a0 = 52 * D2R, a1 = 328 * D2R, n = 34, rows = [];
+  for (const [r, z] of [[0.071, -0.004], [0.079, 0.0005], [0.108, 0.0005], [0.111, -0.0025], [0.120, -0.0025], [0.123, 0.0005], [0.1515, 0.0005], [0.1555, 0.006]])
+    rows.push(Array.from({ length: n + 1 }, (_, i) => { const u = i / n, e = Math.min(u, 1 - u) * n; const a = lerp(a0, a1, u); return at(a, e < 1 && r > 0.15 ? r - 0.016 : r, z); }));
+  loft(g0, T.zincDS, rows, false);
+  for (const a of [180, 78, 300]) { const q = at(a * D2R, 0.090, -0.001); cyl(g0, M.steelDark, 0.006, 0.006, 0.006, 'z', ...q, 6); }
 }
 
 function buildFrontStrut(root, off, s, sid, Cap, C) {
@@ -597,105 +686,120 @@ function buildFrontStrut(root, off, s, sid, Cap, C) {
     'MacPherson strut: a twin-tube damper whose body is clamped into the knuckle and whose rod is held by the top mount. It turns with the steering on a bearing at the top. A leaking or bouncy strut lets the wheel hop over bumps and lengthens stopping distances.', off,
     { explode: V(0.0, 0.34, s * 0.06), specs: SP({ Type: 'Twin-tube gas damper' }) });
   const f = frameGrp(st, C.Ks, C.sAx, V(0, 0, 1));
-  cyl(f, T.paint, 0.025, 0.025, 0.262, 'y', 0, 0.059, 0, 28);
-  lathe(f, T.paint, [[0.0005, -0.078], [0.02, -0.077], [0.025, -0.072]], 'y', 0, 0, 0, 24);
-  ring(f, T.paint, 0.0252, 0.031, 0.02, 'y', 0, 0.156, 0, 24);
-  lathe(f, T.paintDS, [[0.0255, 0.164], [0.044, 0.167], [0.060, 0.170], [0.068, 0.176], [0.071, 0.186]], 'y', 0, 0, 0, 30);
-  cyl(f, M.steelDark, 0.019, 0.0245, 0.012, 'y', 0, 0.195, 0, 24);
-  cyl(f, M.steel, 0.011, 0.011, L - 0.195, 'y', 0, (L + 0.195) / 2, 0, 16);
-  lathe(f, M.rubber, bellowsProf(0.022, 0.016, 0.022, 0.018, 0.029, 0.026, 0.088, 5), 'y', 0, 0.20, 0, 24);
-  lathe(f, T.bump, [[0.012, L - 0.088], [0.021, L - 0.085], [0.026, L - 0.075], [0.023, L - 0.067], [0.026, L - 0.058], [0.023, L - 0.05], [0.014, L - 0.047]], 'y', 0, 0, 0, 24);
-  lathe(f, T.paintDS, [[0.071, L - 0.047], [0.068, L - 0.038], [0.058, L - 0.031], [0.036, L - 0.027], [0.013, L - 0.025]], 'y', 0, 0, 0, 30);
-  ring(f, M.plastic, 0.016, 0.062, 0.009, 'y', 0, L - 0.018, 0, 36);
-  // brackets: brake hose (rear) and anti-roll bar link (rear, inboard)
+  lathe(f, T.paint, [[0.0005, -0.0775], [0.018, -0.077], [0.0262, -0.071], [0.0262, 0.150], [0.0270, 0.152], [0.0270, 0.164], [0.0235, 0.168], [0.012, 0.169]], 'y', 0, 0, 0, 26);
+  cyl(f, M.steel, 0.011, 0.011, L - 0.165, 'y', 0, (L + 0.165) / 2, 0, 12);
+  // the lower seat is offset towards the wheel, to line the spring up with the load
+  const oz = s * 0.009, seatRing = (r, y, tab = 0) => Array.from({ length: 28 }, (_, i) => { const a = (i / 28) * PI * 2, k = r + (tab ? tab * Math.exp(-(((a - 0.55 * PI * (s > 0 ? 1 : 3.09)) / 0.16) ** 2)) : 0), w = clamp((r - 0.027) / 0.03, 0, 1); return [Math.cos(a) * k, y, Math.sin(a) * k + oz * w]; });
+  loft(f, T.paintDS, [seatRing(0.0265, 0.128), seatRing(0.034, 0.137), seatRing(0.058, 0.151), seatRing(0.074, 0.157), seatRing(0.081, 0.163, 0.008), seatRing(0.0835, 0.176, 0.010)], true);
+  loft(f, M.rubber, [seatRing(0.079, 0.1685), seatRing(0.074, 0.1645), seatRing(0.060, 0.1615), seatRing(0.052, 0.1555)], true);
+  // dust boot and bump stop round the rod
+  const bt = [[0.0285, 0.172]], y0 = 0.178, y1 = L - 0.066; for (let i = 0; i <= 18; i++) bt.push([i % 2 ? 0.0278 : 0.0312, lerp(y0, y1, i / 18)]); bt.push([0.0285, L - 0.058], [0.021, L - 0.054]);
+  lathe(f, M.rubber, bt, 'y', 0, 0, 0, 18);
+  // brackets welded to the tube: anti-roll bar link behind, brake hose ahead
   const sp = (d, dx, dz) => C.Ks.clone().addScaledVector(C.sAx, d).add(V(dx, 0, s * dz));
-  const hb = sp(0.11, -0.027, 0);
-  box(st, T.paint, 0.016, 0.03, 0.022, hb.x, hb.y, hb.z);
-  const lb = sp(0.06, -0.026, -0.006);
-  box(st, T.paint, 0.03, 0.04, 0.008, lb.x - 0.008, lb.y, lb.z - s * 0.012);
-  box(st, T.paint, 0.03, 0.04, 0.008, lb.x - 0.008, lb.y, lb.z + s * 0.012);
-  C.link0 = sp(0.06, -0.044, -0.004);
-  // coil spring
+  const lb = sp(0.103, -0.036, -0.012), hb = sp(0.052, 0.036, 0.004);
+  const lbF = frameGrp(st, lb, C.sAx, V(0, 0, 1)); rbx(lbF, T.paint, 0.034, 0.044, 0.005, 0.0015, 0, 0, 0); rbx(lbF, T.paint, 0.005, 0.044, 0.018, 0.0015, 0.0135, 0, s * 0.008);
+  C.link0 = sp(0.107, -0.044, -0.030); C.linkFace = sp(0.107, -0.044, -0.012);
+  hexAt(st, M.steelDark, sp(0.107, -0.044, -0.009), V(0, 0, s), 0.0082, 0.008);
+  const hbF = frameGrp(st, hb, C.sAx, V(0, 0, 1)); rbx(hbF, T.paint, 0.030, 0.005, 0.022, 0.0015, 0.004, 0, 0); rbx(hbF, T.paint, 0.026, 0.026, 0.004, 0.0012, -0.002, -0.010, -s * 0.010);
+  C.hoseBk = sp(0.054, 0.046, 0.004);
+  // coil spring: the coils lean from the offset lower seat to the top mount
   const spg = part('fs_spring_' + sid, Cap + ' coil spring', 'fsusp',
     'Coil spring that carries the weight of this corner of the car and sits around the strut between the two spring seats. Springs can snap at the bottom coil with age, which makes a clunk and drops that corner slightly.', off,
     { explode: V(0, 0.24, s * 0.2) });
-  const f2 = frameGrp(spg, C.Ks, C.sAx, V(0, 0, 1));
-  addMesh(f2, coilGeo(0.062, 0.0062, L - 0.047 - 0.181, 4.3, 130), M.spring, 0, 0.181, 0);
-  // top mount (stays with the body); everything here stays below the bonnet line
+  const f2 = frameGrp(spg, C.Ks, C.sAx, V(0, 0, 1)), path = [], N = 112, turns = 4.55, h0 = 0.1735, h1 = L - 0.050;
+  for (let i = 0; i <= N; i++) {
+    const t = i / N, e = 0.17, k = t < e ? t * 0.30 : t > 1 - e ? 1 - (1 - t) * 0.30 : lerp(e * 0.30, 1 - e * 0.30, (t - e) / (1 - 2 * e)), a = t * turns * PI * 2;
+    const R = lerp(0.0700, 0.0655, k) + 0.0025 * Math.sin(k * PI); path.push(V(Math.cos(a) * R, lerp(h0, h1, k), Math.sin(a) * R + oz * (1 - k)));
+  }
+  addMesh(f2, new THREE.TubeGeometry(new THREE.CatmullRomCurve3(path), 132, 0.0064, 7, false), M.spring);
+  // top mount: rubber block, bearing and upper seat under the tower, three flange nuts on top
   const tm = part('fs_topmount_' + sid, Cap + ' strut top mount', 'fsusp',
-    'Rubber mount bolted under the strut tower with three nuts. It isolates the strut from the body, and the bearing under it lets the strut turn with the steering. A worn one knocks over bumps or creaks at full lock.', root,
+    'Rubber mount held under the strut tower by three nuts. It isolates the strut from the body, and the bearing under it lets the strut turn with the steering. A worn one knocks over bumps or creaks at full lock.', root,
     { explode: V(0, 0.3, 0) });
   const f3 = frameGrp(tm, C.Ks, C.sAx, V(0, 0, 1));
-  lathe(f3, M.rubber, [[0.017, L - 0.0135], [0.055, L - 0.0128], [0.06, L - 0.008], [0.057, L - 0.0035], [0.017, L - 0.003]], 'y', 0, 0, 0, 32);
-  ring(f3, M.steelDark, 0.03, 0.072, 0.0025, 'y', 0, L - 0.0018, 0, 36);
-  for (let i = 0; i < 3; i++) {
-    const a = (i / 3) * PI * 2 + PI / 2;
-    cyl(f3, M.steel, 0.004, 0.004, 0.012, 'y', Math.cos(a) * 0.05, L + 0.002, Math.sin(a) * 0.05, 8);
-    nut(f3, M.steelDark, 0.0072, 0.006, 'y', Math.cos(a) * 0.05, L + 0.0032, Math.sin(a) * 0.05);
-  }
-  nut(f3, M.steelDark, 0.0105, 0.007, 'y', 0, L + 0.004, 0);
-  lathe(f3, M.plastic, [[0.027, L + 0.0005], [0.027, L + 0.0075], [0.023, L + 0.0125], [0.012, L + 0.0155], [0.0005, L + 0.0162]], 'y', 0, 0, 0, 24);
+  lathe(f3, T.paintDS, [[0.031, L - 0.054], [0.052, L - 0.050], [0.066, L - 0.0435], [0.0735, L - 0.0415], [0.0745, L - 0.046]], 'y', 0, 0, 0, 28);
+  lathe(f3, M.plastic, [[0.030, L - 0.0420], [0.064, L - 0.0405], [0.066, L - 0.0345], [0.060, L - 0.0310], [0.030, L - 0.0305]], 'y', 0, 0, 0, 28);
+  lathe(f3, M.rubber, [[0.014, L - 0.0310], [0.054, L - 0.0300], [0.058, L - 0.0240], [0.052, L - 0.0180], [0.030, L - 0.0165], [0.027, L - 0.0100], [0.014, L - 0.0095]], 'y', 0, 0, 0, 28);
+  const lobe = []; for (let i = 0; i < 36; i++) { const a = (i / 36) * PI * 2; lobe.push([Math.cos(a) * (0.0600 + 0.0105 * Math.max(0, Math.cos(3 * (a - PI / 2)))), Math.sin(a) * (0.0600 + 0.0105 * Math.max(0, Math.cos(3 * (a - PI / 2))))]); }
+  extrude(f3, M.steelDark, shape(lobe, [circlePts(0, 0, 0.026, 18)]), 0.0035, 'y', 0, L - 0.0142, 0);
+  for (let i = 0; i < 3; i++) { const a = (i / 3) * PI * 2 - PI / 2; hexAt(f3, M.zinc, [Math.cos(a) * 0.0595, L - 0.0072, Math.sin(a) * 0.0595], V(0, 1, 0), 0.0078, 0.0085, 0.0045); }
+  hexAt(f3, M.zinc, [0, L - 0.0090, 0], V(0, 1, 0), 0.0112, 0.0095, 0.003);
+  ring(f3, M.steelDark, 0.011, 0.0225, 0.0022, 'y', 0, L - 0.0098, 0, 20);
 }
 
 function buildFrontArm(root, s, sid, Cap) {
-  const Z = (z) => s * z;
   const a = part('fs_arm_' + sid, Cap + ' lower control arm', 'fsusp',
-    'Pressed steel L-shaped wishbone. The front bush takes cornering loads and the big rear bush soaks up braking and bump harshness. The ball joint at its outer end is riveted or bolted in and can be renewed; split boots and clonks over bumps are the usual warning signs.', root,
+    'Pressed-steel L-shaped arm. The front bush, level with the wheel, takes cornering loads and the big rear bush soaks up braking and bump harshness. The ball joint at its outer end is riveted or bolted in; split boots and clonks over bumps are the usual warning signs.', root,
     { explode: V(0, -0.16, s * 0.1) });
-  const out = [[1.372, 0.748], [1.398, 0.60], [1.406, 0.528], [1.410, 0.47], [1.352, 0.468], [1.345, 0.52], [1.33, 0.552], [1.20, 0.528], [1.13, 0.512], [1.118, 0.44], [1.03, 0.432], [1.018, 0.50], [1.05, 0.538], [1.17, 0.602], [1.26, 0.686], [1.292, 0.745], [1.33, 0.77]];
-  const hole = [[1.305, 0.585], [1.21, 0.566], [1.285, 0.655]];
-  extrude(a, T.subDS, shape(out.map(([x, z]) => [x, -Z(z)]), [hole.map(([x, z]) => [x, -Z(z)])]), 0.005, 'y', 0, 0.197, 0);
-  const Y0 = 0.195;
-  ribbon(a, T.subDS, [[1.372, Y0, Z(0.748)], [1.398, Y0, Z(0.60)], [1.406, Y0, Z(0.528)]], 0.024);
-  ribbon(a, T.subDS, [[1.05, Y0, Z(0.538)], [1.17, Y0, Z(0.602)], [1.26, Y0, Z(0.686)], [1.292, Y0, Z(0.745)]], 0.024);
-  ribbon(a, T.subDS, [[1.345, Y0, Z(0.52)], [1.33, Y0, Z(0.552)], [1.20, Y0, Z(0.528)], [1.13, Y0, Z(0.512)]], 0.018);
-  // ball joint
-  lathe(a, M.steelDark, [[0.0005, 0.163], [0.02, 0.164], [0.024, 0.17], [0.024, 0.192], [0.018, 0.196]], 'y', 1.333, 0, Z(0.72), 24);
-  lathe(a, M.rubber, [[0.019, 0.195], [0.024, 0.2], [0.021, 0.207], [0.012, 0.212], [0.0085, 0.214]], 'y', 1.333, 0, Z(0.72), 20);
-  for (let i = 0; i < 3; i++) { const t = (i / 3) * PI * 2; cyl(a, M.steel, 0.004, 0.004, 0.006, 'y', 1.333 + Math.cos(t) * 0.03, 0.199, Z(0.72) + Math.sin(t) * 0.03, 8); }
-  // front bush (axis along X) and rear hydro bush (vertical)
-  bush(a, 0.006, 0.026, 0.056, 'x', 1.38, 0.205, Z(0.50));
-  bolt(a, M.steelDark, 0.006, 0.01, 'x', 1.418, 0.205, Z(0.50));
-  bush(a, 0.007, 0.042, 0.048, 'y', 1.07, 0.212, Z(0.47));
-  nut(a, M.steelDark, 0.011, 0.009, 'y', 1.07, 0.183, Z(0.47));
+  const Zs = (o) => o.map(([x, z]) => [x, s * z]);
+  // plan outline from the factory underside view: a straight leg to the front bush and a long curved leg to the rear bush
+  const out = Zs(roundPoly([[1.366, 0.742, 0.02], [1.371, 0.640, 0.08], [1.350, 0.475, 0.06], [1.338, 0.428, 0.008], [1.286, 0.428, 0.008], [1.268, 0.430, 0.03], [1.228, 0.420, 0.05], [1.150, 0.390, 0.05], [1.082, 0.362, 0.006],
+    [1.074, 0.398, 0.006], [1.140, 0.428, 0.06], [1.216, 0.476, 0.09], [1.268, 0.556, 0.07], [1.294, 0.650, 0.06], [1.300, 0.742, 0.02]], 4));
+  const hole = Zs(circlePts(1.2830, 0.492, 0.0185, 18)), yb = 0.1755, yt = 0.2105;
+  const skin = (d) => inset(out, d);
+  loft(a, T.subDS, [lift(skin(0.0045), yb), lift(skin(0.0010), yb + 0.0025), lift(skin(0), yb + 0.007), lift(skin(0.001), yt - 0.004), lift(skin(0.0045), yt)], true);
+  sheetY(a, T.subDS, skin(0.0045), [hole], yb); sheetY(a, T.subDS, skin(0.0045), [hole], yt);
+  loft(a, T.subDS, [lift(hole, yb), lift(inset(hole, 0.002), yb + 0.004), lift(inset(hole, 0.002), yt - 0.004), lift(hole, yt)], true);
+  // pressed swage along the arm
+  padY(a, T.subDS, Zs(roundPoly([[1.352, 0.690, 0.02], [1.350, 0.560, 0.03], [1.318, 0.560, 0.03], [1.314, 0.690, 0.02]], 4)), yb, yb + 0.004, 0.005);
+  // outer end: ball joint housing, three rivets and the boot up to the knuckle
+  const [bx, , bz] = F.lbj;
+  lathe(a, M.steelDark, [[0.0005, 0.166], [0.017, 0.1665], [0.0245, 0.171], [0.0255, 0.176], [0.0255, 0.190], [0.021, 0.194]], 'y', bx, 0, s * bz, 22);
+  extrude(a, M.steelDark, shape(hullCircles([[bx, -s * bz, 0.0285], [1.352, -s * 0.672, 0.012], [1.312, -s * 0.672, 0.012]], 10)), 0.005, 'y', 0, yt + 0.001, 0);
+  for (const [x, z] of [[1.351, 0.672], [1.313, 0.672], [1.365, 0.722]]) { cyl(a, M.steel, 0.0075, 0.0085, 0.004, 'y', x, yt + 0.005, s * z, 12); cyl(a, M.steel, 0.0085, 0.0075, 0.003, 'y', x, yb - 0.0008, s * z, 12); }
+  lathe(a, M.rubber, [[0.0195, 0.1935], [0.0255, 0.1965], [0.0265, 0.2005], [0.0215, 0.2035], [0.0235, 0.2065], [0.0205, 0.2100], [0.0135, 0.2130]], 'y', bx, 0, s * bz, 20);
+  // front bush (bolt runs fore and aft) and the big rear bush on its pin
+  const [fx, fy, fz] = F.bushF; bush(a, 0.0065, 0.0215, 0.050, 'x', fx, fy, s * fz);
+  const [rx, ry, rz] = F.bushR, dir = V(-0.985, 0, -0.10 * s).normalize(), rg = frameGrp(a, V(rx, ry, s * rz), dir, V(0, 1, 0));
+  limb(a, M.steelDark, [[1.092, 0.197, s * 0.379, 0.012, 0.014], [1.076, 0.206, s * 0.376, 0.011, 0.012], [1.058, ry, s * 0.373, 0.0098, 0.0098]], V(0, 1, 0), 4, 10);
+  cyl(rg, M.steelDark, 0.0098, 0.0098, 0.076, 'y', 0, 0.004, 0, 12);
+  lathe(rg, M.rubber, [[0.010, -0.027], [0.020, -0.0285], [0.024, -0.0225], [0.030, -0.0225], [0.0335, -0.027], [0.0335, 0.027], [0.030, 0.0225], [0.024, 0.0225], [0.020, 0.0285], [0.010, 0.027]], 'y', 0, 0, 0, 26);
+  ring(rg, M.steelDark, 0.0335, 0.0378, 0.050, 'y', 0, 0, 0, 28);
+  // cast housing that carries the bush; its two bolts go up into the subframe inboard of it
+  const zi = rz - 0.050; rbx(a, M.iron, 0.052, 0.022, 0.052, 0.005, rx, 0.247, s * zi); rbx(a, M.iron, 0.046, 0.030, 0.026, 0.005, rx, 0.232, s * (rz - 0.030));
+  rbx(a, M.iron, 0.034, 0.014, 0.060, 0.004, rx - 0.004, 0.249, s * (rz + 0.030));
+  for (const dx of [-0.014, 0.014]) hexAt(a, M.steelDark, [rx + dx, 0.1815, s * (zi - 0.004)], V(0, -1, 0), 0.0078, 0.0085);
 }
 
 // ---------------------------------------------------------------- steering
-const RK = { x: 1.12, y: 0.33, j: 0.385, pin: 0.28 };
+const RK = { x: 1.088, y: 0.315, j: 0.385, pin: 0.28 };
 function buildSteering(root, A) {
   const r = part('fs_rack', 'Steering rack', 'fsusp',
     'Power-assisted rack and pinion. The pinion on the right-hand end is turned by the steering column and moves the toothed rack sideways, pushing and pulling the track rods. Hydraulic pressure from the electrically driven pump helps it, through the valve on the pinion housing and the pipes along the rack.', root,
     { explode: V(-0.12, -0.12, 0), specs: SP({ Type: 'Rack and pinion, hydraulic assistance', 'Pump drive': 'Electric motor' }) });
   const { x, y } = RK;
-  cyl(r, M.alu, 0.0235, 0.0235, 0.50, 'z', x, y, 0.03, 28);
-  cyl(r, M.alu, 0.0275, 0.0275, 0.30, 'z', x, y, -0.13, 28);
-  for (const z of [-0.28, 0.02]) lathe(r, M.alu, [[0.0236, -0.008], [0.031, -0.006], [0.031, 0.006], [0.0236, 0.008]], 'z', x, y, z, 28);
-  rbx(r, M.alu, 0.07, 0.075, 0.12, 0.012, x, y + 0.004, RK.pin);
-  const pd = V(-0.303, 0.947, 0.0758).normalize();
+  // cast housing at the pinion end, drawn steel cylinder at the other
+  lathe(r, M.alu, [[0.0005, -0.292], [0.0255, -0.292], [0.0255, -0.270], [0.0285, -0.266], [0.0285, -0.244], [0.0230, -0.238], [0.0230, 0.040], [0.0265, 0.046], [0.0265, 0.066], [0.0245, 0.072], [0.0245, 0.205], [0.0290, 0.222], [0.0300, 0.300], [0.0255, 0.306], [0.0255, 0.328], [0.0005, 0.328]], 'z', x, y, 0, 26);
+  rbx(r, M.alu, 0.066, 0.058, 0.082, 0.014, x - 0.004, y + 0.008, RK.pin);
+  cyl(r, M.alu, 0.019, 0.021, 0.034, 'x', x + 0.038, y - 0.002, RK.pin, 18); nut(r, M.steelDark, 0.013, 0.007, 'x', x + 0.057, y - 0.002, RK.pin); // thrust pad and its adjuster
+  const pd = V(-0.36, 0.92, 0.16).normalize();
   const pg = frameGrp(r, V(x, y, RK.pin), pd);
-  cyl(pg, M.alu, 0.031, 0.031, 0.075, 'y', 0, 0.06, 0, 28);
-  cyl(pg, M.alu, 0.026, 0.026, 0.02, 'y', 0, 0.105, 0, 24);
-  cyl(pg, M.steel, 0.011, 0.011, 0.03, 'y', 0, 0.123, 0, 16);
-  for (const [dx, dz] of [[0.033, 0.012], [0.033, -0.012], [-0.012, 0.033], [0.012, 0.033]]) cyl(pg, M.steel, 0.006, 0.006, 0.012, 'x', dx, 0.075, dz, 6);
-  // mounting clamps on the subframe
-  for (const z of [-0.28, 0.16]) {
-    torus(r, M.steelDark, 0.03, 0.005, 'z', x, y, z, 24, 6, PI, 0, 0, 0);
-    box(r, M.steelDark, 0.11, 0.008, 0.035, x, y - 0.03, z);
-    for (const dx of [-0.045, 0.045]) bolt(r, M.steelDark, 0.006, 0.01, 'y', x + dx, y - 0.022, z);
+  lathe(pg, M.alu, [[0.0005, -0.040], [0.021, -0.040], [0.0235, -0.034], [0.0265, 0.010], [0.0265, 0.036], [0.0305, 0.040], [0.0305, 0.050], [0.0275, 0.054], [0.0275, 0.092], [0.0300, 0.096], [0.0300, 0.103], [0.0170, 0.110], [0.0115, 0.112], [0.0115, 0.140]], 'y', 0, 0, 0, 24);
+  for (const a of [0.7, 2.3, 3.9, 5.5]) bolt(pg, M.steelDark, 0.0036, 0.006, 'y', Math.cos(a) * 0.0285, 0.106, Math.sin(a) * 0.0285);
+  for (const [dy, dz] of [[0.064, 0.010], [0.064, -0.012], [0.083, 0.010], [0.083, -0.012]]) cyl(pg, M.steel, 0.0062, 0.0062, 0.012, 'x', 0.031, dy, dz, 6);
+  // two mounting eyes with rubber bushes, bolted down on to the subframe
+  for (const z of [-0.255, 0.205]) {
+    rbx(r, M.alu, 0.046, 0.026, 0.032, 0.007, x - 0.026, y - 0.012, z);
+    ring(r, M.alu, 0.0135, 0.0205, 0.038, 'y', x - 0.052, y - 0.022, z, 22); ring(r, M.rubber, 0.0065, 0.0135, 0.040, 'y', x - 0.052, y - 0.022, z, 16);
+    cyl(r, M.steelDark, 0.0205, 0.0205, 0.0028, 'y', x - 0.052, y - 0.0010, z, 18); hexAt(r, M.steelDark, [x - 0.052, y + 0.0004, z], V(0, 1, 0), 0.0092, 0.0095, 0.004);
   }
-  // hydraulic pipes along the rack and up to the pump
-  const P0 = V(x, y, RK.pin).addScaledVector(pd, 0.075);
-  tube(r, M.steel, [[P0.x + 0.033, P0.y, P0.z + 0.012], [x + 0.045, y + 0.02, 0.2], [x + 0.034, y + 0.015, 0.0], [x + 0.034, y + 0.015, -0.24], [x + 0.022, y + 0.008, -0.272]], 0.0035, 30, 5);
-  tube(r, M.steel, [[P0.x + 0.033, P0.y - 0.008, P0.z - 0.012], [x + 0.045, y + 0.03, 0.15], [x + 0.03, y + 0.022, 0.05], [x + 0.022, y + 0.02, 0.025]], 0.0035, 20, 5);
-  tube(r, M.steel, [[P0.x - 0.012, P0.y, P0.z + 0.033], [P0.x + 0.02, P0.y + 0.06, P0.z + 0.06], [1.2, 0.47, 0.37], [1.26, 0.5, 0.36]], 0.005, 24, 6);
-  tube(r, M.hose, [[P0.x + 0.012, P0.y, P0.z + 0.033], [P0.x + 0.05, P0.y + 0.04, P0.z + 0.05], [1.21, 0.45, 0.33], [1.27, 0.48, 0.32]], 0.007, 24, 8);
+  // hydraulic pipes along the rack and up to the pump lines
+  const at = (dx, dy, dz) => pg.localToWorld(V(dx, dy, dz)); r.updateMatrixWorld(true);
+  const p1 = at(0.037, 0.064, 0.010), p2 = at(0.037, 0.064, -0.012), p3 = at(0.037, 0.083, 0.010), p4 = at(0.037, 0.083, -0.012);
+  tube(r, M.steel, [p1.toArray(), [p1.x + 0.012, p1.y - 0.006, p1.z - 0.010], [x + 0.046, y + 0.030, 0.205], [x + 0.036, y + 0.022, 0.10], [x + 0.036, y + 0.022, -0.20], [x + 0.026, y + 0.018, -0.246], [x + 0.014, y + 0.020, -0.255]], 0.0033, 34, 6);
+  tube(r, M.steel, [p2.toArray(), [p2.x + 0.008, p2.y + 0.002, p2.z - 0.014], [x + 0.036, y + 0.036, 0.17], [x + 0.026, y + 0.026, 0.085], [x + 0.014, y + 0.022, 0.056]], 0.0033, 20, 6);
+  for (const z of [0.05, -0.12]) box(r, M.zinc, 0.010, 0.004, 0.012, x + 0.031, y + 0.021, z);
+  tube(r, M.steel, [p3.toArray(), [p3.x + 0.022, p3.y + 0.004, p3.z + 0.014], [1.17, 0.45, 0.352], [1.235, 0.488, 0.362], [1.26, 0.5, 0.36]], 0.005, 20, 7);
+  tube(r, M.hose, [p4.toArray(), [p4.x + 0.020, p4.y - 0.002, p4.z + 0.006], [1.18, 0.436, 0.318], [1.24, 0.466, 0.322], [1.27, 0.48, 0.32]], 0.007, 20, 7);
   // gaiters (stretch and squash as the rack slides)
   for (const s of [1, -1]) {
-    const z0 = s > 0 ? 0.32 : -0.28, len = RK.j + 0.022 - Math.abs(z0);
-    const gm = lathe(r, M.rubber, bellowsProf(0.026, 0.011, 0.02, 0.012, 0.028, 0.016, len, 6), 'z', x, y, z0, 18);
-    if (s < 0) gm.rotation.y = PI;
-    dyn(gm);
-    A.gaiters.push({ m: gm, s, len });
+    const z0 = s > 0 ? 0.322 : -0.286, len = RK.j + 0.030 - Math.abs(z0), pr = [[0.0255, 0], [0.0275, 0.001], [0.0275, 0.010]], N = 11;
+    for (let i = 0; i <= N; i++) { const t = i / N, h = lerp(0.014, len - 0.014, t), e = lerp(0.0305, 0.0195, Math.max(0, (t - 0.45) / 0.55) ** 1.6); pr.push([e, h - 0.0016], [e, h + 0.0004], [e - 0.0045, h + (len - 0.03) / N / 2]); }
+    pr.push([0.0125, len - 0.007], [0.0125, len], [0.0098, len]);
+    const gg = dyn(grp(r, x, y, z0)); if (s < 0) gg.rotation.y = PI;
+    lathe(gg, M.rubber, pr, 'z', 0, 0, 0, 18); ring(gg, M.zinc, 0.0275, 0.0285, 0.006, 'z', 0, 0, 0.0055, 18); ring(gg, M.zinc, 0.0125, 0.0135, 0.005, 'z', 0, 0, len - 0.0035, 14);
+    A.gaiters.push({ m: gg, s, len });
   }
   // track rods and track rod ends (re-aimed every frame)
   for (const s of [1, -1]) {
@@ -708,16 +812,16 @@ function buildSteering(root, A) {
     const H0 = C.eye0.clone().add(V(0, -0.023, 0));
     const L0 = H0.distanceTo(J0);
     const rg = dyn(grp(tp, J0.x, J0.y, J0.z));
-    lathe(rg, M.steelDark, [[0.0005, -0.016], [0.012, -0.014], [0.016, 0.0], [0.013, 0.012], [0.0095, 0.02], [0.0095, 0.03]], 'y', 0, 0, 0, 18);
-    cyl(rg, M.steel, 0.0085, 0.0085, L0 - 0.09, 'y', 0, 0.025 + (L0 - 0.09) / 2, 0, 14);
-    nut(rg, M.steelDark, 0.0125, 0.01, 'y', 0, L0 - 0.06, 0);
-    cyl(rg, M.steelDark, 0.0115, 0.0115, 0.045, 'y', 0, L0 - 0.032, 0, 14);
+    lathe(rg, M.steelDark, [[0.0005, -0.016], [0.012, -0.014], [0.016, 0.0], [0.013, 0.012], [0.0095, 0.02], [0.0092, 0.03], [0.0078, 0.034], [0.0078, L0 - 0.105]], 'y', 0, 0, 0, 14);
+    cyl(rg, M.steel, 0.0078, 0.0078, 0.030, 'y', 0, L0 - 0.094, 0, 12);
+    nut(rg, M.steelDark, 0.0125, 0.009, 'y', 0, L0 - 0.082, 0);
+    cyl(rg, M.steelDark, 0.0112, 0.0108, 0.030, 'y', 0, L0 - 0.062, 0, 12);
     const te = dyn(grp(tp, H0.x, H0.y, H0.z));
-    sph(te, M.steelDark, 0.019, 0, 0, 0, 16);
-    cyl(te, M.steelDark, 0.012, 0.014, 0.02, 'x', 0.016, 0, 0, 14);
-    lathe(te, M.rubber, [[0.016, 0.012], [0.017, 0.018], [0.01, 0.024], [0.008, 0.026]], 'y', 0, 0, 0, 16);
-    cyl(te, M.steel, 0.0075, 0.0065, 0.036, 'y', 0, 0.03, 0, 12);
-    nut(te, M.steelDark, 0.011, 0.008, 'y', 0, 0.05, 0);
+    limb(te, M.steelDark, [[0.054, 0, 0, 0.0108, 0.0108], [0.038, -0.002, 0, 0.0105, 0.012], [0.022, -0.006, 0, 0.011, 0.014], [0.008, -0.007, 0, 0.011, 0.016]], V(0, 1, 0), 6, 10);
+    lathe(te, M.steelDark, [[0.0005, -0.0215], [0.0150, -0.0210], [0.0175, -0.0185], [0.0180, 0.0010], [0.0155, 0.0040]], 'y', 0, 0, 0, 20);
+    lathe(te, M.rubber, [[0.0155, 0.0035], [0.0205, 0.0055], [0.0205, 0.0075], [0.0165, 0.0095], [0.0130, 0.0115]], 'y', 0, 0, 0, 18);
+    cyl(te, M.steel, 0.0072, 0.0085, 0.030, 'y', 0, 0.026, 0, 10);
+    hexAt(te, M.steelDark, [0, 0.0355, 0], V(0, 1, 0), 0.0088, 0.0090, 0.008);
     A.trods.push({ s, C, rg, te, J0, H0, L0 });
   }
   // intermediate shaft with two universal joints, from the pinion to the bulkhead
@@ -752,61 +856,82 @@ function buildSteering(root, A) {
 // ---------------------------------------------------------------- front subframe and anti-roll bar
 function buildFrontSubframe(root, A) {
   const sf = part('fs_subframe', 'Front subframe', 'fsusp',
-    'Heavy pressed-steel cradle bolted to the body on rubber-free mounts. It carries both lower arms, the steering rack, the anti-roll bar and the lower torque rod that stops the engine rocking. Dropping it is part of a clutch or gearbox job on this car.', root,
+    'Hollow pressed-steel cradle bolted to the body at four points. It carries both lower arms, the steering rack, the anti-roll bar and the lower torque rod that stops the engine rocking. Dropping it is part of a clutch or gearbox job on this car.', root,
     { explode: V(0, -0.3, 0) });
-  const m = T.subDS;
-  const prof = [[-0.55, 0.235], [-0.43, 0.235], [-0.40, 0.19], [-0.17, 0.186], [-0.12, 0.274], [0.24, 0.274], [0.29, 0.186], [0.40, 0.19], [0.43, 0.235], [0.55, 0.235], [0.55, 0.29], [0.40, 0.276], [0.30, 0.25], [0.25, 0.30], [-0.13, 0.30], [-0.18, 0.25], [-0.40, 0.276], [-0.55, 0.29]];
-  extrude(sf, M.subframe, shape(prof.map(([z, yy]) => [-z, yy])), 0.15, 'x', 1.055, 0, 0, 0.005);
-  for (const xx of [0.978, 1.132]) ribbon(sf, m, prof.slice(0, 10).map(([z, yy]) => [xx, yy, z]), 0.012);
+  const m = M.subframe, d = T.subDS;
+  // centre section, lofted front to back; the floor is arched where the exhaust passes through
+  const arch = (z) => sstep((z + 0.030) / 0.040) * (1 - sstep((z - 0.150) / 0.040));
+  const zs = [-1, -0.94, -0.80, -0.55, -0.28, -0.11, -0.03, 0.03, 0.085, 0.14, 0.19, 0.34, 0.58, 0.82, 0.94, 1];
+  const sect = (x, w, th) => {
+    const c = 0.211, lo = [], hi = [];
+    for (const u of zs) {
+      const z = Math.abs(u) > 0.25 ? u * w : u * 0.45 * (1 - 0) , e = Math.min(1, (1 - Math.abs(u)) / 0.12), a = arch(z), t = th * (0.35 + 0.65 * Math.sqrt(e));
+      lo.push([x, c - t + a * 0.050, z]); hi.push([x, c + t + a * 0.020, z]);
+    }
+    return [...lo, ...hi.reverse()];
+  };
+  const st = [[0.926, 0.300, 0.007], [0.932, 0.345, 0.018], [0.944, 0.420, 0.026], [0.966, 0.448, 0.0285], [0.990, 0.440, 0.029], [1.010, 0.352, 0.029], [1.045, 0.338, 0.029], [1.110, 0.345, 0.029], [1.150, 0.356, 0.0275], [1.164, 0.350, 0.022], [1.171, 0.340, 0.008]];
+  addMesh(sf, outward(loftGeo(st.map((q) => sect(...q)), true)), m);
+  // welded seam flange round the front edge, pressed swages and drain holes underneath
   for (const s of [1, -1]) {
-    const Z = (z) => s * z;
-    sweep(sf, M.subframe, [[1.12, 0.214, Z(0.455)], [1.40, 0.218, Z(0.457)], [1.60, 0.226, Z(0.46)]], [0.055, 0.055]);
-    beam(sf, M.subframe, [1.62, 0.21, Z(0.462)], [1.625, 0.395, Z(0.525)], 0.06, 0.05, V(1, 0, 0), 0.006);
-    cyl(sf, M.steelDark, 0.022, 0.022, 0.014, 'y', 1.625, 0.392, Z(0.527), 16);
-    bolt(sf, M.steelDark, 0.008, 0.012, 'y', 1.625, 0.204, Z(0.462));
-    // front lower arm bush brackets
-    for (const dx of [-0.034, 0.034]) box(sf, M.subframe, 0.005, 0.07, 0.07, 1.38 + dx, 0.205, Z(0.495));
-    rod(sf, M.steelDark, [1.335, 0.205, Z(0.50)], [1.425, 0.205, Z(0.50)], 0.006, 10);
-    // rear mounts to the chassis rail
-    cyl(sf, M.steelDark, 0.02, 0.02, 0.09, 'y', 1.10, 0.33, Z(0.52), 16);
-    cyl(sf, M.steelDark, 0.026, 0.026, 0.012, 'y', 1.10, 0.29, Z(0.52), 16);
-    bolt(sf, M.steelDark, 0.008, 0.012, 'y', 1.07, 0.296, Z(0.47));
+    const Z = (z) => s * z, zz = (o) => o.map(([x, z]) => [x, s * z]);
+    padY(sf, d, zz(rectP(1.030, 1.130, 0.205, 0.292, 0.030, 5)), 0.1835, 0.1790, 0.006);
+    padY(sf, d, zz(rectP(0.950, 0.984, 0.215, 0.360, 0.016, 4)), 0.1835, 0.1790, 0.005);
+    for (const [x, z, r] of [[1.150, 0.232, 0.007], [1.008, 0.300, 0.009], [0.958, 0.180, 0.007]]) cyl(sf, M.rubber, r, r, 0.0012, 'y', x, 0.1822, Z(z), 14);
+    // horn reaching forward beside the engine to the arm's front bush and the front body mount
+    const horn = zz(roundPoly([[1.095, 0.205, 0.01], [1.160, 0.258, 0.05], [1.215, 0.300, 0.05], [1.300, 0.331, 0.06], [1.365, 0.343, 0.03], [1.430, 0.400, 0.035], [1.430, 0.552, 0.018], [1.370, 0.552, 0.018], [1.370, 0.455, 0.02],
+      [1.352, 0.437, 0.008], [1.352, 0.384, 0.008], [1.272, 0.380, 0.008], [1.272, 0.430, 0.008], [1.247, 0.430, 0.012], [1.205, 0.386, 0.05], [1.150, 0.352, 0.05], [1.095, 0.338, 0.01]], 3));
+    pressing(sf, d, horn, 0.1815, (x) => lerp(0.2385, 0.2200, sstep((x - 1.19) / 0.11)), 0.006, [zz(circlePts(1.232, 0.352, 0.012, 14)), zz(circlePts(1.402, 0.430, 0.009, 12))]);
+    padY(sf, d, zz(rectP(1.300, 1.352, 0.345, 0.372, 0.010, 4)), 0.1815, 0.1775, 0.004);
+    // clevis plates each side of the front bush, and the through bolt
+    for (const x of [1.281, 1.343]) extrude(sf, m, shape(roundPoly([[-0.040, -0.026, 0.006], [0.028, -0.026, 0.014], [0.028, 0.026, 0.014], [-0.040, 0.030, 0.006]].map(([z, y, r]) => [-z * s, y, r]), 4)), 0.005, 'x', x, F.bushF[1], Z(F.bushF[2]));
+    hexAt(sf, M.steelDark, [1.3462, F.bushF[1], Z(F.bushF[2])], V(1, 0, 0), 0.0105, 0.010); hexAt(sf, M.steelDark, [1.2782, F.bushF[1], Z(F.bushF[2])], V(-1, 0, 0), 0.0100, 0.009, 0.006);
+    // front post up to the side member
+    limb(sf, m, [[1.400, 0.212, Z(0.518), 0.028, 0.026], [1.400, 0.260, Z(0.520), 0.024, 0.0235], [1.400, 0.330, Z(0.520), 0.022, 0.0225], [1.400, 0.368, Z(0.520), 0.026, 0.0235]], V(1, 0, 0), 5, 12, 0.42);
+    cyl(sf, M.steelDark, 0.027, 0.027, 0.006, 'y', 1.400, 0.3725, Z(0.520), 18); hexAt(sf, M.steelDark, [1.400, 0.1795, Z(0.522)], V(0, -1, 0), 0.0118, 0.011);
+    // rear body mount with its large washer
+    lathe(sf, m, [[0.034, 0.232], [0.031, 0.240], [0.027, 0.270], [0.028, 0.292]], 'y', 0.966, 0, Z(0.415), 22); cyl(sf, M.rubber, 0.029, 0.029, 0.008, 'y', 0.966, 0.296, Z(0.415), 20);
+    cyl(sf, M.steelDark, 0.026, 0.026, 0.003, 'y', 0.966, 0.1815, Z(0.415), 20); hexAt(sf, M.steelDark, [0.966, 0.180, Z(0.415)], V(0, -1, 0), 0.0118, 0.011);
+    // stay plate between the rear mount and the floor
+    extrude(sf, m, shape(zz(roundPoly([[1.000, 0.395, 0.01], [0.992, 0.452, 0.014], [0.905, 0.462, 0.014], [0.905, 0.412, 0.014], [0.945, 0.385, 0.01]], 3)).map(([x, z]) => [x, -z])), 0.004, 'y', 0, 0.1795, 0);
+    for (const [x, z] of [[0.918, 0.426], [0.918, 0.448]]) hexAt(sf, M.steelDark, [x, 0.1775, Z(z)], V(0, -1, 0), 0.0065, 0.006);
+    // rack mounting bosses
+    cyl(sf, m, 0.021, 0.024, 0.036, 'y', RK.x - 0.052, 0.254, s > 0 ? 0.205 : -0.255, 18);
   }
-  for (const z of [-0.28, 0.16]) box(sf, M.subframe, 0.05, 0.04, 0.04, RK.x, z < 0 ? 0.282 : 0.29, z);
-  // torque rod bracket
-  for (const z of [0.055, 0.105]) box(sf, M.subframe, 0.06, 0.055, 0.006, 1.165, 0.248, z);
+  // pocket and bolt for the lower torque rod
+  for (const z of [0.055, 0.105]) box(sf, m, 0.070, 0.050, 0.005, 1.160, 0.250, z);
   rod(sf, M.steelDark, [1.165, 0.25, 0.045], [1.165, 0.25, 0.118], 0.006, 10);
-  bolt(sf, M.steelDark, 0.006, 0.01, 'z', 1.165, 0.25, 0.122);
-  for (const [xx, z] of [[1.0, -0.32], [1.0, 0.32], [1.11, -0.33], [1.11, 0.33]]) box(sf, M.steelDark, 0.018, 0.002, 0.03, xx, 0.185, z);
+  hexAt(sf, M.steelDark, [1.165, 0.25, 0.108], V(0, 0, 1), 0.0088, 0.009);
 
-  // anti-roll bar
+  // anti-roll bar: behind the rack, clamped to the top of the subframe, ends swept forward beside the wheels
   const ab = part('fs_arb', 'Front anti-roll bar', 'fsusp',
     'Torsion bar that links the two front struts through drop links. When the car leans in a corner it twists and pushes the outer side up, reducing body roll. It is clamped to the back of the subframe in two rubber bushes.', root,
     { explode: V(-0.2, -0.18, 0) });
-  const half = [[0.955, 0.222, 0.0], [0.955, 0.222, 0.26], [0.955, 0.222, 0.40], [0.985, 0.222, 0.50], [1.06, 0.222, 0.565], [1.20, 0.222, 0.60]];
-  const pts = [...half.slice(1).reverse().map(([a, b, c]) => [a, b, -c]), [0.955, 0.24, -0.20], [0.955, 0.288, -0.11], [0.955, 0.29, 0.06], [0.955, 0.288, 0.20], [0.955, 0.24, 0.27], ...half.slice(2)];
-  tube(ab, M.spring, pts, 0.0105, 72, 8, false, 0.3);
+  const half = [[0.992, 0.268, 0.24], [0.994, 0.268, 0.325], [1.012, 0.272, 0.372], [1.062, 0.283, 0.425], [1.130, 0.290, 0.492], [1.176, 0.294, 0.540], [1.196, 0.296, 0.560]];
+  tube(ab, M.spring, [...half.slice().reverse().map(([a, b, c]) => [a, b, -c]), [0.992, 0.268, 0], ...half], 0.0112, 76, 9, false, 0.35);
   for (const s of [1, -1]) {
-    const z = s * 0.33;
-    ring(ab, M.rubber, 0.0105, 0.021, 0.032, 'z', 0.955, 0.222, z, 18);
-    torus(ab, M.steelDark, 0.023, 0.004, 'z', 0.955, 0.222, z, 20, 6, PI, 0, 0, PI / 2);
-    for (const dy of [-0.029, 0.029]) { box(ab, M.steelDark, 0.026, 0.008, 0.03, 0.966, 0.222 + dy, z); bolt(ab, M.steelDark, 0.005, 0.008, 'x', 0.958, 0.222 + dy, z); }
-    // flattened end eye
-    cyl(ab, M.spring, 0.016, 0.016, 0.012, 'y', 1.20, 0.222, s * 0.60, 18);
+    const z = s * 0.285;
+    ring(ab, M.rubber, 0.0112, 0.0215, 0.034, 'z', 0.992, 0.268, z, 18);
+    torus(ab, M.steelDark, 0.0235, 0.0032, 'z', 0.992, 0.268, z, 16, 6, PI, 0, 0, 0);
+    for (const dx of [-0.030, 0.030]) { rbx(ab, M.steelDark, 0.022, 0.005, 0.030, 0.0015, 0.992 + dx, 0.2475, z); hexAt(ab, M.steelDark, [0.992 + dx, 0.250, z], V(0, 1, 0), 0.0068, 0.007); }
+    // flattened end with the eye for the drop link pin
+    limb(ab, M.spring, [[1.186, 0.295, s * 0.5500, 0.0112, 0.0112], [1.200, 0.297, s * 0.5570, 0.014, 0.0075], [1.214, 0.298, s * 0.5610, 0.0155, 0.0060]], V(0, 1, 0), 4, 10);
   }
-  // drop links (re-aimed every frame)
+  // drop links (re-aimed every frame), a ball joint at each end with its pin across the car
   for (const C of A.front) {
     const s = C.s, sid = C.sid;
     const dl = part('fs_droplink_' + sid, (s > 0 ? 'Right' : 'Left') + ' front anti-roll bar link', 'fsusp',
       'Long drop link with a small ball joint at each end, connecting the anti-roll bar to the strut. A worn link is the usual cause of a light knocking from the front over small bumps.', root,
       { explode: V(-0.08, -0.05, s * 0.15) });
-    const a0 = V(1.20, 0.232, s * 0.60), b0 = C.link0.clone();
-    const L0 = a0.distanceTo(b0);
+    const a0 = V(1.214, 0.298, s * 0.5810), b0 = C.link0.clone(), L0 = a0.distanceTo(b0);
     const g = dyn(grp(dl, a0.x, a0.y, a0.z));
-    sph(g, M.steelDark, 0.014, 0, 0.012, 0, 14);
-    cyl(g, M.steel, 0.0065, 0.0065, L0 - 0.04, 'y', 0, L0 / 2, 0, 10);
-    sph(g, M.steelDark, 0.014, 0, L0 - 0.012, 0, 14);
-    for (const yy of [0.022, L0 - 0.022]) lathe(g, M.rubber, [[0.012, yy - 0.006], [0.0135, yy], [0.009, yy + 0.006]], 'y', 0, 0, 0, 14);
+    cyl(g, M.steelDark, 0.0056, 0.0056, L0 - 0.03, 'y', 0, L0 / 2, 0, 9);
+    for (const [y, dir] of [[0, -s], [L0, s]]) {
+      cyl(g, M.steelDark, 0.0135, 0.0135, 0.016, 'z', 0, y, -dir * 0.002, 16);
+      lathe(g, M.rubber, zprof([[0.0125, 0.0055], [0.0140, 0.0080], [0.0115, 0.0110], [0.0075, 0.0125]], dir), 'z', 0, y, 0, 14);
+      cyl(g, M.steel, 0.0050, 0.0050, 0.024, 'z', 0, y, dir * 0.021, 8);
+    }
+    hexAt(g, M.steelDark, [0, 0, -s * 0.0262], V(0, 0, -s), 0.0082, 0.008);
     A.dlinks.push({ C, g, a0, b0, L0 });
   }
 }
@@ -1285,6 +1410,26 @@ function buildLiner(root, front, s) {
   }
 }
 
+// Front strut tower: the pressed cap the strut bolts to, and the half barrel below it that blends into the inner wing.
+function buildTower(tower, s) {
+  const Pt = V(F.top[0], F.top[1], s * F.top[2]), ax = Pt.clone().sub(V(F.strut[0], F.strut[1], s * F.strut[2])).normalize(), m = M.paintInner;
+  const f = frameGrp(tower, Pt, ax, V(0, 0, 1));
+  lathe(f, m, [[0.036, -0.0120], [0.070, -0.0120], [0.079, -0.0165], [0.0835, -0.026], [0.089, -0.062], [0.101, -0.108], [0.1045, -0.108], [0.0925, -0.060], [0.087, -0.023], [0.0815, -0.0125], [0.072, -0.0078], [0.042, -0.0078], [0.039, -0.0045], [0.0345, -0.0045], [0.036, -0.0120]], 'y', 0, 0, 0, 30);
+  f.updateWorldMatrix(true, false); const inv = tower.matrixWorld.clone().invert(), n = 14, rings = [];
+  const psi = Array.from({ length: n + 1 }, (_, i) => lerp(-0.12, PI + 0.12, i / n)), pw = (v) => Math.sign(v) * Math.abs(v) ** 0.72;
+  rings.push(psi.map((a) => { const q = f.localToWorld(V(0.1028 * Math.cos(a), -0.104, -s * 0.1028 * Math.sin(a))).applyMatrix4(inv); return [q.x, q.y, q.z]; }));
+  for (const [y, hx, zo, zi] of [[0.655, 0.106, 0.590, 0.484], [0.590, 0.116, 0.580, 0.497], [0.525, 0.128, 0.572, 0.520], [0.480, 0.138, 0.566, 0.543], [0.452, 0.142, 0.563, 0.555]])
+    rings.push(psi.map((a) => [1.306 + hx * pw(Math.cos(a)), y, s * (zo - (zo - zi) * pw(Math.sin(a)))]));
+  loft(tower, m, rings, false);
+  // inner wing either side of the barrel, with a pressed swage and body plugs
+  for (const [x0, x1] of [[0.986, 1.172], [1.440, 1.866]]) {
+    rbx(tower, m, x1 - x0, 0.284, 0.010, 0.004, (x0 + x1) / 2, 0.572, 0.5605 * s);
+    rbx(tower, m, (x1 - x0) * 0.62, 0.012, 0.007, 0.003, (x0 + x1) / 2, 0.640, 0.567 * s);
+    cyl(tower, M.rubber, 0.012, 0.012, 0.003, 'z', (x0 + x1) / 2, 0.545, 0.5665 * s, 14);
+  }
+  rbx(tower, m, 0.290, 0.030, 0.010, 0.004, 1.306, 0.442, 0.5605 * s);
+}
+
 // Body-in-white and underfloor. A separate rail on each side leaves the
 // exhaust tunnel open. Arch liners are annular segments, not solid wheels.
 function buildStructure(root,A,tpl) {
@@ -1301,7 +1446,9 @@ function buildStructure(root,A,tpl) {
       box(rail,M.steelDark,.135,.019,.073,x,.193,.799*s);
       box(rail,M.underseal,.123,.023,.004,x,.188,.802*s);
     }
-    for(const [a,b] of [[[.81,.248,.786],[1.06,.427,.518]],[[1.04,.427,.516],[1.91,.427,.516]],[[-.81,.248,.786],[-1.055,.399,.515]],[[-1.055,.399,.515],[-2.153,.399,.515]]]){
+    limb(rail,M.underseal,[[1.905,.436,.517*s,.047,.027],[1.560,.428,.517*s,.047,.026],[1.150,.424,.516*s,.047,.026],[1.040,.398,.508*s,.046,.030],[.955,.325,.490*s,.040,.036],[.880,.262,.474*s,.031,.042],[.780,.231,.466*s,.022,.044]],V(0,1,0),24,12,.42);
+    for(const x of [1.20,1.30,1.50,1.62])cyl(rail,M.plastic,.008,.008,.002,'z',x,.432,.5442*s,10);
+    for(const [a,b] of [[[-.81,.248,.786],[-1.055,.399,.515]],[[-1.055,.399,.515],[-2.153,.399,.515]]]){
       beam(rail,M.underseal,[a[0],a[1],a[2]*s],[b[0],b[1],b[2]*s],.074,.084);
     }
     for(const x of [FX,RX]){
@@ -1309,10 +1456,9 @@ function buildStructure(root,A,tpl) {
       buildLiner(root, front, s);
       const tower=p('tower_'+(front?'f':'r')+key,(front?'Front strut tower':'Rear wheel housing')+', '+side,'Pressed panels tie the suspension mount to the load-bearing shell.',0,.18,.29*s);
       if(front){
-        lathe(tower,M.paintInner,[[.074,.701],[.126,.677],[.138,.694],[.112,.813],[.084,.836],[.029,.837],[.03,.828],[.079,.825],[.102,.807],[.125,.694],[.074,.701]],'y',1.30,0,s*.56,32);
+        buildTower(tower,s);
         // Upper apron and rail stop short of the lowered bonnet corners above the headlamps.
         rbx(tower,M.paintInner,.694,.027,.173,.013,1.373,.728,.700*s);
-        rbx(tower,M.paintInner,.88,.284,.015,.005,1.426,.572,.558*s);
         rbx(tower,M.paintInner,.881,.037,.068,.012,1.42,.785,.718*s,0,0,-.2177);
         rbx(tower,M.paintInner,.35,.036,.171,.011,1.78,.435,.588*s);   // ends 25 mm inside the rounded bumper corner
       }else{
@@ -1385,14 +1531,14 @@ function buildBrakeSystem(root) {
   rbx(servo,M.plasticWhite,.109,.07,.077,.014,1.075,.788,.365);
   cyl(servo,M.yellow,.025,.025,.015,'y',1.069,.831,.365,18);
   const abs=part('br_abs','ABS hydraulic modulator','brakes','A pump and valve block regulate brake pressure for each wheel using signals from the four speed sensors.',root,{explode:V(0,.41,.29)});
-  rbx(abs,M.alu,.081,.10,.117,.008,1.057,.622,.522);
-  cyl(abs,M.iron,.034,.034,.08,'x',1.129,.621,.522,16);
+  rbx(abs,M.alu,.081,.10,.117,.008,1.030,.584,.492);
+  cyl(abs,M.iron,.034,.034,.08,'x',1.102,.583,.492,16);
   const lines=part('br_lines','Brake pipes','brakes','Rigid lines link the master cylinder to the modulator and run out to the flexible brake hoses.',root,{explode:V(0,-.22,.28)});
   for (let i=0;i<6;i++){
-    const a=1.045+.03*(i%2),z=.49+.03*(i>>1);
-    cyl(abs,M.zinc,.007,.007,.018,'y',a,.675,z,6);
+    const a=1.018+.03*(i%2),z=.46+.03*(i>>1);
+    cyl(abs,M.zinc,.007,.007,.018,'y',a,.637,z,6);
     const s=i%2?1:-1;
     let points=i<2?[[1.128,.734,.46],[1.109,.708,.374]]:i<4?[[1.023,.715,.522*s],[1.215,.666,.598*s]]:[[.97,.258,.391*s],[.778,.19,.39*s],[-.51,.187,.393*s],[-.661,.331,.5*s],[-1.23,.413,.582*s],[-1.459,.397,.659*s]];
-    tube(lines,M.zinc,[[a,.676,z],[a,.704,z],[1.019,.74,z],...points],.003,32,6,false,.23);
+    tube(lines,M.zinc,[[a,.638,z],[a,.666,z],[1.019,.70,z],...points],.003,32,6,false,.23);
   }
 }

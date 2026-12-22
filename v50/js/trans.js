@@ -7,7 +7,11 @@ import {FINAL,GEARS} from './ratios.js';
 
 export function buildTrans({root, PT, E}) {
   const frame=grp(PT,...E.PT_POS.map(n=>-n));
-  const I=[1.4,.4], L=[1.392865,.288227], U=[1.289661,.419217], D=[1.235,.27];
+  // Shaft centres from the gear meshes: input to both output shafts CD, both pinions to the ring gear, and first gear to reverse.
+  const CD=.098, RG=.110, PG=RG/FINAL, I=[1.4,.4], dir=[-.8321,-.5547];
+  const half=CD*(3.07+2.99)/4.07/2, near=Math.sqrt(CD*CD-half*half), far=Math.sqrt((RG+PG)**2-half*half);
+  const mid=[I[0]+dir[0]*near,I[1]+dir[1]*near], D=[mid[0]+dir[0]*far,mid[1]+dir[1]*far];
+  const L=[mid[0]-dir[1]*half,mid[1]+dir[0]*half], U=[mid[0]+dir[1]*half,mid[1]-dir[0]*half];
   const TAU=Math.PI*2;
   const make=(id,title,desc,off,specs,parent=frame)=>part('tr_'+id,title,'trans',desc,parent,{explode:V(...off),specs});
   const rotor=(p,xy,z=0)=>dyn(grp(p,...xy,z));
@@ -21,7 +25,7 @@ export function buildTrans({root, PT, E}) {
     extrude(p,mat,shape(out,[inner]),w,'z',0,0,z);
     return out;
   }
-  const C=[[...I,.081],[...L,.093],[...U,.094]];
+  const C=[[...I,.072],[...L,.084],[...U,.082]];
   const main=casting(casePart,C,-.395,.202,M.aluCut);
   extrude(casePart,M.aluDarkCut,shape(main),.008,'z',0,0,-.496);
   for(const z of [-.314,-.482])casting(casePart,C.map(([x,y,r])=>[x,y,r+.006]),z,.009,M.aluDarkCut,.009);
@@ -41,7 +45,7 @@ export function buildTrans({root, PT, E}) {
     box(rib,M.aluCut,.014,.006,.086,.156,0,-.203,0,-.15);
     if(i%2===0){cyl(rib,M.aluCut,.011,.010,.028,'z',.165,0,-.169,12);bolt(rib,M.zincCut,.005,.009,'z',.165,0,-.186)}
   });
-  const fd=[[...D,.138],[...U,.051],[...L,.051],[...I,.049]];
+  const fd=[[...D,.120],[...U,.046],[...L,.046],[...I,.049]];
   casting(bell,fd,-.293,.039,M.aluCut);
   for (let z of [-.313,-.273])extrude(bell,M.aluDarkCut,shape(hull(fd)),.004,'z',0,0,z);
   for(let s of [-1,1]){
@@ -80,7 +84,7 @@ export function buildTrans({root, PT, E}) {
   cyl(inputSpin,M.steel,.013,.013,.308,'z',0,0,-.34,18);
   for(const g of [outSpin,upSpin]){
     cyl(g,M.steel,.016,.016,.215,'z',0,0,-.387,18);
-    addMesh(g,gearGeo(.03027,.024,16,.004),M.steelDark,0,0,-.293);
+    addMesh(g,gearGeo(PG,.024,16,.0036),M.steelDark,0,0,-.293);
   }
   for (const g of [inputSpin,outSpin,upSpin]){
     for(const z of [-.483,-.319]){
@@ -90,9 +94,9 @@ export function buildTrans({root, PT, E}) {
   }
   const diffP=make('diff','Differential and crown wheel','The ring gear turns the carrier. The bevel gears inside let the front wheels travel different distances in a bend. This demonstration uses equal wheel speeds.',[-.32,-.14,-.22],{'Final drive':'4.25 to 1'});
   const diff=rotor(diffP,D);
-  addMesh(diff,gearGeo(.12865,.022,68,.004),M.steelDark,0,0,-.293);
-  ring(diff,M.iron,.076,.105,.013,'z',0,0,-.277,34);
-  radial(10,(x,y)=>{bolt(diff,M.zinc,.005,.008,'z',x*.091,y*.091,-.268);bolt(diff,M.zinc,.004,.007,'z',x*.091,y*.091,-.307)});
+  addMesh(diff,gearGeo(RG,.022,68,.0036),M.steelDark,0,0,-.293);
+  ring(diff,M.iron,.064,.090,.013,'z',0,0,-.277,34);
+  radial(10,(x,y)=>{bolt(diff,M.zinc,.005,.008,'z',x*.078,y*.078,-.268);bolt(diff,M.zinc,.004,.007,'z',x*.078,y*.078,-.307)});
   ring(diff,M.iron,.021,.049,.021,'z',0,0,-.234,26);
   for(const s of [-1,1]){
     box(diff,M.iron,.018,.034,.065,s*.048,0,-.26);
@@ -107,7 +111,7 @@ export function buildTrans({root, PT, E}) {
     const ratio=GEARS[gear],rev=gear==='R', onUpper=rev||gear===5;
     const p=make('gear_'+gear,(rev?'Reverse':'Gear '+gear)+' pair',rev?'The first-gear wheel also acts as the reverse idler. That extra mesh reverses the direction of the upper shaft.':'The selected pair glows blue. The other pairs remain in mesh, with a free gear running on its bearing.',[.2*(onUpper?-1:1),.08*(rev?3:gear-3),-.38+(z+.32)*2],{'Ratio':Math.abs(ratio).toFixed(2)+' to 1',Output:onUpper?'Upper shaft':'Lower shaft'});
     const m=M.steel.clone(),a=rev?null:rotor(p,I,z),b=rotor(p,onUpper?U:L,z);
-    const r=.112/(1+(rev?3.07:ratio));
+    const r=CD/(1+(rev?3.07:ratio));
     const wheel=(g,R,n)=>{
       addMesh(g,gearGeo(R,.016,n,.004),m);
       for(const side of [-1,1]) {
