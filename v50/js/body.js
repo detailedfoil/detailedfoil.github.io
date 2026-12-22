@@ -12,7 +12,7 @@ const smax = (a, b, k) => { const h = Math.max(k - Math.abs(a - b), 0) / k; retu
 const smin = (a, b, k) => { const h = Math.max(k - Math.abs(a - b), 0) / k; return Math.min(a, b) - h * h * k * 0.25; };
 const S = {};
 // beltline (bottom of the side windows) and the shoulder crease height
-S.belt = mono([[-2.5, 1.035], [-1.95, 1.035], [-1.6, 1.025], [-0.9, 1.006], [0, 0.99], [0.93, 0.97], [1.3, 0.958]]);
+S.belt = mono([[-2.5, 0.981], [-1.9, 0.981], [-1.5, 0.9803], [-1.1, 0.9793], [-0.7, 0.9768], [-0.3, 0.9691], [0.1, 0.9563], [0.5, 0.9385], [0.9, 0.9155], [1.3, 0.8874]]);
 S.yc = mono([[-2.5, 0.93], [-1.95, 0.918], [-1.4, 0.902], [-0.9, 0.89], [0, 0.877], [0.9, 0.864], [1.5, 0.852], [2.0, 0.842], [2.4, 0.835]]);
 // The front tapers in plan ahead of the front wheels (January 2004 plan drawing).
 S.wmax = mono([[-2.5,.853],[-2.1,.865],[-1.73,.871],[-1.55,.8765],[-1.28,.8766],[-.9,.873],[0,.872],[.9,.873],[1.2,.8766],[1.5,.8766],[1.62,.8745],[1.75,.859],[1.88,.841],[2.4,.805]]);
@@ -471,7 +471,7 @@ function pivot(parent, x, y, z) { const pv = dyn(grp(parent, x, y, z)); const g 
 function trimStart(c, g) { if (g(c[0]) >= 0) return c; const r = splitAt(c, g); return r[1]; }
 function trimEnd(c, g) { return cutAt(c, (p) => -g(p) - 1e-9); }
 const shift = (c, d) => c.map((p) => p.clone().add(d));
-const DLO = mono([[-1.80, 1.366], [-1.5, 1.376], [-1.0, 1.381], [-0.4, 1.383], [0.1, 1.379], [0.35, 1.366]]);
+const DLO = mono([[-1.80, 1.290], [-1.68, 1.312], [-1.5, 1.335], [-1.3, 1.3535], [-1.1, 1.366], [-0.9, 1.3755], [-0.6, 1.382], [-0.35, 1.379], [-0.1, 1.3655], [0.1, 1.336], [0.2, 1.3115], [0.3, 1.2785], [0.35, 1.262], [0.93, 1.10]]);
 const dloPts = (x0, x1, dy = 0) => { const n = Math.max(2, Math.ceil(Math.abs(x1 - x0) / 0.05)); const o = []; for (let i = 0; i <= n; i++) { const x = lerp(x0, x1, i / n); o.push([x, DLO(x) + dy]); } return o; };
 const xbW = (az) => 0.955 - 0.075 * (az / 0.78) ** 2; // windscreen base line
 const xhW = (az) => 0.14 - 0.06 * (az / 0.62) ** 2 + 0.012; // header line
