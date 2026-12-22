@@ -236,6 +236,8 @@ export function rbx(p, mat, w, h, d, r, x, y, z, rx, ry, rz) {
   r = Math.min(r, w / 2 - 1e-4, h / 2 - 1e-4, d / 2 - 1e-4);
   return addMesh(p, new RoundedBoxGeometry(w, h, d, 1, r), mat, x, y, z, rx, ry, rz);
 }
+// fasteners the mechanic game works with stay as separate meshes
+const fx = (o, name) => { o.userData.keep = true; o.name = name; return o; };
 // hex nut
 export function nut(p, mat, r, h, axis, x, y, z) { return cyl(p, mat, r, r, h, axis, x, y, z, 6); }
 // rubber bush in a steel eye
@@ -444,7 +446,7 @@ function wheelTemplate() {
   extrude(g, M.alloy, shape(circlePts(0, 0, 0.0745, 40), holes), 0.027, 'z', 0, 0, ET + 0.0135);
   for (const a of boltA) {
     const x = Math.cos(a) * 0.054, y = Math.sin(a) * 0.054;
-    nut(g, M.steel, 0.0108, 0.011, 'z', x, y, ET + 0.0215);
+    fx(nut(g, M.steel, 0.0108, 0.011, 'z', x, y, ET + 0.0215), 'fx_wheelnut');
     cyl(g, M.steel, 0.0095, 0.0105, 0.004, 'z', x, y, ET + 0.0145, 10);
   }
   // Cast spokes. The centre is dished and each broad spoke sweeps
@@ -630,7 +632,7 @@ function buildFrontCaliper(off, s, sid, Cap, C) {
     // ears out to the guide pins, with their rubber caps
     limb(g, ci, [[0.124, sg * 0.018, u0 - 0.034, 0.013, 0.014], [0.119, sg * 0.043, u0 - 0.033, 0.010, 0.011], [0.110, sg * 0.0645, u0 - 0.032, 0.012, 0.012]], V(0, 0, 1), 6, 8);
     cyl(g, ci, 0.0118, 0.0118, 0.034, 'z', 0.109, sg * 0.0665, u0 - 0.033, 14);
-    lathe(g, M.rubber, [[0.0005, -0.0165], [0.0085, -0.0155], [0.0105, -0.012], [0.0105, -0.004], [0.0088, 0]], 'z', 0.109, sg * 0.0665, u0 - 0.050, 12);
+    fx(lathe(g, M.rubber, [[0.0005, -0.0165], [0.0085, -0.0155], [0.0105, -0.012], [0.0105, -0.004], [0.0088, 0]], 'z', 0.109, sg * 0.0665, u0 - 0.050, 12), 'fx_cap');
     ring(g, M.rubber, 0.005, 0.0095, 0.010, 'z', 0.109, sg * 0.0665, u0 - 0.0115, 12);
   }
   arcSolid(g, ci, [[0.134, u1 + 0.0145], [0.134, u1 + 0.0255], [0.140, u1 + 0.0285], [0.162, u1 + 0.0280], [0.1720, u1 + 0.020], [0.1720, u1 + 0.0145]], -23.5 * D2R, 23.5 * D2R, 9);
@@ -641,7 +643,7 @@ function buildFrontCaliper(off, s, sid, Cap, C) {
   cyl(g, M.steel, 0.0275, 0.0275, 0.010, 'z', 0.124, 0, u0 - 0.0165, 24);
   lathe(g, M.rubber, [[0.0275, 0], [0.0315, 0.001], [0.031, 0.003], [0.0335, 0.005]], 'z', 0.124, 0, u0 - 0.0195, 20);
   // outer spring clip
-  tube(g, M.steel, [[-24, 0.158], [-17, 0.149], [-10, 0.127], [-4, 0.119], [4, 0.119], [10, 0.127], [17, 0.149], [24, 0.158]].map(([a, r]) => [Math.cos(a * D2R) * r, Math.sin(a * D2R) * r, u1 + 0.0295]), 0.0015, 26, 5);
+  fx(tube(g, M.steel, [[-24, 0.158], [-17, 0.149], [-10, 0.127], [-4, 0.119], [4, 0.119], [10, 0.127], [17, 0.149], [24, 0.158]].map(([a, r]) => [Math.cos(a * D2R) * r, Math.sin(a * D2R) * r, u1 + 0.0295]), 0.0015, 26, 5), 'fx_clip');
   // bleed nipple with its cap at the highest point, and the boss for the hose
   rod(g, M.steel, [0.142, up * 0.028, u0 - 0.046], [0.156, up * 0.036, u0 - 0.056], 0.0036, 8);
   nut(g, M.steel, 0.0052, 0.005, 'z', 0.145, up * 0.0295, u0 - 0.049);
@@ -685,7 +687,7 @@ function buildFrontKnuckle(off, s, sid, Cap, C) {
   // caliper lugs on a common web ahead of the axle
   const ear = F.earA.map((a) => [FX + Math.cos(a) * 0.106, WY + Math.sin(a) * 0.106]);
   extrude(k, ir, shape(hullCircles([[FX + 0.012, WY + 0.004, 0.052], [...ear[0], 0.013], [...ear[1], 0.013]], 12), [circlePts(FX, WY, 0.044, 20)]), 0.010, 'z', 0, 0, Z(0.7335), 0.002);
-  for (const [x, y] of ear) { cyl(k, ir, 0.0155, 0.0155, 0.0215, 'z', x, y, Z(0.7345), 16); hexAt(k, M.steelDark, [x, y, Z(0.7237)], V(0, 0, -s), 0.0088, 0.0085); }
+  for (const [x, y] of ear) { cyl(k, ir, 0.0155, 0.0155, 0.0215, 'z', x, y, Z(0.7345), 16); fx(hexAt(k, M.steelDark, [x, y, Z(0.7237)], V(0, 0, -s), 0.0088, 0.0085), 'fx_carrierbolt'); }
   // swan neck up to the strut clamp, inside the wheel rim
   limb(k, ir, [[1.322, 0.352, Z(0.7345), 0.013, 0.036], [1.324, 0.398, Z(0.7330), 0.014, 0.030], [1.323, 0.437, Z(0.7170), 0.015, 0.026], [1.321, 0.462, Z(0.6780), 0.017, 0.027]], V(0, 0, 1), 9, 10);
   for (const dx of [-0.022, 0.022]) limb(k, ir, [[1.323 + dx, 0.365, Z(0.724), 0.010, 0.004], [1.324 + dx, 0.410, Z(0.719), 0.011, 0.004], [1.322 + dx * 0.9, 0.442, Z(0.693), 0.011, 0.004]], V(0, 0, 1), 5, 6);

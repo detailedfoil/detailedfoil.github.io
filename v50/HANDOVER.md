@@ -1,5 +1,13 @@
 # Current V50 handover
 
+## Checkpoint, 22 December 2026 (late): mechanic game trial
+
+- **js/game.js (new).** Jobs tab, Play: front brakes. 31 steps, pads and disc, front right, on a copy of the corner in its own scene (`APP.game` takes over the frame loop). Tools, wrong-tool, torque, star-pattern and do-not-touch mistakes, hints.
+- **Fasteners.** Wheel nuts, guide pin caps, spring clip and carrier bolt heads in `chassis.js` are marked `fx_*` with `userData.keep` so they stay movable.
+- **Sources.** Volvo 2004 manual: front pads, front disc, front caliper, brake and wheel torque pages (10, 28, 120, 20 then 110 Nm). The pad page says 28 Nm for guide pins, the summary table says 30; the game uses 28. Spanner sizes are deliberately not stated.
+- **Checked** at 390 x 844 by tapping every step to the end. Not tried on a real phone.
+- **Next if the owner likes it.** More jobs on the same engine (the step list is data), rear brakes, air filter, plugs.
+
 ## Checkpoint, 22 December 2026 (night): parts list and service log
 
 - **js/log.js (new).** Per-part service log (last changed, cost, part number, next due, notes) in `localStorage` key `v50.servicelog.v1`, keyed by part id, so keep ids stable. JSON backup and restore, and a CSV download of every part. Nothing personal goes in the repository.
