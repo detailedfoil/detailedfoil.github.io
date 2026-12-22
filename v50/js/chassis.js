@@ -400,10 +400,18 @@ export function pipeGeo(pts, r, R = 0.025, rs = 6) {
 }
 export const pipe = (p, mat, pts, r, R, rs) => addMesh(p, pipeGeo(pts, r, R, rs), mat);
 // flanged hex nut or bolt head on a surface; `dir` points away from the surface
+const HEX = [];
+function hexGeo() { // unit flange bolt head: sloping flange under a hexagon, no hidden faces (32 triangles)
+  const pos = [], R = (n, r, y) => Array.from({ length: n }, (_, i) => [Math.cos(i / n * PI * 2) * r, y, Math.sin(i / n * PI * 2) * r]);
+  const side = (a, b) => a.forEach((_, i) => { const j = (i + 1) % a.length; pos.push(...a[i], ...b[i], ...b[j], ...a[i], ...b[j], ...a[j]); });
+  const a = R(8, 1.5, 0), b = R(8, 1.05, 0.30), c = R(6, 1.02, 0.12), d = R(6, 0.98, 1); side(a, b); side(c, d);
+  for (let i = 1; i < 5; i++) pos.push(...d[0], ...d[i + 1], ...d[i]);
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array(pos.length / 3 * 2), 2)); g.computeVertexNormals(); return g;
+}
 export function hexAt(p, mat, at, dir, r = 0.009, h = 0.009, stud = 0) {
-  const g = frameGrp(p, at, vv(dir));
-  cyl(g, mat, r * 1.45, r * 1.45, h * 0.22, 'y', 0, h * 0.11, 0, 10); cyl(g, mat, r, r * 1.04, h, 'y', 0, h * 0.6, 0, 6);
-  if (stud) cyl(g, M.steel, r * 0.55, r * 0.55, stud, 'y', 0, h + stud / 2, 0, 8);
+  const g = frameGrp(p, at, vv(dir)); HEX[0] ||= hexGeo();
+  const m = addMesh(g, HEX[0], mat); m.scale.set(r, h * 1.1, r);
+  if (stud) cyl(g, M.steel, r * 0.55, r * 0.55, stud, 'y', 0, h * 1.1 + stud / 2, 0, 7);
   return g;
 }
 const rectP = (x0, x1, z0, z1, r = 0.006, n = 3) => roundPoly([[x0, z0, r], [x1, z0, r], [x1, z1, r], [x0, z1, r]], n);
@@ -428,8 +436,8 @@ function wheelTemplate() {
   lathe(g, M.tyre, [[.218,-.09],[.231,-.102],[.271,-.1025],[.288,-.1],[.303,-.094],[.3146,-.0815]], 'z', 0, 0, 0, 48);
   // The bead seats move 12.7 mm radially and 6.35 mm outwards on each side.
   const profile=RIM.map(([r,z])=>[r+.0127,z*(7/6.5)]);
-  lathe(g, M.alloy,profile,'z',0,0,0,72);
-  torus(g,M.satin,.222,.0016,'z',0,0,.106,80,4);
+  lathe(g, M.alloy,profile,'z',0,0,0,64);
+  torus(g,M.satin,.222,.0016,'z',0,0,.106,64,4);
   // mounting pad with the centre bore and five recessed bolt holes on 108 mm PCD
   const holes = [circlePts(0, 0, 0.0318, 28)], boltA = [];
   for (let k = 0; k < 5; k++) { const a = (k / 5) * PI * 2 + PI / 2; boltA.push(a); holes.push(circlePts(Math.cos(a) * 0.054, Math.sin(a) * 0.054, 0.011, 12)); }
@@ -526,7 +534,8 @@ function hubTemplate(rear) {
   const holes = [];
   for (let k = 0; k < 5; k++) { const a = (k / 5) * PI * 2 + PI / 2; holes.push(circlePts(Math.cos(a) * 0.054, Math.sin(a) * 0.054, 0.0068, 12)); }
   extrude(g, M.steelDark, shape(circlePts(0, 0, 0.066, 40), holes), 0.0065, 'z', 0, 0, -0.0093);
-  ring(g, M.steel, 0.024, 0.0314, 0.0145, 'z', 0, 0, 0.0012, 32);
+  ring(g, M.steel, 0.024, 0.0314, 0.0145, 'z', 0, 0, 0.0012, 26);
+  for (let k = 0; k < 5; k++) { const a = (k / 5) * PI * 2 + PI / 2; cyl(g, M.steel, 0.0052, 0.0060, 0.0265, 'z', Math.cos(a) * 0.054, Math.sin(a) * 0.054, 0.0110, 7); } // wheel studs, inside the nuts when the wheel is on
   lathe(g, M.steelDark, [[0.035, -0.0125], [0.045, -0.0128], [0.047, -0.018], [0.045, -0.024], [0.035, -0.0245]], 'z', 0, 0, 0, 32);
   cyl(g, M.steelDark, 0.034, 0.034, 0.072, 'z', 0, 0, -0.06, 24);
   ring(g, M.rubber, 0.03, 0.041, 0.004, 'z', 0, 0, -0.097, 32);
@@ -600,8 +609,8 @@ function buildFront(root, A, tpl) {
     cyl(hose, M.steel, 0.0075, 0.0085, 0.020, 'y', bj.x, bj.y + 0.004, bj.z - s * 0.001, 10);
     lathe(hose, M.rubber, [[0.006, -0.013], [0.0105, -0.009], [0.0105, -0.003], [0.0085, 0], [0.0105, 0.003], [0.0105, 0.009], [0.006, 0.013]], 'y', bk.x, bk.y, bk.z, 12);
     tube(hose, M.hose, [bk.toArray(), [bk.x + 0.010, bk.y + 0.035, bk.z - s * 0.012], [1.402, 0.622, Z(0.594)], [1.404, 0.655, Z(0.576)]], 0.0054, 14, 7);
-    cyl(hose, M.steel, 0.007, 0.007, 0.018, 'y', 1.404, 0.660, Z(0.574), 6);
-    box(hose, M.zinc, 0.034, 0.003, 0.026, 1.404, 0.652, Z(0.568));
+    cyl(hose, M.steelDark, 0.007, 0.007, 0.018, 'y', 1.404, 0.660, Z(0.574), 6);
+    box(hose, M.subframe, 0.034, 0.003, 0.026, 1.404, 0.652, Z(0.568));
   }
 }
 
@@ -734,7 +743,7 @@ function buildFrontStrut(root, off, s, sid, Cap, C) {
     const t = i / N, e = 0.17, k = t < e ? t * 0.30 : t > 1 - e ? 1 - (1 - t) * 0.30 : lerp(e * 0.30, 1 - e * 0.30, (t - e) / (1 - 2 * e)), a = t * turns * PI * 2;
     const R = lerp(0.0700, 0.0655, k) + 0.0025 * Math.sin(k * PI); path.push(V(Math.cos(a) * R, lerp(h0, h1, k), Math.sin(a) * R + oz * (1 - k)));
   }
-  addMesh(f2, new THREE.TubeGeometry(new THREE.CatmullRomCurve3(path), 132, 0.0064, 7, false), M.spring);
+  addMesh(f2, new THREE.TubeGeometry(new THREE.CatmullRomCurve3(path), 112, 0.0064, 7, false), M.spring);
   // top mount: rubber block, bearing and upper seat under the tower, three flange nuts on top
   const tm = part('fs_topmount_' + sid, Cap + ' strut top mount', 'fsusp',
     'Rubber mount held under the strut tower by three nuts. It isolates the strut from the body, and the bearing under it lets the strut turn with the steering. A worn one knocks over bumps or creaks at full lock.', root,
@@ -818,11 +827,11 @@ function buildSteering(root, A) {
   tube(r, M.hose, [p4.toArray(), [p4.x + 0.020, p4.y - 0.002, p4.z + 0.006], [1.18, 0.436, 0.318], [1.24, 0.466, 0.322], [1.27, 0.48, 0.32]], 0.007, 20, 7);
   // gaiters (stretch and squash as the rack slides)
   for (const s of [1, -1]) {
-    const z0 = s > 0 ? 0.322 : -0.286, len = RK.j + 0.030 - Math.abs(z0), pr = [[0.0255, 0], [0.0275, 0.001], [0.0275, 0.010]], N = 11;
+    const z0 = s > 0 ? 0.322 : -0.286, len = RK.j + 0.030 - Math.abs(z0), pr = [[0.0255, 0], [0.0275, 0.001], [0.0275, 0.010]], N = 9;
     for (let i = 0; i <= N; i++) { const t = i / N, h = lerp(0.014, len - 0.014, t), e = lerp(0.0305, 0.0195, Math.max(0, (t - 0.45) / 0.55) ** 1.6); pr.push([e, h - 0.0016], [e, h + 0.0004], [e - 0.0045, h + (len - 0.03) / N / 2]); }
     pr.push([0.0125, len - 0.007], [0.0125, len], [0.0098, len]);
     const gg = dyn(grp(r, x, y, z0)); if (s < 0) gg.rotation.y = PI;
-    lathe(gg, M.rubber, pr, 'z', 0, 0, 0, 18); ring(gg, M.zinc, 0.0275, 0.0285, 0.006, 'z', 0, 0, 0.0055, 18); ring(gg, M.zinc, 0.0125, 0.0135, 0.005, 'z', 0, 0, len - 0.0035, 14);
+    lathe(gg, M.rubber, pr, 'z', 0, 0, 0, 15); ring(gg, M.zinc, 0.0275, 0.0285, 0.006, 'z', 0, 0, 0.0055, 18); ring(gg, M.zinc, 0.0125, 0.0135, 0.005, 'z', 0, 0, len - 0.0035, 14);
     A.gaiters.push({ m: gg, s, len });
   }
   // track rods and track rod ends (re-aimed every frame)
@@ -922,10 +931,8 @@ function buildFrontSubframe(root, A) {
     // rack mounting bosses
     cyl(sf, m, 0.021, 0.024, 0.036, 'y', RK.x - 0.052, 0.254, s > 0 ? 0.205 : -0.255, 18);
   }
-  // pocket and bolt for the lower torque rod
-  for (const z of [0.055, 0.105]) box(sf, m, 0.070, 0.050, 0.005, 1.160, 0.250, z);
-  rod(sf, M.steelDark, [1.165, 0.25, 0.045], [1.165, 0.25, 0.118], 0.006, 10);
-  hexAt(sf, M.steelDark, [1.165, 0.25, 0.108], V(0, 0, 1), 0.0088, 0.009);
+  // mouth of the pocket that takes the lower torque rod (its bolt comes up through the floor of the subframe)
+  ring(sf, M.steelDark, 0.0125, 0.0225, 0.0025, 'y', 1.072, 0.1808, -0.198, 20);
 
   // anti-roll bar: behind the rack, clamped to the top of the subframe, ends swept forward beside the wheels
   const ab = part('fs_arb', 'Front anti-roll bar', 'fsusp',
@@ -1224,7 +1231,7 @@ function buildRearLinks(root, s, sid, Cap, C) {
   const sp = part('rs_spring_' + sid, Cap + ' coil spring', 'rsusp',
     'The rear spring sits on its own between the lower arm and the body, away from the damper, which leaves more room in the boot. It is held in place only by its seats, so it can come out once the lower arm is lowered.', root,
     { explode: V(0, 0.2, s * 0.12) });
-  const cg = coilGeo(0.0585, 0.0064, RS.sy1 - RS.sy0 - 0.014, 5.6, 124); addMesh(sp, cg, M.spring, sx, RS.sy0 + 0.0072, Z(sz));
+  const cg = coilGeo(0.0585, 0.0064, RS.sy1 - RS.sy0 - 0.014, 5.6, 100); addMesh(sp, cg, M.spring, sx, RS.sy0 + 0.0072, Z(sz));
   ring(sp, M.rubber, 0.046, 0.067, 0.004, 'y', sx, RS.sy0 - 0.0045, Z(sz), 26); lathe(sp, M.rubber, [[0.046, 0], [0.067, 0], [0.069, 0.004], [0.046, 0.007]], 'y', sx, RS.sy1 - 0.006, Z(sz), 26);
   // track rod: a forged bar with an eye at each end
   const tl = part('rs_toelink_' + sid, Cap + ' track rod', 'rsusp',
@@ -1245,9 +1252,9 @@ function buildRearLinks(root, s, sid, Cap, C) {
   cyl(df, M.steel, 0.0070, 0.0070, dL - 0.26, 'y', 0, 0.24 + (dL - 0.26) / 2, 0, 10);
   lathe(df, M.plastic, [[0.0245, 0.200], [0.0265, 0.202], [0.0265, 0.300], [0.0250, 0.306], [0.0250, dL - 0.052], [0.021, dL - 0.046], [0.012, dL - 0.045]], 'y', 0, 0, 0, 22);
   // cast top bracket with its two bolts into the wheel housing
-  lathe(df, M.alu, [[0.012, dL - 0.046], [0.0215, dL - 0.045], [0.0240, dL - 0.030], [0.0240, dL - 0.004], [0.0005, dL - 0.002]], 'y', 0, 0, 0, 20);
-  extrude(dp, M.alu, shape(hullCircles([[0, 0, 0.024], [-0.046, 0, 0.0115], [0.046, 0, 0.0115]], 12)), 0.010, 'y', Pu.x, Pu.y - 0.0055, Pu.z);
-  for (const dx of [-0.046, 0.046]) { limb(dp, M.alu, [[Pu.x + dx * 0.95, Pu.y - 0.012, Pu.z, 0.004, 0.003], [Pu.x + dx * 0.55, Pu.y - 0.034, Pu.z, 0.007, 0.003]], V(0, 1, 0), 2, 6); hexAt(dp, M.steelDark, [Pu.x + dx, Pu.y - 0.0110, Pu.z], V(0, -1, 0), 0.0082, 0.009); }
+  lathe(df, M.subframe, [[0.012, dL - 0.046], [0.0215, dL - 0.045], [0.0240, dL - 0.030], [0.0240, dL - 0.004], [0.0005, dL - 0.002]], 'y', 0, 0, 0, 20);
+  extrude(dp, M.subframe, shape(hullCircles([[0, 0, 0.024], [-0.046, 0, 0.0115], [0.046, 0, 0.0115]], 12)), 0.010, 'y', Pu.x, Pu.y - 0.0055, Pu.z);
+  for (const dx of [-0.046, 0.046]) { limb(dp, M.subframe, [[Pu.x + dx * 0.95, Pu.y - 0.012, Pu.z, 0.004, 0.003], [Pu.x + dx * 0.55, Pu.y - 0.034, Pu.z, 0.007, 0.003]], V(0, 1, 0), 2, 6); hexAt(dp, M.steelDark, [Pu.x + dx, Pu.y - 0.0110, Pu.z], V(0, -1, 0), 0.0082, 0.009); }
   // wheel speed sensor and wire, clipped along the trailing arm
   const zi = (x, dd) => Z(C.zb(x) - dd);
   const ws = part('br_wss_' + sid, Cap + ' wheel speed sensor', 'brakes',
@@ -1271,8 +1278,8 @@ function buildRearSubframe(root, A) {
     { explode: V(0, -0.32, 0) });
   const m = M.subframe, d = T.subDS, yb = V(0, 1, 0);
   // both crossmembers arch over the exhaust pipe, which runs just right of centre
-  limb(sf, m, [[-1.128, 0.404, -0.505, 0.022, 0.030], [-1.134, 0.362, -0.430, 0.026, 0.029], [-1.140, 0.336, -0.350, 0.027, 0.028], [-1.140, 0.338, -0.190, 0.026, 0.028], [-1.140, 0.362, -0.080, 0.021, 0.028], [-1.140, 0.367, 0.042, 0.020, 0.028], [-1.140, 0.358, 0.150, 0.022, 0.028], [-1.140, 0.336, 0.240, 0.026, 0.028], [-1.140, 0.336, 0.350, 0.027, 0.028], [-1.134, 0.362, 0.430, 0.026, 0.029], [-1.128, 0.404, 0.505, 0.022, 0.030]], yb, 34, 12, 0.36);
-  limb(sf, m, [[-1.418, 0.346, -0.300, 0.026, 0.024], [-1.418, 0.350, -0.170, 0.024, 0.024], [-1.418, 0.366, -0.050, 0.019, 0.024], [-1.418, 0.368, 0.050, 0.019, 0.024], [-1.418, 0.360, 0.150, 0.022, 0.024], [-1.418, 0.346, 0.300, 0.026, 0.024]], yb, 20, 12, 0.36);
+  limb(sf, m, [[-1.128, 0.404, -0.505, 0.022, 0.030], [-1.134, 0.362, -0.430, 0.026, 0.029], [-1.140, 0.336, -0.350, 0.027, 0.028], [-1.140, 0.338, -0.190, 0.026, 0.028], [-1.140, 0.362, -0.080, 0.021, 0.028], [-1.140, 0.367, 0.042, 0.020, 0.028], [-1.140, 0.358, 0.150, 0.022, 0.028], [-1.140, 0.336, 0.240, 0.026, 0.028], [-1.140, 0.336, 0.350, 0.027, 0.028], [-1.134, 0.362, 0.430, 0.026, 0.029], [-1.128, 0.404, 0.505, 0.022, 0.030]], yb, 28, 10, 0.36);
+  limb(sf, m, [[-1.418, 0.346, -0.300, 0.026, 0.024], [-1.418, 0.350, -0.170, 0.024, 0.024], [-1.418, 0.366, -0.050, 0.019, 0.024], [-1.418, 0.368, 0.050, 0.019, 0.024], [-1.418, 0.360, 0.150, 0.022, 0.024], [-1.418, 0.346, 0.300, 0.026, 0.024]], yb, 16, 10, 0.36);
   for (const s of [1, -1]) {
     const Z = (z) => s * z;
     limb(sf, m, [[-1.120, 0.336, Z(0.318), 0.025, 0.024], [-1.270, 0.342, Z(0.312), 0.024, 0.023], [-1.440, 0.346, Z(0.306), 0.025, 0.024]], yb, 5, 12, 0.36);
@@ -1505,7 +1512,7 @@ function buildStructure(root, A, tpl) {
     q(.055, .100, .165, .395, .020); q(.055, .100, .545, .700, .020);
     for (const z of [.236, .328]) padY(floor, u, rectP(.215, .510, Math.min(s * (z - .012), s * (z + .012)), Math.max(s * (z - .012), s * (z + .012)), .0115, 4), yf - .006, yf - .012, .005);
     for (const [x, z, r] of [[.590, .205, .017], [.130, .205, .014], [.130, .350, .014], [-.440, .230, .017], [-.440, .365, .012], [.130, .620, .017], [-.440, .620, .017], [.590, .640, .012], [-.800, .350, .015]]) {
-      const y = x < -.6 ? .395 : yf; cyl(floor, M.rubber, r, r * .92, .0035, 'y', x, y - .0015, s * z, 14); cyl(floor, u, r * .55, r * .55, .003, 'y', x, y - .004, s * z, 10);
+      const y = x < -.6 ? .395 : yf; cyl(floor, M.rubber, r, r * .92, .0035, 'y', x, y - .0015, s * z, 12); cyl(floor, u, r * .55, r * .55, .003, 'y', x, y - .004, s * z, 7);
     }
     // swages over the tank
     for (const x of [-.74, -.86, -.98]) padY(floor, u, rectP(x - .018, x + .018, Math.min(s * .10, s * .42), Math.max(s * .10, s * .42), .017, 4), .395, .387, .006);
@@ -1522,8 +1529,8 @@ function buildStructure(root, A, tpl) {
     const rail = p('rail_' + key, 'Side member and sill, ' + side, 'Box sections that carry the loads: the side member runs from the bumper beam past the engine, under the floor and up over the rear axle, and the sill joins it to the body side. The two reinforced pads under the sill are the jacking points.', 0, -.11, .26 * s);
     // sill with its weld flange and the jacking points
     rbx(rail, u, 1.832, .086, .095, .012, 0, .239, .792 * s);
-    box(rail, u, 1.790, .022, .003, 0, .192, .7745 * s);
-    for (const x of [-.875, .78]) { rbx(rail, u, .128, .014, .058, .004, x, .1895, .782 * s); for (const dx of [-.045, -.015, .015, .045]) box(rail, u, .006, .005, .050, x + dx, .1815, .782 * s); }
+    box(rail, u, 1.790, .018, .003, 0, .1955, .7745 * s);
+    for (const x of [-.875, .78]) { rbx(rail, u, .128, .014, .058, .004, x, .1950, .776 * s); for (const dx of [-.045, -.015, .015, .045]) box(rail, u, .006, .004, .050, x + dx, .1865, .776 * s); }
     for (const x of [-.60, -.30, 0, .30, .55]) cyl(rail, M.rubber, .010, .010, .002, 'y', x, .1955, .803 * s, 10);
     // front: one box section from the crash box back under the toe board
     limb(rail, u, [[1.905, .436, .517 * s, .047, .027], [1.560, .428, .517 * s, .047, .026], [1.150, .424, .516 * s, .047, .026], [1.040, .398, .508 * s, .046, .030], [.955, .325, .490 * s, .040, .036], [.880, .262, .474 * s, .031, .042], [.780, .231, .466 * s, .022, .042], [.650, .2215, .466 * s, .021, .036]], V(0, 1, 0), 26, 12, .42);
@@ -1572,9 +1579,9 @@ function buildStructure(root, A, tpl) {
   buildUndertray(root, front);
   // ---- rear floor and spare wheel well
   const rear = p('rear', 'Rear floor and spare wheel well', 'The round steel tub below the boot carpet holds the compact spare. The rear bumper reinforcement sits behind the tailgate sill.', -.14, -.18, 0);
-  const wx = -1.713, wr = .3405, hole = circlePts(wx, 0, wr, 40);
+  const wx = -1.713, wr = .3405, hole = circlePts(wx, 0, wr, 32);
   sheetY(rear, u, [[-1.345, -.480], [-2.135, -.480], [-2.135, .480], [-1.345, .480]], [hole], .500);
-  lathe(rear, u, [[.0005, .3985], [.030, .3985], [.036, .3935], [.255, .3935], [.288, .3985], [.309, .4120], [.320, .4350], [.328, .4820], [.333, .4950], [wr, .5000]], 'y', wx, 0, 0, 40);
+  lathe(rear, u, [[.0005, .3985], [.030, .3985], [.036, .3935], [.255, .3935], [.288, .3985], [.309, .4120], [.320, .4350], [.328, .4820], [.333, .4950], [wr, .5000]], 'y', wx, 0, 0, 32);
   for (let i = 0; i < 8; i++) { const a = (i + .5) * PI / 4, g = grp(rear, wx + Math.cos(a) * .150, .3925, -Math.sin(a) * .150); g.rotation.y = a; rbx(g, u, .150, .008, .024, .0035, 0, 0, 0); }
   cyl(rear, M.rubber, .019, .017, .004, 'y', wx + .165, .3915, .165, 14); cyl(rear, M.rubber, .019, .017, .004, 'y', wx - .165, .3915, -.165, 14);
   for (const s of [-1, 1]) {
@@ -1677,16 +1684,14 @@ function buildBrakeSystem(root, A) {
   const lines = part('br_lines', 'Brake pipes', 'brakes', 'Coated steel pipes link the master cylinder to the ABS unit and run out to the four flexible hoses. The two for the rear wheels travel under the floor beside the tunnel, clipped in a row with the fuel lines.', root, { explode: V(0, -.22, 0) });
   const m = T.pipe, r = .0027, out = (i, dy = .030) => { const q = port(i); return [q, [q[0], q[1] + dy, q[2]]]; };
   // master cylinder to ABS unit
-  for (const [i, x] of [[0, .092], [1, .140]]) pipe(lines, m, [[sx + x + .004, sy - .002, sz + .034], [sx + x + .004, sy - .002, sz + .056], [sx + x - .006, sy - .050, sz + .074], [port(i)[0], port(i)[1] + .040, port(i)[2] - .004], port(i)], r, .016, 6);
+  for (const [i, x] of [[0, .092], [1, .140]]) pipe(lines, m, [[sx + x + .004, sy - .002, sz + .034], [sx + x + .004, sy - .002, sz + .056], [sx + x - .006, sy - .050, sz + .074], [port(i)[0], port(i)[1] + .040, port(i)[2] - .004], port(i)], r, .016, 5);
   // front wheels
-  const fr = A.front.find((c) => c.s > 0);
-  pipe(lines, m, [...out(5, .036), [1.110, .634, .500], [1.170, .640, .476], [1.425, .650, .470], [1.440, .672, .500], [1.418, .686, .574], [1.404, .684, .574], [1.404, .668, .574]], r, .018, 6);
-  pipe(lines, m, [...out(4, .022), [.998, .608, .460], [.984, .560, .390], [.984, .512, .330], [.984, .512, -.380], [1.000, .530, -.430], [1.080, .600, -.470], [1.180, .640, -.474], [1.425, .650, -.470], [1.440, .672, -.500], [1.418, .686, -.574], [1.404, .684, -.574], [1.404, .668, -.574]], r, .022, 6);
-  void fr;
+  pipe(lines, m, [...out(5, .036), [1.110, .634, .500], [1.170, .640, .476], [1.425, .650, .470], [1.440, .672, .500], [1.418, .686, .574], [1.404, .684, .574], [1.404, .668, .574]], r, .018, 5);
+  pipe(lines, m, [...out(4, .022), [.998, .608, .460], [.984, .560, .390], [.984, .512, .330], [.984, .512, -.380], [1.000, .530, -.430], [1.080, .600, -.470], [1.180, .640, -.474], [1.425, .650, -.470], [1.440, .672, -.500], [1.418, .686, -.574], [1.404, .684, -.574], [1.404, .668, -.574]], r, .022, 5);
   // rear wheels: across the bulkhead, down beside the tunnel, then apart in front of the tank
   const end = (s) => [[-.640, .322, s * .588], [-.760, .334, s * .604], [-.930, .342, s * .608], [-.985, .372, s * .6075], [-1.014, .386, s * .592]];
-  pipe(lines, m, [...out(2, .016), [.990, .598, .440], [.979, .550, .372], [.979, .500, .320], [.979, .500, -.120], [.972, .496, LINE_Z.bl], ...underRun(LINE_Z.bl).slice(1), [-.508, .226, -.205], [-.530, .246, -.300], [-.560, .270, -.520], ...end(-1)], r, .024, 6);
-  pipe(lines, m, [...out(3, .010), [1.034, .605, .412], [.990, .540, .350], [.974, .488, .305], [.974, .488, -.130], [.968, .484, LINE_Z.br], ...underRun(LINE_Z.br).slice(1), [-.502, .222, -.150], [-.522, .262, -.112], [-.528, .290, -.040], [-.528, .290, .040], [-.522, .262, .112], [-.530, .246, .280], [-.560, .270, .520], ...end(1)], r, .024, 6);
+  pipe(lines, m, [...out(2, .016), [.990, .598, .440], [.979, .550, .372], [.979, .500, .320], [.979, .500, -.120], [.972, .496, LINE_Z.bl], ...underRun(LINE_Z.bl).slice(1), [-.508, .226, -.205], [-.530, .246, -.300], [-.560, .270, -.520], ...end(-1)], r, .024, 5);
+  pipe(lines, m, [...out(3, .010), [1.034, .605, .412], [.990, .540, .350], [.974, .488, .305], [.974, .488, -.130], [.968, .484, LINE_Z.br], ...underRun(LINE_Z.br).slice(1), [-.502, .222, -.150], [-.522, .262, -.112], [-.528, .290, -.040], [-.528, .290, .040], [-.522, .262, .112], [-.530, .246, .280], [-.560, .270, .520], ...end(1)], r, .024, 5);
   for (const s of [1, -1]) nut(lines, M.zinc, .0066, .014, 'x', -1.008, .386, s * .592);
   // clips: plastic combs that hold the brake pipes, the fuel line and the vapour line together
   for (const x of [.520, .240, -.040, -.300, -.440]) { rbx(lines, M.plastic, .020, .010, .066, .002, x, FLOORY + .0035, -.1955); for (const z of [-.166, -.178, -.193, -.2105, -.226]) box(lines, M.plastic, .018, .009, .0032, x, FLOORY - .0045, z); cyl(lines, M.zinc, .0055, .0055, .003, 'y', x, FLOORY - .0035, -.2345, 8); rbx(lines, M.plastic, .014, .004, .014, .001, x, FLOORY - .0005, -.2345); }
