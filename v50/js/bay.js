@@ -303,7 +303,7 @@ function makeMats() {
   });
   return {
     labels: S({ color: 0xffffff, map: labels, metalness: 0, roughness: 0.45 }),
-    tank: P({ color: 0xe9e4d6, metalness: 0, roughness: 0.35, transparent: true, opacity: 0.5, transmission: 0 }),
+    tank: P({ color: 0xe9e6dc, metalness: 0, roughness: 0.42, transparent: true, opacity: 0.86 }),
     coolant: P({ color: 0x2f7fe0, metalness: 0, roughness: 0.12, transparent: true, opacity: 0.72 }),
     washer: P({ color: 0x3a8fe8, metalness: 0, roughness: 0.12, transparent: true, opacity: 0.7 }),
     blade: S({ color: 0x1c1d1f, metalness: 0.05, roughness: 0.55, side: THREE.DoubleSide }),
@@ -314,6 +314,7 @@ function makeMats() {
     finsTex: S({ color: 0xffffff, map: fins, metalness: 0.7, roughness: 0.45 }),
     psRes: S({ color: 0x9a9890, metalness: 0, roughness: 0.5 }),
     blueCap: S({ color: 0x1f5fc0, metalness: 0.05, roughness: 0.4 }),
+    felt: S({ color: 0x2b2c2e, metalness: 0, roughness: 1 }),
     foam: S({ color: 0x1a1a1a, metalness: 0, roughness: 1 }),
     mesh: S({ color: 0x0e0e0e, metalness: 0.2, roughness: 0.7, side: THREE.DoubleSide }),
   };
@@ -440,45 +441,45 @@ export function buildBay(ctx) {
   const et = part('cool_exptank', 'Coolant expansion tank', 'cooling',
     'Translucent header tank that gives the coolant room to expand as it heats up and lets air bubbles escape from the system. Check the level with the engine cold; it should sit between the MIN and MAX marks on the side.', root,
     { explode: V(0.02, 0.4, 0.16) });
-  const ET = { x0: 1.460, x1: 1.652, z0: 0.466, z1: 0.664, top: 0.806 };
+  const ET = { x0: 1.466, x1: 1.664, z0: 0.466, z1: 0.664, top: 0.806 };
   {
     // section across the tank (z, y): deep on the engine side, shallow where it lies over the inner wing
     const sec = (leg, d = 0, t = 0) => {
-      const yb = leg ? 0.655 : 0.7185;
-      return [[0.51 + d, yb + d], [0.5425 - d, yb + d], [0.5465 - d, 0.7185 + d], [0.606, 0.7185 + d], [0.614, 0.746 + d], [0.654 - d, 0.746 + d], [ET.z1 - d, 0.757 + d], [ET.z1 - d, 0.785 - d - t], [0.65 - d, 0.801 - d - t],
-        [0.605, 0.8045 - d - t], [0.6, 0.7995 - d - t], [0.595, 0.8045 - d - t], [0.538, ET.top - d - t], [0.533, 0.801 - d - t], [0.528, ET.top - d - t], [0.482 + d, 0.804 - d - t], [ET.z0 + d, 0.789 - d - t], [ET.z0 + d, 0.7265 + d], [0.476 + d, 0.7185 + d], [0.505 + d, 0.7165 + d]];
+      const yb = leg ? 0.655 : 0.7435, ym = leg ? 0.7185 : 0.7435;
+      return [[0.51 + d, yb + d], [0.5425 - d, yb + d], [0.5465 - d, ym + d], [0.606, ym + d], [0.614, 0.746 + d], [0.654 - d, 0.746 + d], [ET.z1 - d, 0.757 + d], [ET.z1 - d, 0.785 - d - t], [0.65 - d, 0.801 - d - t],
+        [0.605, 0.8045 - d - t], [0.6, 0.7995 - d - t], [0.595, 0.8045 - d - t], [0.538, ET.top - d - t], [0.533, 0.801 - d - t], [0.528, ET.top - d - t], [0.482 + d, 0.804 - d - t], [ET.z0 + d, 0.789 - d - t], [ET.z0 + d, (leg ? 0.7265 : 0.7515) + d], [0.476 + d, ym + d], [0.505 + d, (leg ? 0.7165 : 0.7435) + d]];
     };
     const R = (x, leg, d, t) => lift(sec(leg, d, t), 'x', x);
-    skin(et, L.tank, [R(ET.x0, false, 0.012, 0.004), R(ET.x0 + 0.0045, false, 0.0035, 0.001), R(ET.x0 + 0.012, false, 0), R(1.5475, false, 0), R(1.5525, false, 0.0035, 0.0015), R(1.5575, false, 0), R(1.5625, true, 0), R(1.64, true, 0), R(1.6475, true, 0.0035, 0.001), R(ET.x1, true, 0.011, 0.004)], { crease: 52 });
+    skin(et, L.tank, [R(ET.x0, false, 0.012, 0.004), R(ET.x0 + 0.0045, false, 0.0035, 0.001), R(ET.x0 + 0.012, false, 0), R(1.558, false, 0), R(1.563, false, 0.003, 0.0015), R(1.568, false, 0), R(1.588, false, 0), R(1.592, true, 0), R(1.652, true, 0), R(1.6595, true, 0.0035, 0.001), R(ET.x1, true, 0.011, 0.004)], { crease: 52 });
     // coolant to just under the MAX mark
-    const fl = (leg) => [[0.513, leg ? 0.658 : 0.7215], [0.54, leg ? 0.658 : 0.7215], [0.5435, 0.7215], [0.604, 0.7215], [0.6115, 0.749], [0.66, 0.7505], [0.66, 0.7685], [0.4695, 0.7685], [0.4695, 0.7215], [0.507, 0.7215]];
-    keepFluid(skin(et, L.coolant, [[ET.x0 + 0.006, false], [1.5625, false], [1.5626, true], [ET.x1 - 0.006, true]].map(([x, g]) => lift(fl(g), 'x', x)), { crease: 20 }));
+    const fl = (leg) => { const m = leg ? 0.7215 : 0.7465; return [[0.513, leg ? 0.658 : m], [0.54, leg ? 0.658 : m], [0.5435, m], [0.604, m], [0.6115, 0.7495], [0.66, 0.7505], [0.66, 0.7685], [0.4695, 0.7685], [0.4695, leg ? 0.7275 : 0.7525], [0.507, m]]; };
+    keepFluid(skin(et, L.coolant, [[ET.x0 + 0.006, false], [1.5895, false], [1.5918, true], [ET.x1 - 0.006, true]].map(([x, g]) => lift(fl(g), 'x', x)), { crease: 20 }));
     // MAX and MIN marks on the inner side, where you see them from in front of the car
-    for (const [y, w] of [[0.775, 0.05], [0.738, 0.05], [0.7565, 0.02]]) box(et, M.plasticGrey, w, 0.0022, 0.0012, 1.605, y, ET.z0 - 0.0004);
+    for (const [y, w] of [[0.778, 0.05], [0.755, 0.05]]) box(et, M.plasticGrey, w, 0.0022, 0.0012, 1.622, y, ET.z0 - 0.0004);
     // filler neck
-    cyl(et, L.tank, 0.0235, 0.0245, 0.012, 'y', 1.4985, ET.top + 0.002, 0.587, 24);
+    cyl(et, L.tank, 0.0235, 0.0245, 0.012, 'y', 1.5045, ET.top + 0.002, 0.587, 24);
     // arm to the strut tower, front lug on the inner wing
     slab(et, L.tank, roundPoly([[1.468, 0.61], [1.468, 0.632], [1.43, 0.648], [1.418, 0.636], [1.426, 0.622]], 0.006, 2), 'y', 0.7555, 0.7605, 0.0008);
     bolt(et, M.steelDark, 0.004, 0.006, 'y', 1.4315, 0.7635, 0.635); cyl(et, M.steelDark, 0.0055, 0.0055, 0.016, 'y', 1.4315, 0.7485, 0.635, 8);
-    slab(et, L.tank, roundPoly([[1.63, 0.628], [1.668, 0.628], [1.668, 0.65], [1.63, 0.65]], 0.006, 2), 'y', 0.7415, 0.7475, 0.0008); bolt(et, M.steelDark, 0.004, 0.006, 'y', 1.6585, 0.7505, 0.639);
+    slab(et, L.tank, roundPoly([[1.64, 0.628], [1.682, 0.628], [1.682, 0.65], [1.64, 0.65]], 0.006, 2), 'y', 0.7415, 0.7475, 0.0008); bolt(et, M.steelDark, 0.004, 0.006, 'y', 1.6725, 0.7505, 0.639);
     // spigots: bleed return and feed on the front face, both towards the engine
-    spigot(et, L.tank, [ET.x1 - 0.008, 0.745, 0.486], [1, -0.1, 0], 0.0055, 0.026, 0.7); spigot(et, L.tank, [1.618, 0.659, 0.5265], [0.1, -1, 0], 0.0085, 0.026, 0.7);
+    spigot(et, L.tank, [ET.x1 - 0.008, 0.745, 0.486], [1, -0.1, 0], 0.0055, 0.026, 0.7); spigot(et, L.tank, [1.63, 0.659, 0.5265], [0.1, -1, 0], 0.0085, 0.026, 0.7);
     // level sensor in the bottom of the deep part
-    cyl(et, M.plastic, 0.0105, 0.0105, 0.012, 'x', 1.558, 0.682, 0.526, 14); plug(et, [1.552, 0.682, 0.526], [-1, 0, 0], 0.015, 0.015, 0.015);
+    cyl(et, M.plastic, 0.0105, 0.0105, 0.008, 'x', 1.5875, 0.6785, 0.526, 14); plug(et, [1.584, 0.6785, 0.526], [-1, 0, 0], 0.015, 0.015, 0.015);
   }
   const ecap = part('cool_expcap', 'Expansion tank pressure cap', 'cooling',
     'Screw cap with a pressure valve that lets the cooling system run at about 1.5 bar, which raises the boiling point. Never open it when the engine is hot.', root,
     { explode: V(0.02, 0.58, 0.16) });
   {
-    const lobes = []; for (let i = 0; i < 48; i++) { const a = (i / 48) * Math.PI * 2, r = 0.0292 + 0.0018 * Math.cos(a * 8); lobes.push([1.4985 + Math.cos(a) * r, 0.587 + Math.sin(a) * r]); }
+    const lobes = []; for (let i = 0; i < 48; i++) { const a = (i / 48) * Math.PI * 2, r = 0.0292 + 0.0018 * Math.cos(a * 8); lobes.push([1.5045 + Math.cos(a) * r, 0.587 + Math.sin(a) * r]); }
     slab(ecap, M.plastic, lobes, 'y', 0.810, 0.8255, 0.0022, { crease: 30 });
-    slab(ecap, M.plastic, circlePts(1.4985, 0.587, 0.0205, 28), 'y', 0.8245, 0.8285, 0.0015);
-    label(ecap, 'cap', 0.034, 0.034, [1.4985, 0.8288, 0.587], [0, 1, 0], [-1, 0, 0]);
+    slab(ecap, M.plastic, circlePts(1.5045, 0.587, 0.0205, 28), 'y', 0.8245, 0.8285, 0.0015);
+    label(ecap, 'cap', 0.034, 0.034, [1.5045, 0.8288, 0.587], [0, 1, 0], [-1, 0, 0]);
   }
 
   // ---------------------------------------------------------------- upper radiator hose
   // engine-side ends, set by engine.js
-  const THS = { p: V(1.58, 0.60, -0.07), d: V(0.68, -0.18, -0.71).normalize() }, WPS = { p: V(1.486, 0.46, 0.36), d: V(1, 0, 0) };
+  const THS = { p: V(1.58, 0.60, -0.07), d: V(0.68, -0.18, -0.71).normalize() }, WPS = { p: V(1.5015, 0.46, 0.36), d: V(1, 0, 0) };
   const onStub = (q, a) => q.p.clone().addScaledVector(q.d, a);
   const uh = part('cool_upperhose', 'Upper radiator hose', 'cooling',
     'Carries hot coolant from the thermostat housing on the front of the engine, under the air box, to the top of the radiator. With the engine warm it should feel hot and firm; a soft, swollen or cracked hose should be renewed.', root,
@@ -491,13 +492,13 @@ export function buildBay(ctx) {
   const lh = part('cool_lowerhose', 'Lower radiator hose', 'cooling',
     'Returns cooled coolant from the bottom of the radiator to the water pump. The thin hose from the expansion tank joins it at a T-piece, so the pump always has coolant to draw on.', root,
     { explode: V(0.25, -0.12, 0.18) });
-  const lhCtrl = [onStub(WPS, 0.004), onStub(WPS, 0.034), [1.585, 0.466, 0.361], [1.64, 0.462, 0.366], [1.70, 0.447, 0.384], [1.755, 0.42, 0.405], [1.805, 0.396, 0.415], onStub(ROUT, 0.06), onStub(ROUT, 0.014)];
+  const lhCtrl = [onStub(WPS, 0.0005), onStub(WPS, 0.03), [1.575, 0.472, 0.361], [1.64, 0.47, 0.364], [1.70, 0.4745, 0.376], [1.755, 0.45, 0.399], [1.81, 0.408, 0.415], onStub(ROUT, 0.06), onStub(ROUT, 0.014)];
   hose(lh, M.hose, lhCtrl, 0.0225, { rseg: 16, step: 0.009 });
-  springClamp(lh, onStub(WPS, 0.02), WPS.d, 0.0225, 0.5);
+  springClamp(lh, onStub(WPS, 0.012), WPS.d, 0.0225, 0.5);
   springClamp(lh, onStub(ROUT, 0.03), ROUT.d, 0.0225, 0.9);
-  const TPC = V(1.7, 0.447, 0.384);                                   // T-piece on the lower hose
-  { const g = og(lh, TPC, [0.9, -0.33, 0.28]); cyl(g, M.plastic, 0.0245, 0.0245, 0.034, 'y', 0, 0, 0, 20); }
-  spigot(lh, M.plastic, TPC.clone().add(V(0, 0.018, 0.006)), [0, 0.6, 0.8], 0.0085, 0.036, 0.75);
+  const TPC = V(1.7, 0.4745, 0.376);                                   // T-piece on the lower hose
+  { const g = og(lh, TPC, [0.96, -0.12, 0.2]); cyl(g, M.plastic, 0.0245, 0.0245, 0.034, 'y', 0, 0, 0, 20); }
+  spigot(lh, M.plastic, TPC.clone().add(V(0, 0.018, 0)), [0.1, 1, 0.05], 0.0085, 0.036, 0.75);
 
   // ---------------------------------------------------------------- expansion tank hoses
   const eh = part('cool_exphoses', 'Expansion tank hoses', 'cooling',
@@ -505,11 +506,11 @@ export function buildBay(ctx) {
     { explode: V(0.3, 0.2, 0.25) });
   {
     const a = V(ET.x1 + 0.004, 0.7438, 0.486), n = V(1.915, 0.656, -0.383), nd = V(-0.5, 0.25, -0.8).normalize();
-    hose(eh, M.hose, [a, a.clone().add(V(0.022, -0.002, 0)), [1.72, 0.728, 0.474], [1.785, 0.706, 0.43], [1.845, 0.69, 0.345], [1.868, 0.685, 0.24], [1.872, 0.684, 0.06], [1.872, 0.684, -0.2], [1.872, 0.684, -0.33], [1.876, 0.683, -0.385], n.clone().addScaledVector(nd, 0.034), n.clone().addScaledVector(nd, 0.008)], 0.0068, { rseg: 8, step: 0.014 });
+    hose(eh, M.hose, [a, a.clone().add(V(0.022, -0.002, 0)), [1.72, 0.722, 0.478], [1.755, 0.7, 0.455], [1.80, 0.692, 0.418], [1.848, 0.687, 0.34], [1.868, 0.685, 0.24], [1.872, 0.684, 0.06], [1.872, 0.684, -0.2], [1.872, 0.684, -0.33], [1.876, 0.683, -0.385], n.clone().addScaledVector(nd, 0.034), n.clone().addScaledVector(nd, 0.008)], 0.0068, { rseg: 8, step: 0.014 });
     springClamp(eh, a.clone().add(V(0.008, -0.0008, 0)), [1, -0.1, 0], 0.0068); springClamp(eh, n.clone().addScaledVector(nd, 0.014), nd, 0.0068);
-    for (const z of [0.1, -0.27]) { const g = og(eh, [1.872, 0.684, z], [0, 0, 1]); ring(g, M.plastic, 0.0068, 0.009, 0.008, 'y', 0, 0, 0, 12); box(eh, M.plastic, 0.012, 0.014, 0.008, 1.880, 0.674, z); }     // clips on the shroud
-    const b = V(1.618, 0.659, 0.5265), t = TPC.clone().add(V(0, 0.018, 0.006)), td = V(0, 0.6, 0.8).normalize();
-    hose(eh, M.hose, [b.clone().add(V(0.001, -0.006, 0)), b.clone().add(V(0.004, -0.036, 0)), [1.632, 0.57, 0.523], [1.655, 0.51, 0.508], [1.69, 0.488, 0.474], t.clone().addScaledVector(td, 0.045), t.clone().addScaledVector(td, 0.012)], 0.0112, { rseg: 10, step: 0.01 });
+    for (const z of [0.02, -0.25]) { const g = og(eh, [1.872, 0.684, z], [0, 0, 1]); ring(g, M.plastic, 0.0068, 0.009, 0.008, 'y', 0, 0, 0, 12); box(eh, M.plastic, 0.012, 0.014, 0.008, 1.880, 0.674, z); }     // clips on the shroud
+    const b = V(1.63, 0.659, 0.5265), t = TPC.clone().add(V(0, 0.018, 0)), td = V(0.1, 1, 0.05).normalize();
+    hose(eh, M.hose, [b.clone().add(V(0.001, -0.006, 0)), b.clone().add(V(0.004, -0.036, 0)), [1.652, 0.585, 0.518], [1.69, 0.566, 0.478], [1.7065, 0.556, 0.42], t.clone().addScaledVector(td, 0.045), t.clone().addScaledVector(td, 0.012)], 0.0112, { rseg: 10, step: 0.01 });
     springClamp(eh, b.clone().add(V(0.0015, -0.016, 0)), [0.1, -1, 0], 0.0112); springClamp(eh, t.clone().addScaledVector(td, 0.022), td, 0.0112);
   }
 
@@ -518,33 +519,35 @@ export function buildBay(ctx) {
     'Two hoses carry hot coolant from the gearbox end of the cylinder head back to the heater matrix behind the bulkhead and return it to the engine. Quick-release couplings join them to the pipes at the middle of the bulkhead. The cabin heater only gets hot once the engine has warmed up.', root,
     { explode: V(-0.12, 0.34, -0.1) });
   rbox(hh, M.alu, 0.1, 0.075, 0.018, 0.008, 1.38, 0.68, -0.164);
-  for (const [x, y] of [[1.34, 0.655], [1.42, 0.705], [1.42, 0.655]]) bolt(hh, M.steelDark, 0.004, 0.006, 'z', x, y, -0.176);
-  for (const [k, [x, y]] of [[1.35, 0.702], [1.41, 0.66]].entries()) {
-    spigot(hh, M.alu, [x, y, -0.172], [0, 0, -1], 0.0095, 0.034);
-    const yb = k ? 0.668 : 0.712, xb = k ? 1.022 : 1.026, zt = k ? -0.262 : -0.228;
-    hose(hh, M.hose, [[x, y, -0.176], [x, y, -0.206], [x - 0.018, y, zt], [x - 0.07, y, zt - 0.004], [1.20, lerp(y, yb, 0.5), zt - 0.006], [1.10, yb, zt - 0.004], [1.045, yb, zt + 0.018], [xb, yb, zt + 0.07], [xb, yb, -0.085]], 0.0125, { rseg: 12, step: 0.011 });
-    springClamp(hh, [x, y, -0.196], [0, 0, -1], 0.0125);
-    // coupling and bulkhead pipe
-    const c = og(hh, [xb, yb, -0.088], [0, 0, 1]);
+  for (const [x, y] of [[1.345, 0.655], [1.378, 0.705]]) bolt(hh, M.steelDark, 0.004, 0.006, 'z', x, y, -0.176);
+  const ya = 0.692, yb = 0.647, xb = 1.044, zc = -0.088;
+  // ends of the engine's own steel pipe behind the block (engine.js): big one to the pump, small branch for the heater return
+  const PB = V(1.276, 0.656, -0.198), PBd = V(-0.28, 0.72, -0.64).normalize(), PS2 = V(1.236, 0.636, -0.21), PS2d = V(-0.65, 0.2, -0.73).normalize();
+  spigot(hh, M.alu, [1.35, 0.702, -0.172], [0, 0, -1], 0.0095, 0.034); spigot(hh, M.alu, [1.402, 0.668, -0.172], [0, 0, -1], 0.0145, 0.036);
+  hose(hh, M.hose, [[1.35, 0.702, -0.177], [1.35, 0.702, -0.208], [1.334, 0.706, -0.232], [1.29, 0.71, -0.246], [1.20, 0.708, -0.262], [1.12, 0.699, -0.256], [1.066, ya, -0.225], [xb, ya, -0.165], [xb, ya, zc + 0.003]], 0.0125, { rseg: 12, step: 0.011 });
+  hose(hh, M.hose, [PS2.clone().addScaledVector(PS2d, -0.012), PS2.clone().addScaledVector(PS2d, 0.016), [1.205, 0.646, -0.2365], [1.15, 0.652, -0.24], [1.09, yb, -0.222], [xb + 0.004, yb, -0.165], [xb, yb, zc + 0.003]], 0.0118, { rseg: 12, step: 0.01 });
+  hose(hh, M.hose, [PB.clone().addScaledVector(PBd, -0.014), PB.clone().addScaledVector(PBd, 0.014), [1.278, 0.682, -0.229], [1.31, 0.684, -0.2465], [1.36, 0.677, -0.247], [1.396, 0.67, -0.232], [1.402, 0.668, -0.205], [1.402, 0.668, -0.177]], 0.0182, { rseg: 14, step: 0.01 });
+  springClamp(hh, [1.35, 0.702, -0.196], [0, 0, -1], 0.0125); springClamp(hh, [1.402, 0.668, -0.197], [0, 0, -1], 0.0182); springClamp(hh, PB.clone().addScaledVector(PBd, -0.002), PBd, 0.0182); springClamp(hh, PS2.clone().addScaledVector(PS2d, 0.002), PS2d, 0.0118);
+  for (const y of [ya, yb]) {
+    const c = og(hh, [xb, y, zc], [0, 0, 1]);
     lathe(c, M.plastic, [[0.0125, 0], [0.0155, 0.001], [0.0155, 0.014], [0.0195, 0.016], [0.0195, 0.024], [0.0175, 0.025], [0.0175, 0.034], [0.0195, 0.035], [0.0195, 0.042], [0.011, 0.043]], 'y', 0, 0, 0, 22);
     box(c, M.plasticGrey, 0.012, 0.02, 0.006, 0, 0.03, 0.0195);
-    pipe(hh, M.alu, [[xb, yb, -0.05], [xb, yb, -0.008], [0.966, yb, -0.008]], 0.0095, 0.018, { rseg: 12, step: 0.006 });
+    pipe(hh, M.alu, [[xb, y, -0.05], [xb, y, -0.008], [0.966, y, -0.008]], 0.0095, 0.018, { rseg: 12, step: 0.006 });
   }
-  slab(hh, L.foam, rrect(0.05, 0.105, 0.02, -0.008, 0.69, 4), 'x', 0.9665, 0.976, 0.002);
-  { const g = og(hh, [1.15, 0.692, -0.247], [-1, 0, 0]); box(g, M.plastic, 0.018, 0.01, 0.062, 0, 0, 0); }
+  slab(hh, L.foam, rrect(0.05, 0.1, 0.02, -0.008, 0.6695, 4), 'x', 0.9665, 0.976, 0.002);
 
   // ---------------------------------------------------------------- air conditioning pipes
   const ac = part('cool_acpipes', 'Air conditioning pipes', 'cooling',
     'Aluminium refrigerant lines with short rubber sections to soak up engine movement. The thin high-pressure line takes hot gas from the compressor to the condenser, the liquid line runs from there along the right-hand wing to the bulkhead, and the fat lines bring cold gas back through the accumulator to the compressor.', root,
     { explode: V(0.15, 0.25, 0.32) });
   // compressor ports, set by engine.js
-  const ACD = V(1.63, 0.415, 0.372), ACS = V(1.57, 0.415, 0.372), AU = V(0, 1, 0), AT = V(1.88, 0.664, 0.601);
+  const ACD = V(1.63, 0.415, 0.372), ACS = V(1.57, 0.415, 0.372), AU = V(0, 1, 0), AT = V(1.886, 0.664, 0.602);
   const acp = (q, a) => q.clone().addScaledVector(AU, a);
   for (const q of [ACD, ACS]) { const c = acp(q, 0.009); rbox(ac, M.alu, 0.03, 0.017, 0.03, 0.004, c.x, c.y, c.z); bolt(ac, M.steelDark, 0.004, 0.006, 'y', c.x + (q === ACS ? -0.009 : 0.009), c.y + 0.011, c.z + 0.011); }
-  const dPath = fillet([acp(ACD, 0.012), acp(ACD, 0.05), [1.70, 0.505, 0.425], [1.80, 0.58, 0.432], [1.885, 0.648, 0.4075], [1.944, 0.655, 0.4065], [1.962, 0.652, 0.399], [1.962, 0.618, 0.398]], [0.02, 0.04, 0.05, 0.04, 0.02, 0.012], 0.007);
-  const lPath = fillet([[1.976, 0.616, 0.373], [1.976, 0.644, 0.374], [1.966, 0.6705, 0.392], [1.935, 0.6715, 0.4065], [1.885, 0.6645, 0.418], [1.80, 0.60, 0.50], [1.745, 0.528, 0.534], [1.40, 0.528, 0.536], [1.10, 0.545, 0.536], [0.993, 0.56, 0.532], [0.993, 0.704, 0.507], [0.945, 0.704, 0.505]], [0.008, 0.012, 0.012, 0.03, 0.04, 0.04, 0.1, 0.1, 0.02, 0.018], 0.01);
-  const ePath = fillet([[0.945, 0.726, 0.525], [0.989, 0.726, 0.526], [0.989, 0.585, 0.533], [1.04, 0.556, 0.534], [1.40, 0.556, 0.532], [1.75, 0.556, 0.531], [1.85, 0.60, 0.531], [1.892, 0.66, 0.536], [1.892, 0.704, 0.566], [1.89, 0.704, 0.593], [1.89, AT.y, 0.593]], [0.02, 0.03, 0.03, 0.1, 0.06, 0.05, 0.03, 0.014, 0.012], 0.01);
-  const sPath = fillet([[1.868, AT.y, 0.611], [1.868, 0.7, 0.608], [1.872, 0.705, 0.548], [1.852, 0.665, 0.51], [1.78, 0.545, 0.468], [1.69, 0.47, 0.42], [1.60, 0.468, 0.385], acp(ACS, 0.05), acp(ACS, 0.012)], [0.014, 0.018, 0.03, 0.05, 0.05, 0.05, 0.02, 0.015], 0.009);
+  const dPath = fillet([acp(ACD, 0.012), acp(ACD, 0.021), [1.657, 0.4365, 0.374], [1.69, 0.442, 0.40], [1.735, 0.48, 0.434], [1.80, 0.58, 0.432], [1.885, 0.648, 0.4075], [1.944, 0.655, 0.4065], [1.962, 0.652, 0.399], [1.962, 0.618, 0.398]], [0.01, 0.015, 0.03, 0.04, 0.05, 0.04, 0.02, 0.012], 0.007);
+  const lPath = fillet([[1.976, 0.616, 0.373], [1.976, 0.644, 0.374], [1.966, 0.6705, 0.392], [1.935, 0.6715, 0.4065], [1.885, 0.6645, 0.418], [1.80, 0.60, 0.50], [1.745, 0.5305, 0.534], [1.46, 0.5305, 0.534], [1.37, 0.5305, 0.502], [1.22, 0.5305, 0.502], [1.12, 0.535, 0.532], [0.99, 0.54, 0.532], [0.989, 0.704, 0.51], [0.945, 0.704, 0.505]], [0.008, 0.012, 0.012, 0.03, 0.04, 0.04, 0.05, 0.05, 0.05, 0.05, 0.02, 0.018], 0.01);
+  const ePath = fillet([[0.945, 0.726, 0.525], [0.989, 0.726, 0.526], [0.989, 0.585, 0.533], [1.04, 0.56, 0.534], [1.12, 0.5585, 0.532], [1.22, 0.5585, 0.494], [1.37, 0.5585, 0.494], [1.46, 0.5585, 0.531], [1.75, 0.5585, 0.531], [1.85, 0.60, 0.531], [1.892, 0.66, 0.536], [1.892, 0.704, 0.566], [1.89, 0.704, 0.593], [1.89, AT.y, 0.593]], [0.02, 0.03, 0.03, 0.05, 0.05, 0.05, 0.05, 0.06, 0.05, 0.03, 0.014, 0.012], 0.01);
+  const sPath = fillet([[1.868, AT.y, 0.611], [1.868, 0.7, 0.608], [1.872, 0.705, 0.548], [1.852, 0.665, 0.51], [1.78, 0.53, 0.468], [1.71, 0.45, 0.455], [1.65, 0.4365, 0.424], [1.602, 0.4355, 0.392], acp(ACS, 0.0195), acp(ACS, 0.012)], [0.014, 0.018, 0.03, 0.05, 0.05, 0.03, 0.02, 0.008], 0.009);
   // split a polyline at arc lengths into pieces
   const cut = (path, a, b) => {
     const P = path.map(v3), out = []; let s = 0;
@@ -568,17 +571,17 @@ export function buildBay(ctx) {
     sweep(ac, M.alu, cut(path, rubber1, Ltot), { r, rseg: 8 });
     for (const a of [rubber0, rubber1]) { const [p, d] = pointAt(path, a - 0.008); const f = og(ac, p, d); cyl(f, M.steel, r + 0.0062, r + 0.0062, 0.018, 'y', 0, 0.008, 0, 14); }
   };
-  acLine(dPath, 0.0062, 0.06, 0.21);
+  acLine(dPath, 0.0062, 0.13, 0.25);
   acLine(lPath, 0.0048);
   acLine(ePath, 0.0085);
-  acLine(sPath, 0.0085, 0.17, 0.34);
+  acLine(sPath, 0.0085, 0.16, 0.30);
   // service valves with caps: low side on the return line, high side on the liquid line, both on the wing by the expansion tank
-  for (const [path, x, cap] of [[ePath, 1.71, M.blue], [lPath, 1.69, M.red]]) {
-    const p = path.map(v3).find((q, i) => i && Math.abs(q.x - x) < 0.02 && q.z > 0.5) || V(x, 0.55, 0.53), g = og(ac, p, [0.1, 0.55, -0.83]);
+  for (const [path, x, cap] of [[ePath, 1.59, M.blue], [lPath, 1.55, M.red]]) {
+    const p = path.map(v3).find((q, i) => i && Math.abs(q.x - x) < 0.006 && q.z > 0.5) || V(x, path === ePath ? 0.5585 : 0.5305, path === ePath ? 0.531 : 0.534), g = og(ac, p, [0.1, 0.55, -0.83]);
     cyl(g, M.alu, 0.0065, 0.0065, 0.024, 'y', 0, 0.012, 0, 10); cyl(g, cap, 0.0085, 0.0085, 0.013, 'y', 0, 0.029, 0, 12);
   }
   // clips holding the long lines to the inner wing
-  for (const x of [1.62, 1.44, 1.22]) { rbox(ac, M.plastic, 0.014, 0.058, 0.018, 0.003, x, 0.542, 0.538); bolt(ac, M.steelDark, 0.0035, 0.005, 'z', x, 0.542, 0.5275); }
+  for (const x of [1.64, 1.50]) { rbox(ac, M.plastic, 0.014, 0.052, 0.018, 0.003, x, 0.5465, 0.541); bolt(ac, M.steelDark, 0.0035, 0.005, 'z', x, 0.543, 0.5305); }
   // coupling block on the bulkhead
   slab(ac, M.alu, rrect(0.045, 0.05, 0.008, 0.515, 0.715, 3), 'x', 0.966, 0.985, 0.0015); slab(ac, L.foam, rrect(0.075, 0.08, 0.02, 0.515, 0.715, 4), 'x', 0.9665, 0.973, 0.001);
   bolt(ac, M.steelDark, 0.004, 0.006, 'x', 0.988, 0.716, 0.514);
@@ -597,10 +600,10 @@ export function buildBay(ctx) {
   // =============================================================== ELECTRICAL
   // Battery box ahead of the left-hand strut tower, positive terminal at the front beside the throttle, fuse box outboard on the wing.
   // ---------------------------------------------------------------- battery
-  const BP = [[1.658, -0.352], [1.658, -0.548], [1.4565, -0.548], [1.389, -0.424], [1.389, -0.352]];   // box outline (x, z), corner cut to clear the tower
-  const bpr = (d, r = 0.012) => roundPoly(inset(BP, d), [r, r, 0.02, 0.02, r], 4);
-  const BAT = { x0: 1.443, x1: 1.650, z0: -0.5385, z1: -0.3635, y0: 0.584, y1: 0.774 };
-  const TPOS = [1.626, -0.388], TNEG = [1.467, -0.388];
+  const BP = [[1.651, -0.352], [1.651, -0.548], [1.4515, -0.548], [1.4515, -0.455], [1.432, -0.43], [1.432, -0.352]];   // box outline (x, z), corner cut to clear the tower and brake pipe
+  const bpr = (d, r = 0.012) => roundPoly(inset(BP, d), [r, r, r, 0.01, 0.01, r], 4);
+  const BAT = { x0: 1.4565, x1: 1.6445, z0: -0.5385, z1: -0.3635, y0: 0.584, y1: 0.774 };
+  const TPOS = [1.622, -0.388], TNEG = [1.479, -0.388];
   const bat = part('el_battery', 'Battery', 'electrical',
     '12 volt lead-acid starter battery on the left of the bay, just ahead of the strut tower. It powers the starter and everything electrical with the engine off, and the alternator recharges it while you drive. Disconnect the negative terminal first and reconnect it last.', root,
     { explode: V(0.02, 0.44, -0.2), specs: specs({ Voltage: '12 V', 'Resting voltage': 'about 12.6 V when fully charged', Location: 'Left of the engine bay, in a box under a cover' }) });
@@ -610,7 +613,7 @@ export function buildBay(ctx) {
     levels(bat, M.plastic, [[y0 + 0.158, x0 - 0.0015, x1 + 0.0015, z0 - 0.0015, z1 + 0.0015, 0.005], [y1 - 0.0125, x0 - 0.0015, x1 + 0.0015, z0 - 0.0015, z1 + 0.0015, 0.005], [y1 - 0.011, x0, x1, z0, z1, 0.005]], { n: 2 });
     slab(bat, M.plastic, [[x0 + 0.004, z0 + 0.004], [x1 - 0.004, z0 + 0.004], [x1 - 0.004, z1 - 0.045], [x0 + 0.004, z1 - 0.045]], 'y', y1 - 0.012, y1, 0.002);
     for (const x of [xm]) slab(bat, M.plastic, [[x - 0.045, z1 - 0.046], [x + 0.045, z1 - 0.046], [x + 0.035, z1 - 0.004], [x - 0.035, z1 - 0.004]], 'y', y1 - 0.012, y1 - 0.001, 0.0015);
-    for (let i = 0; i < 6; i++) cyl(bat, M.plasticGrey, 0.0075, 0.0075, 0.002, 'y', x0 + 0.03 + i * 0.0295, y1 + 0.0005, zm - 0.012, 12);
+    for (let i = 0; i < 6; i++) cyl(bat, M.plasticGrey, 0.0075, 0.0075, 0.002, 'y', x0 + 0.026 + i * 0.027, y1 + 0.0005, zm - 0.012, 12);
     for (const s of [0, 1]) { box(bat, M.plastic, 0.004, 0.006, 0.09, s ? x1 - 0.012 : x0 + 0.012, y1 + 0.002, zm - 0.012); }                      // folding carry handles
     for (const [x, z] of [TPOS, TNEG]) lathe(bat, L.lead, [[0, 0], [0.0098, 0], [0.0086, 0.02], [0, 0.02]], 'y', x, y1 - 0.0125, z, 16);
     label(bat, 'bat', 0.09, 0.045, [xm, y1 + 0.0006, zm + 0.02], [0, 1, 0], [-1, 0, 0]);
@@ -622,67 +625,67 @@ export function buildBay(ctx) {
   {
     skin(tray, M.plastic, [lift(bpr(0.004), 'y', 0.5725), lift(bpr(0.001), 'y', 0.5755), lift(bpr(0), 'y', 0.754), lift(bpr(0.0025, 0.010), 'y', 0.754), lift(bpr(0.0035, 0.009), 'y', 0.5785)], { crease: 40 });
     // ribs outside, latch slots on the front wall
-    for (const z of [-0.40, -0.45, -0.50]) box(tray, M.plastic, 0.006, 0.15, 0.003, 1.6595, 0.66, z);
-    for (const x of [1.44, 1.50, 1.56, 1.62]) box(tray, M.plastic, 0.003, 0.15, 0.006, x, 0.66, -0.351);
-    box(tray, M.plastic, 0.007, 0.005, 0.18, 1.66, 0.735, -0.45);
-    for (const z of [-0.425, -0.475]) { rbox(tray, M.plasticGrey, 0.008, 0.03, 0.014, 0.0015, 1.661, 0.722, z); box(tray, M.plasticGrey, 0.004, 0.006, 0.02, 1.665, 0.734, z); }
+    for (const z of [-0.40, -0.45, -0.50]) box(tray, M.plastic, 0.006, 0.15, 0.003, 1.652, 0.66, z);
+    for (const x of [1.46, 1.51, 1.56, 1.61]) box(tray, M.plastic, 0.003, 0.15, 0.006, x, 0.66, -0.351);
+    box(tray, M.plastic, 0.006, 0.005, 0.17, 1.6525, 0.735, -0.46);
+    for (const z of [-0.425, -0.475]) { rbox(tray, M.plasticGrey, 0.008, 0.03, 0.014, 0.0015, 1.654, 0.68, z); box(tray, M.plasticGrey, 0.004, 0.006, 0.02, 1.658, 0.692, z); }
     // strap: over the battery, legs bolted to the floor lugs each side
     const sx = 1.545;
     for (const [z0, z1] of [[-0.3565, -0.364], [-0.538, -0.5455]]) box(tray, M.steelDark, 0.03, 0.1, 0.0025, sx, 0.722, (z0 + z1) / 2);
     slab(tray, M.steelDark, [[sx - 0.032, -0.357], [sx + 0.032, -0.357], [sx + 0.016, -0.40], [sx + 0.016, -0.50], [sx + 0.032, -0.5455], [sx - 0.032, -0.5455], [sx - 0.016, -0.50], [sx - 0.016, -0.40]], 'y', 0.7745, 0.777, 0.0006);
     // brackets down to the gearbox mounting
-    for (const x of [1.45, 1.6]) { box(tray, M.steelDark, 0.034, 0.004, 0.15, x, 0.5695, -0.455); bolt(tray, M.steel, 0.0045, 0.006, 'y', x, 0.5665, -0.40); }
-    box(tray, M.steelDark, 0.17, 0.034, 0.004, 1.525, 0.553, -0.531); for (const x of [1.46, 1.59]) box(tray, M.steelDark, 0.03, 0.03, 0.022, x, 0.553, -0.5425);
+    for (const x of [1.475, 1.6]) { box(tray, M.steelDark, 0.034, 0.004, 0.15, x, 0.5695, -0.455); bolt(tray, M.steel, 0.0045, 0.006, 'y', x, 0.5665, -0.40); }
+    box(tray, M.steelDark, 0.17, 0.024, 0.004, 1.545, 0.5585, -0.531); for (const x of [1.505, 1.605]) box(tray, M.steelDark, 0.03, 0.022, 0.022, x, 0.5585, -0.5425);
   }
   // ---------------------------------------------------------------- cover
   const bcv = part('el_batcover', 'Battery cover', 'electrical',
     'Moulded cover that keeps heat and water off the battery. The window at the front lets you reach the positive terminal without taking the cover off.', root,
     { explode: V(0.02, 0.62, -0.08) });
   {
-    const O = (d, r = 0.016) => roundPoly(inset([[1.6625, -0.348], [1.6625, -0.5565], [1.459, -0.5565], [1.3865, -0.4255], [1.3865, -0.348]], d), [r, r, 0.024, 0.024, r], 4);
+    const O = (d, r = 0.016) => roundPoly(inset([[1.6545, -0.348], [1.6545, -0.5555], [1.4475, -0.5555], [1.4475, -0.456], [1.4285, -0.432], [1.4285, -0.348]], d), [r, r, r, 0.014, 0.014, r], 4);
     // skirt cut away towards the back, as on the real cover
-    const low = O(0).map(([x, z]) => [x, lerp(0.7, 0.748, clamp((1.645 - x) / 0.12, 0, 1)), z]);
+    const low = O(0).map(([x, z]) => [x, lerp(0.7, 0.748, clamp((1.64 - x) / 0.1, 0, 1)), z]);
     skin(bcv, M.plastic, [low, lift(O(0), 'y', 0.794), lift(O(0.0035), 'y', 0.804), lift(O(0.011, 0.012), 'y', 0.8105)], { cap0: false, cap1: false, crease: 40 });
     // inside face of the skirt, so the open edge has thickness
     skin(bcv, M.plastic, [low, low.map(([x, y, z], i) => { const q = O(0.0025)[i]; return [q[0], y, q[1]]; })], { cap0: false, cap1: false });
-    const win = rrect(0.058, 0.066, 0.009, 1.616, -0.392, 3), plateY = (L0, holes, y0, y1) => extrude(bcv, M.plastic, shape(L0.map(([x, z]) => [x, -z]), holes.map((h) => h.map(([x, z]) => [x, -z]))), y1 - y0, 'y', 0, (y0 + y1) / 2, 0);
+    const win = rrect(0.05, 0.064, 0.009, 1.613, -0.392, 3), plateY = (L0, holes, y0, y1) => extrude(bcv, M.plastic, shape(L0.map(([x, z]) => [x, -z]), holes.map((h) => h.map(([x, z]) => [x, -z]))), y1 - y0, 'y', 0, (y0 + y1) / 2, 0);
     plateY(O(0.0112, 0.012), [win], 0.8078, 0.8106);
     skin(bcv, M.plastic, [lift(inset(win, -0.004), 'y', 0.8096), lift(inset(win, -0.0035), 'y', 0.8122), lift(inset(win, -0.0005), 'y', 0.8122), lift(win, 'y', 0.802), lift(inset(win, 0.0015), 'y', 0.802)], { cap0: false, cap1: false });
     // raised rear section behind a step, with its two finger ribs
-    const rr = [[1.498, -0.357], [1.498, -0.548], [1.4635, -0.548], [1.3955, -0.426], [1.3955, -0.357]], R2 = (d) => roundPoly(inset(rr, d), [0.005, 0.005, 0.02, 0.02, 0.01], 4);
+    const rr = [[1.522, -0.357], [1.522, -0.547], [1.4565, -0.547], [1.4565, -0.4595], [1.4375, -0.4345], [1.4375, -0.357]], R2 = (d) => roundPoly(inset(rr, d), [0.005, 0.005, 0.01, 0.01, 0.01, 0.01], 4);
     skin(bcv, M.plastic, [lift(R2(-0.001), 'y', 0.808), lift(R2(0.0005), 'y', 0.8165), lift(R2(0.004), 'y', 0.819)], { cap0: false, crease: 40 });
-    for (const z of [-0.395, -0.50]) rbox(bcv, M.plastic, 0.03, 0.005, 0.01, 0.002, 1.478, 0.8205, z);
-    for (const z of [-0.47, -0.52]) box(bcv, M.plastic, 0.12, 0.0022, 0.003, 1.578, 0.8112, z);
+    for (const z of [-0.395, -0.50]) rbox(bcv, M.plastic, 0.03, 0.005, 0.01, 0.002, 1.49, 0.8205, z);
+    for (const z of [-0.47, -0.52]) box(bcv, M.plastic, 0.1, 0.0022, 0.003, 1.582, 0.8112, z);
     // grommets where the two heavy leads come out
-    cyl(bcv, M.rubber, 0.0125, 0.0125, 0.012, 'x', 1.3865, 0.7795, -0.378, 14);
+    cyl(bcv, M.rubber, 0.0125, 0.0125, 0.012, 'x', 1.4285, 0.7795, -0.406, 14);
   }
 
   // ---------------------------------------------------------------- battery cables
   const cab = part('el_batcables', 'Battery cables', 'electrical',
     'Heavy cables from the battery. The positive lead bolts to a link on the front of the battery box and feeds the starter motor, the alternator and the fuse box. The negative lead earths the battery to the body at the strut tower. Corroded or loose terminals are a common cause of slow cranking.', root,
     { explode: V(0.1, 0.34, -0.12) });
-  // starter terminal, set by engine.js
-  const STT = V(1.60, 0.515, -0.15);
+  // end of the starter's own lead, set by engine.js
+  const STT = V(1.35, 0.56, -0.38);
   {
     const yT = BAT.y1 - 0.0025, [px, pz] = TPOS, [nx, nz] = TNEG;
     // positive: clamp, copper link over the front edge, stud with its nut, moulded red hood hinged back
     ring(cab, L.lead, 0.0092, 0.0145, 0.013, 'y', px, yT + 0.0035, pz, 16); box(cab, L.lead, 0.02, 0.011, 0.014, px + 0.018, yT + 0.0035, pz); bolt(cab, M.steel, 0.0034, 0.01, 'z', px + 0.02, yT + 0.0035, pz + 0.0125);
-    slab(cab, M.zinc, [[1.636, yT - 0.0005], [1.669, yT - 0.0005], [1.6715, yT - 0.003], [1.6715, 0.716], [1.669, 0.716], [1.669, yT - 0.0035], [1.636, yT - 0.0035]], 'z', pz - 0.009, pz + 0.009, 0);
-    rbox(cab, M.plastic, 0.012, 0.05, 0.03, 0.002, 1.666, 0.71, pz); bolt(cab, M.steel, 0.0048, 0.007, 'x', 1.6755, 0.726, pz);
+    slab(cab, M.zinc, [[1.632, yT - 0.0005], [1.6605, yT - 0.0005], [1.663, yT - 0.003], [1.663, 0.716], [1.6605, 0.716], [1.6605, yT - 0.0035], [1.632, yT - 0.0035]], 'z', pz - 0.009, pz + 0.009, 0);
+    rbox(cab, M.plastic, 0.011, 0.05, 0.03, 0.002, 1.6585, 0.71, pz); bolt(cab, M.steel, 0.0048, 0.007, 'x', 1.6675, 0.726, pz);
     rbox(cab, M.red, 0.036, 0.008, 0.032, 0.003, px - 0.004, yT + 0.0165, pz); box(cab, M.red, 0.004, 0.018, 0.028, px - 0.021, yT + 0.008, pz);
     // starter lead in its conduit, clipped below the air box, and the lead to the fuse box
-    hose(cab, L.corr, [[1.678, 0.716, pz], [1.683, 0.70, pz], [1.684, 0.655, pz + 0.002], [1.676, 0.575, -0.352], [1.655, 0.52, -0.285], [1.632, 0.50, -0.225], [1.615, 0.502, -0.18], [STT.x + 0.004, STT.y - 0.004, STT.z - 0.012]], 0.0085, { rseg: 10, step: 0.008, uScale: 1 / 0.007 });
-    box(cab, L.lead, 0.006, 0.02, 0.016, 1.6775, 0.722, pz); ring(cab, M.zinc, 0.0042, 0.0085, 0.003, 'x', STT.x, STT.y, STT.z, 14);
-    for (const [q, d] of [[[1.683, 0.66, pz + 0.002], [0, 1, 0]], [[1.665, 0.546, -0.318], [0.3, 0.6, -0.72]]]) tie(cab, q, d, 0.0085, true);
-    hose(cab, M.red, [[1.677, 0.708, pz - 0.006], [1.69, 0.695, pz - 0.012], [1.70, 0.69, -0.45], [1.70, 0.708, -0.535], [1.697, 0.742, -0.575], [1.69, 0.757, -0.60], [1.674, 0.76, -0.607]], 0.0062, { rseg: 8, step: 0.012 });
+    hose(cab, L.corr, [[1.6695, 0.716, pz], [1.674, 0.70, pz], [1.674, 0.655, pz + 0.002], [1.667, 0.585, -0.374], [1.645, 0.555, -0.3655], [1.55, 0.549, -0.364], [1.45, 0.55, -0.368], [1.39, 0.556, -0.375], [STT.x + 0.008, STT.y - 0.0005, STT.z + 0.0005]], 0.0085, { rseg: 10, step: 0.01, uScale: 1 / 0.007 });
+    box(cab, L.lead, 0.006, 0.02, 0.016, 1.669, 0.722, pz); { const g = og(cab, STT.clone().add(V(0.004, 0, 0)), [1, -0.05, 0.02]); cyl(g, M.rubber, 0.0098, 0.0078, 0.026, 'y', 0, 0, 0, 14); }
+    for (const [q, d] of [[[1.674, 0.66, pz + 0.002], [0, 1, 0]], [[1.60, 0.551, -0.3645], [1, 0, 0]], [[1.45, 0.55, -0.368], [1, 0, 0]]]) tie(cab, q, d, 0.0085);
+    hose(cab, M.red, [[1.6685, 0.708, pz - 0.006], [1.68, 0.695, pz - 0.014], [1.689, 0.69, -0.45], [1.692, 0.71, -0.525], [1.694, 0.742, -0.568], [1.688, 0.757, -0.592], [1.6735, 0.76, -0.60]], 0.0062, { rseg: 8, step: 0.012 });
     // negative: clamp and black lead out of the back of the box to the strut tower
     ring(cab, L.lead, 0.0092, 0.0145, 0.013, 'y', nx, yT + 0.0035, nz, 16); box(cab, L.lead, 0.022, 0.011, 0.015, nx - 0.019, yT + 0.0035, nz + 0.002); bolt(cab, M.steel, 0.0034, 0.01, 'z', nx - 0.02, yT + 0.0035, nz + 0.0145);
-    hose(cab, M.wire, [[nx - 0.026, yT + 0.0035, nz + 0.002], [1.42, 0.777, -0.382], [1.388, 0.7795, -0.378], [1.36, 0.787, -0.381], [1.343, 0.806, -0.396], [1.347, 0.821, -0.425], [1.358, 0.823, -0.449], [1.3645, 0.8205, -0.463]], 0.0068, { rseg: 10, step: 0.01 });
-    const eg = og(cab, [1.367, 0.8165, -0.4695], [0.42, 0.72, 0.56]); cyl(eg, L.lead, 0.0105, 0.0105, 0.003, 'y', 0, 0, 0, 16); bolt(eg, M.steel, 0.0045, 0.006, 'y', 0, 0.006, 0);
+    hose(cab, M.wire, [[nx - 0.024, yT + 0.0035, nz + 0.002], [1.445, 0.7775, -0.394], [1.428, 0.7795, -0.406], [1.4115, 0.786, -0.42], [1.402, 0.804, -0.442], [1.396, 0.832, -0.475], [1.391, 0.8425, -0.512], [1.383, 0.8385, -0.535]], 0.0068, { rseg: 10, step: 0.01 });
+    const eg = og(cab, [1.378, 0.8335, -0.549], [0.15, 1, 0.1]); cyl(eg, L.lead, 0.0105, 0.0105, 0.003, 'y', 0, 0, 0, 16); bolt(eg, M.steel, 0.0045, 0.006, 'y', 0, 0.006, 0);
   }
 
   // ---------------------------------------------------------------- fuse and relay box with removable lid
-  const FB = { x0: 1.4585, x1: 1.6715, z0: -0.6775, z1: -0.5615, y0: 0.7425, y1: 0.7755 };
+  const FB = { x0: 1.4585, x1: 1.6715, z0: -0.6775, z1: -0.565, y0: 0.7425, y1: 0.7755 };
   const fbx = (FB.x0 + FB.x1) / 2, fbz = (FB.z0 + FB.z1) / 2;
   const fb = part('el_fusebox', 'Engine bay fuse and relay box', 'electrical',
     'Sits on the wing beside the battery and holds the main fuses and the relays for things like the cooling fan, starter, fuel pump and engine management. The battery positive cable feeds it, so the big main fuses protect the wiring from the battery.', root,
@@ -751,22 +754,23 @@ export function buildBay(ctx) {
   const run = (ctrl, r, step = 0.012) => { hose(har, L.corr, ctrl, r, { rseg: 8, uScale: 1 / 0.007, step }); };
   const LJ = [1.716, 0.60, -0.455];                                      // where the trunk splits
   const LOOM = V(1.42, 0.815, -0.38);                                     // end of the engine loom (engine.js)
-  run([[1.686, 0.7605, -0.638], [1.702, 0.759, -0.632], [1.717, 0.747, -0.60], [1.722, 0.732, -0.556], [1.721, 0.695, -0.515], [1.718, 0.645, -0.48], LJ], 0.0118);
+  run([[1.686, 0.7605, -0.638], [1.70, 0.7605, -0.632], [1.7155, 0.755, -0.605], [1.7205, 0.743, -0.56], [1.7205, 0.71, -0.519], [1.718, 0.65, -0.48], LJ], 0.0118);
   // engine computer, engine loom and starter side
   run([LJ, [1.722, 0.565, -0.448], [1.745, 0.542, -0.432], [1.768, 0.547, -0.413], [1.779, 0.572, -0.395], [1.779, 0.592, -0.385]], 0.0098);
-  run([LJ, [1.70, 0.57, -0.42], [1.66, 0.558, -0.345], [1.60, 0.60, -0.325], [1.52, 0.65, -0.325], [1.455, 0.70, -0.33], [1.425, 0.75, -0.337], [1.418, 0.80, -0.337], LOOM], 0.0085);
+  run([LJ, [1.70, 0.568, -0.43], [1.64, 0.551, -0.394], [1.52, 0.549, -0.389], [1.46, 0.548, -0.390], [1.424, 0.556, -0.391], [1.407, 0.60, -0.392], [1.4045, 0.70, -0.392], [1.4045, 0.79, -0.391], [1.409, 0.8225, -0.387], LOOM], 0.0085);
   // along the back of the front panel from left to right
   run([LJ, [1.75, 0.625, -0.468], [1.80, 0.67, -0.468], [1.84, 0.702, -0.45], [1.862, 0.709, -0.405], [1.866, 0.709, -0.3], [1.866, 0.709, 0], [1.866, 0.709, 0.3], [1.862, 0.709, 0.405], [1.846, 0.70, 0.455], [1.838, 0.69, 0.50]], 0.0078);
-  for (const z of [-0.36, -0.2, -0.04, 0.12, 0.32]) tie(har, [1.866, 0.709, z], [0, 0, 1], 0.0078, true);
+  for (const z of [-0.36, -0.2, -0.04, 0.12, 0.32]) tie(har, [1.866, 0.709, z], [0, 0, 1], 0.0078);
   // headlamps, fan, horns
   for (const s of [-1, 1]) { run([[1.844, 0.7, s * 0.45], [1.87, 0.70, s * 0.495], [1.90, 0.69, s * 0.53], [1.918, 0.672, s * 0.545]], 0.0055); plug(har, [1.916, 0.674, s * 0.544], [0.8, -0.5, s * 0.3], 0.026, 0.018, 0.022); }
-  run([[1.866, 0.706, -0.345], [1.868, 0.69, -0.33], [1.874, 0.655, -0.316], [1.876, 0.64, -0.304]], 0.005, 0.009);
-  hose(har, M.wire, [[1.866, 0.703, 0.06], [1.885, 0.6755, 0.06], [1.93, 0.6735, 0.06], [1.985, 0.674, 0.08], [2.004, 0.672, 0.16], [2.006, 0.652, 0.236]], 0.003, { rseg: 5, step: 0.016 });
-  hose(har, M.wire, [[1.985, 0.674, 0.08], [2.004, 0.673, 0], [2.004, 0.672, -0.16], [2.006, 0.652, -0.236]], 0.003, { rseg: 5, step: 0.016 });
+  run([[1.868, 0.706, -0.35], [1.8835, 0.698, -0.342], [1.8855, 0.675, -0.332], [1.882, 0.652, -0.318], [1.876, 0.642, -0.306]], 0.0045, 0.008);
+  hose(har, M.wire, [[1.868, 0.704, 0.1], [1.89, 0.6985, 0.1], [1.914, 0.679, 0.1], [1.935, 0.6765, 0.1], [1.985, 0.6745, 0.11], [1.998, 0.66, 0.16], [2.004, 0.652, 0.236]], 0.003, { rseg: 5, step: 0.016 });
+  hose(har, M.wire, [[1.985, 0.6745, 0.11], [1.996, 0.65, 0.07], [1.996, 0.645, 0], [1.996, 0.645, -0.14], [2.004, 0.652, -0.236]], 0.003, { rseg: 5, step: 0.016 });
   // cabin branch: under the battery box, inboard of the strut tower, through the bulkhead
-  run([LJ, [1.69, 0.565, -0.50], [1.62, 0.549, -0.51], [1.52, 0.545, -0.49], [1.42, 0.55, -0.42], [1.34, 0.575, -0.392], [1.22, 0.63, -0.392], [1.10, 0.69, -0.43], [1.02, 0.73, -0.47], [0.965, 0.745, -0.48]], 0.0105, 0.014);
-  const gr = og(har, [0.97, 0.745, -0.48], [1, 0.1, 0]); lathe(gr, M.rubber, [[0.0105, 0.03], [0.013, 0.026], [0.02, 0.006], [0.03, 0.004], [0.03, -0.004], [0, -0.004]], 'y', 0, 0, 0, 20);
-  tie(har, [1.3, 0.592, -0.392], [-1, 0.46, 0], 0.0105);
+  const CABIN = [LJ, [1.695, 0.566, -0.462], [1.63, 0.548, -0.434], [1.52, 0.547, -0.414], [1.42, 0.552, -0.412], [1.34, 0.582, -0.408], [1.22, 0.635, -0.405], [1.10, 0.69, -0.43], [1.02, 0.73, -0.47], [0.965, 0.745, -0.48]];
+  run(CABIN, 0.0105, 0.014);
+  const gr = og(har, [0.97, 0.745, -0.48], [1, 0.1, 0]); lathe(gr, M.rubber, [[0.0105, 0.03], [0.013, 0.026], [0.018, 0.006], [0.024, 0.004], [0.024, -0.004], [0, -0.004]], 'y', 0, 0, 0, 20);
+  
 
   // ---------------------------------------------------------------- horns, either side behind the grille
   const hn = part('el_horns', 'Horns', 'electrical',
@@ -1081,7 +1085,7 @@ export function buildBay(ctx) {
 
   // =============================================================== POWER STEERING
   // Upright pump behind the right-hand headlamp, motor at the bottom and reservoir on top, as in the factory pictures.
-  const PS = { x: 1.783, y: 0.458, z: 0.618 };
+  const PS = { x: 1.772, y: 0.458, z: 0.618 };
   const psp = part('fs_pspump', 'Electro-hydraulic power steering pump', 'fsusp',
     'The V50 steering is still hydraulic, but the pump is driven by its own electric motor instead of a belt. It stands behind the right-hand headlamp with the fluid reservoir on top, and only the filler cap shows from above. It speeds up when you are parking and slows down on the move.', root,
     { explode: V(0.16, 0.1, 0.34), specs: specs({ Drive: 'Electric motor', Fluid: 'Power steering fluid to Volvo spec' }) });
@@ -1089,9 +1093,9 @@ export function buildBay(ctx) {
     const g = grp(psp, PS.x, PS.y, PS.z);
     lathe(g, M.steelDark, [[0, 0], [0.034, 0], [0.041, 0.005], [0.044, 0.016], [0.0445, 0.05], [0.0455, 0.052], [0.0455, 0.088], [0, 0.088]], 'y', 0, 0, 0, 30);
     // pump plate with three ears on rubber mounts
-    const ears = []; for (let i = 0; i < 36; i++) { const a = (i / 36) * Math.PI * 2, r = 0.0475 + 0.0135 * Math.max(0, Math.cos((a - 0.5) * 3)) ** 6; ears.push([Math.cos(a) * r, Math.sin(a) * r]); }
+    const ears = []; for (let i = 0; i < 36; i++) { const a = (i / 36) * Math.PI * 2, r = 0.0475 + 0.0135 * Math.max(0, Math.cos((a - Math.PI / 2) * 3)) ** 6; ears.push([Math.cos(a) * r, Math.sin(a) * r]); }
     slab(g, M.alu, ears, 'y', 0.084, 0.106, 0.002, { crease: 36 });
-    for (let k = 0; k < 3; k++) { const a = 0.5 + (k * Math.PI * 2) / 3, x = Math.cos(a) * 0.055, z = Math.sin(a) * 0.055; cyl(g, M.rubber, 0.0095, 0.012, 0.012, 'y', x, 0.078, z, 14); cyl(g, M.rubber, 0.0095, 0.0075, 0.008, 'y', x, 0.11, z, 14); bolt(g, M.steel, 0.0032, 0.005, 'y', x, 0.117, z); box(g, M.steelDark, 0.016, 0.003, 0.016, x, 0.0705, z); box(g, M.steelDark, 0.016, 0.072, 0.003, x, 0.035, z + (z > 0 ? 0.008 : -0.008)); box(g, M.steelDark, 0.022, 0.003, 0.022, x, -0.002, z * 1.08); }
+    for (let k = 0; k < 3; k++) { const a = Math.PI / 2 + (k * Math.PI * 2) / 3, x = Math.cos(a) * 0.055, z = Math.sin(a) * 0.055; cyl(g, M.rubber, 0.0095, 0.012, 0.012, 'y', x, 0.078, z, 14); cyl(g, M.rubber, 0.0095, 0.0075, 0.008, 'y', x, 0.11, z, 14); bolt(g, M.steel, 0.0032, 0.005, 'y', x, 0.117, z); box(g, M.steelDark, 0.016, 0.003, 0.016, x, 0.0705, z); box(g, M.steelDark, 0.016, 0.072, 0.003, x, 0.035, z + (z > 0 ? 0.008 : -0.008)); box(g, M.steelDark, 0.022, 0.003, 0.022, x, -0.002, z * 1.08); }
     // reservoir: round at the foot, shoulder and offset neck above
     const C = (r, ox = 0, oz = 0, sq = 1, n = 30) => circlePts(ox, oz, r, n).map(([x, z]) => [x, z]);
     const flat = (r) => circlePts(0, 0, r, 30).map(([x, z]) => [x, Math.max(z, -r * 0.62)]);
@@ -1103,7 +1107,7 @@ export function buildBay(ctx) {
     slab(g, M.plastic, lb, 'y', 0.25, 0.272, 0.002, { crease: 30 }); slab(g, M.plastic, circlePts(0.018, 0.018, 0.016, 22), 'y', 0.271, 0.2745, 0.0012);
     // electrical plugs on the plate, facing the wing
     for (const [x, z, h] of [[-0.047, 0.022, 0.03], [-0.052, -0.008, 0.024]]) { rbox(g, M.plastic, 0.018, h, 0.024, 0.0025, x, 0.106 + h / 2, z); box(g, M.plasticGrey, 0.006, 0.014, 0.014, x - 0.01, 0.112 + h / 2, z); }
-    hose(psp, M.wire, [[1.736, 0.592, 0.638], [1.728, 0.625, 0.634], [1.728, 0.69, 0.60], [1.752, 0.728, 0.555], [1.80, 0.722, 0.515], [1.838, 0.69, 0.50]], 0.0042, { rseg: 6, step: 0.014 });
+    hose(psp, M.wire, [[1.722, 0.594, 0.638], [1.712, 0.615, 0.632], [1.706, 0.645, 0.595], [1.706, 0.652, 0.558], [1.72, 0.654, 0.528], [1.77, 0.666, 0.512], [1.838, 0.69, 0.50]], 0.0042, { rseg: 6, step: 0.014 }); cyl(psp, M.rubber, 0.008, 0.008, 0.02, 'z', 1.706, 0.652, 0.558, 12);
     // outlet union and return stub, both towards the front of the car
     cyl(g, M.steel, 0.0085, 0.0085, 0.02, 'x', 0.054, 0.094, -0.022, 6); spigot(g, L.psRes, [0.04, 0.128, -0.018], [0.9, 0.2, -0.38], 0.0065, 0.028, 0.7);
   }
@@ -1113,15 +1117,16 @@ export function buildBay(ctx) {
     'High-pressure line and return line between the pump and the pipes from the valve on the steering rack. They run back along the inside of the right-hand wing, with crimped rubber sections where they have to flex; any wet patch at a crimp means a leak.', root,
     { explode: V(0.05, -0.18, 0.26) });
   {
-    const prCtrl = [[1.252, 0.496, 0.3613], [1.268, 0.505, 0.364], [1.284, 0.502, 0.385], [1.288, 0.498, 0.44], [1.30, 0.494, 0.505], [1.35, 0.492, 0.533], [1.55, 0.492, 0.535], [1.80, 0.494, 0.534], [1.875, 0.505, 0.536], [1.8985, 0.53, 0.55], [1.888, 0.55, 0.578], [1.862, 0.552, 0.594], [1.836, 0.552, 0.596]];
-    const rtCtrl = [[1.262, 0.476, 0.3213], [1.278, 0.485, 0.326], [1.302, 0.482, 0.36], [1.312, 0.474, 0.44], [1.325, 0.468, 0.50], [1.375, 0.4665, 0.531], [1.55, 0.466, 0.5335], [1.80, 0.4685, 0.5325], [1.88, 0.485, 0.531], [1.916, 0.53, 0.541], [1.90, 0.578, 0.566], [1.868, 0.592, 0.583], [1.836, 0.5885, 0.5945]];
+    const prCtrl = [[1.252, 0.496, 0.3613], [1.2555, 0.504, 0.364], [1.244, 0.512, 0.377], [1.227, 0.511, 0.402], [1.221, 0.509, 0.45], [1.243, 0.507, 0.494], [1.32, 0.5065, 0.506], [1.38, 0.5065, 0.512], [1.46, 0.5065, 0.534], [1.60, 0.5065, 0.536], [1.79, 0.5065, 0.535], [1.822, 0.5075, 0.54], [1.8315, 0.51, 0.558], [1.834, 0.525, 0.575], [1.839, 0.546, 0.587], [1.835, 0.552, 0.596], [1.826, 0.552, 0.596]];
+    const rtCtrl = [[1.262, 0.476, 0.3213], [1.2585, 0.483, 0.327], [1.24, 0.489, 0.343], [1.214, 0.489, 0.38], [1.206, 0.488, 0.44], [1.224, 0.488, 0.487], [1.29, 0.488, 0.504], [1.38, 0.488, 0.512], [1.46, 0.488, 0.534], [1.60, 0.488, 0.536], [1.80, 0.488, 0.535], [1.835, 0.489, 0.54], [1.849, 0.491, 0.558], [1.851, 0.515, 0.5715], [1.849, 0.56, 0.573], [1.84, 0.585, 0.582], [1.822, 0.5885, 0.5945]];
     const prP = curvePts(prCtrl, 130), rtP = curvePts(rtCtrl, 130), lp = plen(prP), lr = plen(rtP);
-    sweep(psh, M.rubber, cut(prP, 0, 0.17), { r: 0.0085, rseg: 10 }); sweep(psh, M.steel, cut(prP, 0.16, lp - 0.2), { r: 0.0052, rseg: 7 }); sweep(psh, M.rubber, cut(prP, lp - 0.21, lp - 0.03), { r: 0.0085, rseg: 10 }); sweep(psh, M.steel, cut(prP, lp - 0.04, lp), { r: 0.0052, rseg: 8 });
-    for (const a0 of [0.012, 0.158, lp - 0.2, lp - 0.034]) { const [pp, d] = pointAt(prP, a0); const f = og(psh, pp, d); cyl(f, M.steel, 0.0102, 0.0102, 0.022, 'y', 0, 0, 0, 12); }
-    sweep(psh, M.hose, cut(rtP, 0, 0.17), { r: 0.0078, rseg: 9 }); sweep(psh, M.steel, cut(rtP, 0.16, lr - 0.2), { r: 0.0048, rseg: 7 }); sweep(psh, M.hose, cut(rtP, lr - 0.21, lr), { r: 0.0082, rseg: 9 });
+    sweep(psh, M.rubber, cut(prP, 0, 0.17), { r: 0.0085, rseg: 10 }); sweep(psh, M.steel, cut(prP, 0.16, lp - 0.2), { r: 0.0052, rseg: 7 }); sweep(psh, M.steel, cut(prP, lp - 0.21, lp), { r: 0.0058, rseg: 8 });
+    for (const a0 of [0.012, 0.158, lp - 0.21]) { const [pp, d] = pointAt(prP, a0); const f = og(psh, pp, d); cyl(f, M.steel, 0.0102, 0.0102, 0.022, 'y', 0, 0, 0, 12); }
+    sweep(psh, M.hose, cut(rtP, 0, 0.17), { r: 0.0078, rseg: 9 }); sweep(psh, M.steel, cut(rtP, 0.16, lr - 0.2), { r: 0.0048, rseg: 7 }); sweep(psh, M.hose, cut(rtP, lr - 0.21, lr), { r: 0.0078, rseg: 9 });
     for (const a0 of [0.162, lr - 0.2]) { const [pp, d] = pointAt(rtP, a0); const f = og(psh, pp, d); cyl(f, M.steel, 0.0094, 0.0094, 0.018, 'y', 0, 0, 0, 12); }
     for (const [pp, d] of [pointAt(rtP, 0.008), pointAt(rtP, lr - 0.012)]) springClamp(psh, pp, d, 0.0082);
-    for (const x of [1.44, 1.62, 1.77]) { rbox(psh, M.plastic, 0.014, 0.05, 0.016, 0.003, x, 0.481, 0.5385); bolt(psh, M.steelDark, 0.0035, 0.005, 'z', x, 0.4795, 0.529); }
+    for (const x of [1.50, 1.64, 1.77]) { rbox(psh, M.plastic, 0.014, 0.036, 0.018, 0.003, x, 0.496, 0.542); bolt(psh, M.steelDark, 0.0035, 0.005, 'z', x, 0.496, 0.5315); }
+    for (const [x, y] of [[1.8315, 0.51], [1.849, 0.491]]) cyl(psh, M.rubber, 0.0125, 0.0125, 0.02, 'z', x, y, 0.558, 14);
   }
 
   // =============================================================== WASHER RESERVOIR, front left corner behind the headlamp
@@ -1131,8 +1136,8 @@ export function buildBay(ctx) {
   {
     // tall bottle, wider at the top, waisted on the inner side for the pumps
     const Rg = (y, x0, x1, z0, z1, r) => [y, x0, x1, z0, z1, r];
-    levels(wb, L.tank, [Rg(0.457, 1.745, 1.888, -0.668, -0.592, 0.018), Rg(0.468, 1.735, 1.90, -0.680, -0.585, 0.022), Rg(0.535, 1.728, 1.905, -0.690, -0.583, 0.022), Rg(0.556, 1.722, 1.90, -0.700, -0.571, 0.022), Rg(0.628, 1.722, 1.888, -0.704, -0.571, 0.022), Rg(0.65, 1.733, 1.872, -0.694, -0.58, 0.02), Rg(0.655, 1.745, 1.858, -0.682, -0.592, 0.016)], { n: 4, crease: 50 });
-    keepFluid(levels(wb, L.washer, [Rg(0.4585, 1.748, 1.885, -0.665, -0.595, 0.016), Rg(0.469, 1.738, 1.897, -0.677, -0.588, 0.02), Rg(0.535, 1.731, 1.902, -0.687, -0.586, 0.02), Rg(0.557, 1.725, 1.897, -0.697, -0.574, 0.02), Rg(0.602, 1.725, 1.893, -0.7, -0.574, 0.02)], { crease: 50 }));
+    levels(wb, L.tank, [Rg(0.457, 1.745, 1.876, -0.668, -0.592, 0.018), Rg(0.468, 1.735, 1.888, -0.680, -0.585, 0.022), Rg(0.535, 1.728, 1.884, -0.686, -0.583, 0.022), Rg(0.56, 1.722, 1.878, -0.686, -0.571, 0.022), Rg(0.628, 1.722, 1.848, -0.682, -0.571, 0.022), Rg(0.65, 1.733, 1.838, -0.672, -0.58, 0.02), Rg(0.655, 1.745, 1.826, -0.662, -0.592, 0.016)], { n: 4, crease: 50 });
+    keepFluid(levels(wb, L.washer, [Rg(0.4585, 1.748, 1.873, -0.665, -0.595, 0.016), Rg(0.469, 1.738, 1.885, -0.677, -0.588, 0.02), Rg(0.535, 1.731, 1.881, -0.683, -0.586, 0.02), Rg(0.561, 1.725, 1.875, -0.683, -0.574, 0.02), Rg(0.602, 1.725, 1.857, -0.68, -0.574, 0.02)], { crease: 50 }));
     // S-shaped filler neck pushed into the bottle, with its tab and flip-up blue cap
     const nk = curvePts([[1.79, 0.645, -0.634], [1.79, 0.675, -0.633], [1.782, 0.70, -0.622], [1.768, 0.72, -0.607], [1.764, 0.742, -0.602]], 14);
     sweep(wb, M.plastic, nk, { r: 0.0215, rseg: 18, rFn: (t) => lerp(0.95, 1.12, t) }); ring(wb, M.rubber, 0.0205, 0.0265, 0.008, 'y', 1.79, 0.657, -0.634, 20); ring(wb, M.plastic, 0.021, 0.0262, 0.005, 'y', 1.764, 0.7425, -0.602, 22);
@@ -1140,13 +1145,13 @@ export function buildBay(ctx) {
     slab(wb, M.plastic, roundPoly([[1.755, -0.582], [1.755, -0.548], [1.773, -0.548], [1.773, -0.582]], 0.005, 2), 'y', 0.733, 0.737, 0.0006); bolt(wb, M.steelDark, 0.0035, 0.005, 'y', 1.764, 0.7395, -0.5565); cyl(wb, M.steelDark, 0.0045, 0.0045, 0.02, 'y', 1.764, 0.724, -0.5565, 8);
     // two pumps with plugs and hoses
     for (const x of [1.775, 1.835]) { cyl(wb, M.plastic, 0.0115, 0.0115, 0.052, 'y', x, 0.503, -0.5725, 16); cyl(wb, M.plastic, 0.0095, 0.0095, 0.008, 'y', x, 0.473, -0.5725, 14); rbox(wb, M.plasticGrey, 0.016, 0.018, 0.016, 0.002, x, 0.538, -0.5725); cyl(wb, M.plastic, 0.0032, 0.0032, 0.016, 'x', x + 0.016, 0.473, -0.5725, 8); }
-    hose(wb, M.plastic, [[1.796, 0.473, -0.5725], [1.806, 0.4735, -0.572], [1.812, 0.52, -0.5695], [1.812, 0.66, -0.567], [1.80, 0.722, -0.562], [1.76, 0.7265, -0.553], [1.70, 0.722, -0.5535], [1.55, 0.7215, -0.5545], [1.45, 0.7225, -0.5545], [1.425, 0.71, -0.51], [1.40, 0.695, -0.445], [1.34, 0.69, -0.412], [1.24, 0.70, -0.4145], [1.12, 0.745, -0.43], [1.02, 0.80, -0.44], [0.965, 0.81, -0.44]], 0.0033, { rseg: 6, step: 0.022 });
-    cyl(wb, M.rubber, 0.009, 0.007, 0.012, 'x', 0.971, 0.81, -0.44, 12);
-    hose(wb, M.plastic, [[1.856, 0.473, -0.5725], [1.87, 0.474, -0.572], [1.905, 0.50, -0.571], [1.923, 0.55, -0.575], [1.93, 0.585, -0.59]], 0.0033, { rseg: 6, step: 0.014 });
-    cyl(wb, M.plastic, 0.011, 0.011, 0.03, 'x', 1.931, 0.592, -0.597, 14);                               // headlamp jet valve
-    hose(wb, M.wire, [[1.775, 0.547, -0.5725], [1.79, 0.565, -0.566], [1.83, 0.62, -0.558], [1.845, 0.695, -0.50], [1.844, 0.70, -0.46]], 0.0032, { rseg: 5, step: 0.014 });
+    hose(wb, M.plastic, [[1.796, 0.473, -0.5725], [1.806, 0.4735, -0.572], [1.812, 0.52, -0.5698], [1.812, 0.69, -0.5698], [1.811, 0.7205, -0.562], [1.805, 0.70, -0.542], [1.78, 0.60, -0.525], [1.74, 0.548, -0.486], ...CABIN.slice(2, 9).map(([x, y, z]) => [x - 0.004, y - 0.0165, z - 0.003]), [0.965, 0.712, -0.488]], 0.0033, { rseg: 6, step: 0.022 });
+    cyl(wb, M.rubber, 0.0075, 0.006, 0.012, 'x', 0.9715, 0.712, -0.487, 12);
+    hose(wb, M.plastic, [[1.856, 0.473, -0.5725], [1.87, 0.474, -0.572], [1.888, 0.485, -0.573], [1.899, 0.515, -0.576], [1.901, 0.538, -0.588]], 0.0033, { rseg: 6, step: 0.014 });
+    cyl(wb, M.plastic, 0.011, 0.011, 0.026, 'x', 1.904, 0.545, -0.602, 14); box(wb, M.steelDark, 0.004, 0.084, 0.016, 1.909, 0.496, -0.602);                               // headlamp jet valve
+    hose(wb, M.wire, [[1.775, 0.547, -0.5725], [1.79, 0.565, -0.566], [1.858, 0.62, -0.567], [1.872, 0.67, -0.55], [1.862, 0.698, -0.495], [1.85, 0.70, -0.462]], 0.0032, { rseg: 5, step: 0.014 });
     // lugs: two on the shelf and one on the headlamp carrier
-    for (const [x, z] of [[1.728, -0.625], [1.90, -0.628]]) { rbox(wb, L.tank, 0.022, 0.006, 0.02, 0.002, x, 0.4595, z); bolt(wb, M.steelDark, 0.0035, 0.005, 'y', x, 0.465, z); }
+    for (const [x, z] of [[1.728, -0.625], [1.885, -0.64]]) { rbox(wb, L.tank, 0.022, 0.006, 0.02, 0.002, x, 0.4595, z); bolt(wb, M.steelDark, 0.0035, 0.005, 'y', x, 0.465, z); }
   }
 
   // =============================================================== FRONT PANEL COVER
@@ -1154,16 +1159,16 @@ export function buildBay(ctx) {
     'Black plastic trim over the top of the radiator, between the headlamps. It guides air into the radiator and the intake scoop, and has openings for the bonnet catch and a row of vents. Push-in clips and a screw at each end hold it down.', root,
     { explode: V(0.16, 0.5, 0) });
   {
-    const Yc = 0.7345, fr = [[1.999, 0], [1.998, 0.18], [1.99, 0.34], [1.972, 0.455], [1.94, 0.535], [1.905, 0.58]], outline = [];
+    const Yc = 0.7345, fr = [[2.018, 0], [2.018, 0.052], [1.999, 0.078], [1.998, 0.18], [1.99, 0.34], [1.972, 0.455], [1.94, 0.535], [1.905, 0.58]], outline = [];
     const rearR = [[1.862, 0.535], [1.83, 0.548], [1.752, 0.548], [1.738, 0.53], [1.746, 0.472], [1.80, 0.446], [1.848, 0.412], [1.856, 0.35], [1.856, 0]];
     const half = [...fr, ...rearR];
     for (const q of half) outline.push(q); for (let i = half.length - 2; i > 0; i--) outline.push([half[i][0], -half[i][1]]);
     const sm = roundPoly(outline, outline.map((q) => (Math.abs(q[1]) < 1e-6 ? 0 : q[0] > 1.86 ? 0.04 : 0.014)), 3);
-    const H = [rrect(0.115, 0.098, 0.012, 1.9545, 0, 3)];
+    const H = [rrect(0.112, 0.098, 0.012, 1.953, 0, 3)];
     const toS = (L0) => L0.map(([x, z]) => [x, -z]);
     extrude(fcv, M.plastic, shape(toS(sm), H.map(toS)), 0.0035, 'y', 0, Yc - 0.00175, 0);
     // turned-down lip along the back and round the ends
-    const lipPath = []; for (let i = 0; i < half.length - 1; i++) if (half[i][0] < 1.9 || i > 5) lipPath.push(half[i]);
+    const lipPath = []; for (let i = 0; i < half.length - 1; i++) if (half[i][0] < 1.9 || i > 7) lipPath.push(half[i]);
     for (const s of [-1, 1]) { const P = fillet([[1.905, Yc, s * 0.58], ...rearR.map(([x, z]) => [x, Yc, s * z])], rearR.slice(0, -1).map(([x]) => (x > 1.86 ? 0.03 : 0.013)), 0.012); for (let i = 1; i < P.length; i++) { const a = P[i - 1], b = P[i], l = a.distanceTo(b); if (l < 1e-5) continue; const m = box(fcv, M.plastic, l + 0.0012, 0.0145, 0.0026, (a.x + b.x) / 2, Yc - 0.0085, (a.z + b.z) / 2); m.rotation.y = Math.atan2(-(b.z - a.z), b.x - a.x); } }
     // raised surround for the bonnet catch, open in the middle
     const o = roundPoly([[1.876, -0.07], [2.012, -0.07], [2.024, -0.045], [2.024, 0.045], [2.012, 0.07], [1.876, 0.07]], 0.012, 3);
@@ -1181,6 +1186,30 @@ export function buildBay(ctx) {
       for (const [x, z] of [[1.953, 0.363], [1.953, 0.512], ...(s < 0 ? [[1.953, 0.214]] : [])]) lathe(fcv, M.plastic, [[0.0105, -0.0005], [0.0105, 0.0012], [0.008, 0.0028], [0.0045, 0.0028], [0.0045, 0.0015], [0, 0.0015]], 'y', x, Yc, s * z, 16);
     }
     label(fcv, 'ac', 0.07, 0.035, [1.905, Yc + 0.0005, -0.375], [0, 1, 0], [-1, 0, 0]); label(fcv, 'fan', 0.066, 0.033, [1.905, Yc + 0.0005, 0.36], [0, 1, 0], [-1, 0, 0]); label(fcv, 'coolant', 0.05, 0.025, [1.80, Yc + 0.0005, 0.494], [0, 1, 0], [-1, 0, 0.3]);
+  }
+
+  // =============================================================== BULKHEAD INSULATION AND SCUTTLE TRIM
+  const ins = part('cool_bulkpad', 'Bulkhead insulation', 'chassis',
+    'Thick felt pad with a pressed pattern that covers the bulkhead behind the engine. It keeps engine noise and heat out of the cabin.', root,
+    { explode: V(0.12, 0.3, 0) });
+  {
+    const F = 0.9685;
+    for (const o of [[[-0.6, 0.55], [0.2, 0.55], [0.2, 0.80], [0.235, 0.874], [-0.6, 0.874]], [[0.487, 0.60], [0.6, 0.60], [0.6, 0.874], [0.448, 0.874], [0.487, 0.80]]]) slab(ins, L.felt, roundPoly(o, 0.02, 3), 'x', F - 0.004, F + 0.0035, 0.002);
+    for (let i = 0; i < 6; i++) for (const [y0, y1] of [[0.565, 0.70], [0.718, 0.858]]) { const a = -0.585 + i * 0.1295; if (i === 4 && y0 < 0.6) continue; slab(ins, L.felt, rrect(0.112, y1 - y0, 0.016, a + 0.056, (y0 + y1) / 2, 2), 'x', F + 0.002, F + 0.0068, 0.0028); }
+    for (const [y, z] of [[0.86, -0.592], [0.709, -0.3315], [0.709, -0.0725], [0.709, 0.185], [0.865, 0.21], [0.62, 0.587], [0.86, 0.587], [0.558, -0.592]]) lathe(ins, M.plastic, [[0.012, 0.003], [0.0105, 0.0065], [0.004, 0.0085], [0, 0.0085]], 'x', F, y, z, 14);
+  }
+  const sct = part('cool_scuttle', 'Scuttle trim and bonnet seal', 'body',
+    'Plastic trim along the back of the engine bay with the rubber strip that seals against the bonnet. It stops hot air and fumes from the engine reaching the cabin air intake.', root,
+    { explode: V(-0.05, 0.4, 0) });
+  {
+    const N = 28, off = (z) => 0.03 * (1 - clamp((Math.abs(z) - 0.2) / 0.24, 0, 1) ** 2 * (3 - 2 * clamp((Math.abs(z) - 0.2) / 0.24, 0, 1))), rg = [], sl = [];
+    for (let i = 0; i <= N; i++) {
+      const z = lerp(-0.69, 0.69, i / N), d = off(z), k = 0.012 * (z / 0.69) ** 2;
+      rg.push([[1.0395, 0.927 - k], [1.052 + d * 0.8, 0.919 - k], [1.066 + d, 0.904 - k], [1.069 + d, 0.88], [1.067 + d, 0.871], [1.0635 + d, 0.871], [1.0645 + d, 0.88], [1.0615 + d, 0.9 - k], [1.05 + d * 0.8, 0.9145 - k], [1.0395, 0.922 - k]].map(([x, y]) => [x, y, z]));
+      sl.push([1.054 + d * 0.86, 0.9225 - k, z]);
+    }
+    skin(sct, M.texturedBlack, rg, { crease: 34 }); sweep(sct, M.rubber, sl, { rx: 0.0062, ry: 0.0072, rseg: 8, up: [0, 1, 0] });
+    for (const z of [-0.6, -0.36, -0.12, 0.12, 0.36, 0.6]) lathe(sct, M.plastic, [[0.0095, 0], [0.0085, 0.0025], [0.004, 0.0035], [0, 0.0035]], 'x', 1.0672 + off(z), 0.889, z, 14);
   }
 
   // =============================================================== BONNET LATCH AND RELEASE CABLE
@@ -1204,20 +1233,21 @@ export function buildBay(ctx) {
   const rc = part('el_releasecable', 'Bonnet release cable', 'body',
     'Bowden cable from the release handle in the driver\'s footwell to the bonnet latch. If the bonnet will not open, the cable may have stretched or come off its hook at the latch end.', root,
     { explode: V(0.1, 0.35, 0.22) });
-  hose(rc, M.wire, [[2.003, BL.y - 0.006, 0.02], [2.003, BL.y - 0.003, 0.05], [2.0, 0.70, 0.085], [1.992, 0.6775, 0.12], [1.988, 0.6765, 0.25], [1.986, 0.6765, 0.36], [1.975, 0.677, 0.408], [1.93, 0.679, 0.412], [1.87, 0.70, 0.47], [1.80, 0.7215, 0.54], [1.76, 0.7265, 0.565], [1.70, 0.73, 0.588], [1.665, 0.748, 0.674], [1.55, 0.75, 0.676], [1.455, 0.755, 0.69], [1.30, 0.752, 0.6985], [1.12, 0.77, 0.66], [1.01, 0.80, 0.60], [0.965, 0.81, 0.58]], 0.0028, { rseg: 6, step: 0.02 });
-  for (const [x, y, z] of [[1.55, 0.75, 0.676]]) tie(rc, [x, y, z], [1, 0, 0], 0.0028, false);
-  cyl(rc, M.rubber, 0.01, 0.008, 0.016, 'x', 0.972, 0.81, 0.58, 12);
+  hose(rc, M.wire, [[2.003, BL.y - 0.006, 0.02], [2.003, BL.y - 0.003, 0.05], [2.0, 0.70, 0.085], [1.992, 0.6775, 0.12], [1.988, 0.6765, 0.25], [1.986, 0.6765, 0.36], [1.972, 0.678, 0.41], [1.93, 0.6785, 0.414], [1.89, 0.675, 0.43], [1.84, 0.655, 0.48], [1.77, 0.636, 0.525], [1.68, 0.627, 0.546], [1.50, 0.622, 0.546], [1.43, 0.612, 0.52], [1.36, 0.603, 0.487], [1.22, 0.602, 0.492], [1.12, 0.62, 0.525], [1.04, 0.64, 0.56], [0.965, 0.65, 0.575]], 0.0028, { rseg: 6, step: 0.02 });
+  for (const x of [1.62, 1.50]) tie(rc, [x, 0.625, 0.546], [1, 0, 0], 0.0028);
+  cyl(rc, M.rubber, 0.01, 0.008, 0.016, 'x', 0.972, 0.6495, 0.575, 12);
 
   // =============================================================== BRAKE SERVO VACUUM HOSE
   const vh = part('br_vachose', 'Brake servo vacuum hose', 'brakes',
     'Carries vacuum from the inlet manifold across the back of the engine bay to the brake servo on the driver\'s side. The one-way valve at the servo end holds enough vacuum for a few assisted stops after the engine is switched off.', root,
     { explode: V(-0.1, 0.42, 0.05) });
   {
-    const m = V(1.313, 0.8145, -0.283), sv = V(1.029, 0.768, 0.318);
-    hose(vh, M.hose, [m, m.clone().add(V(0, 0, -0.03)), [1.302, 0.8135, -0.329], [1.27, 0.811, -0.336], [1.16, 0.805, -0.33], [1.055, 0.80, -0.285], [1.022, 0.80, -0.20], [1.018, 0.80, 0], [1.02, 0.80, 0.16], [1.05, 0.795, 0.255], [1.082, 0.782, 0.30], [1.085, 0.77, 0.316], [1.07, sv.y, sv.z]], 0.0088, { rseg: 10, step: 0.012 });
+    // neck stub on the manifold (engine.js) to the open end of the servo's hose (chassis.js), tucked in behind the ribbed chamber
+    const m = V(1.313, 0.8145, -0.283), e = V(1.232, 0.805, 0.262);
+    hose(vh, M.hose, [m, m.clone().add(V(0, 0, -0.03)), [1.303, 0.8135, -0.33], [1.27, 0.811, -0.341], [1.23, 0.807, -0.328], [1.211, 0.803, -0.28], [1.2105, 0.80, -0.16], [1.2105, 0.80, 0.05], [1.215, 0.801, 0.18], e.clone().add(V(-0.007, -0.0015, -0.03)), e.clone().add(V(0.002, 0, 0.004))], 0.0088, { rseg: 10, step: 0.013 });
     springClamp(vh, m.clone().add(V(0, 0, -0.022)), [0, 0, -1], 0.0088);
-    cyl(vh, M.rubber, 0.0165, 0.0165, 0.007, 'x', sv.x + 0.0025, sv.y, sv.z, 18); cyl(vh, M.plastic, 0.0125, 0.0125, 0.02, 'x', sv.x + 0.015, sv.y, sv.z, 18); cyl(vh, M.plastic, 0.0095, 0.0095, 0.02, 'x', sv.x + 0.032, sv.y, sv.z, 14);
-    for (const z of [-0.12, 0.08]) { const g = og(vh, [1.019, 0.80, z], [0, 0, 1]); ring(g, M.plastic, 0.0088, 0.0112, 0.01, 'y', 0, 0, 0, 14); box(vh, M.plastic, 0.045, 0.006, 0.009, 0.989, 0.80, z); }
+    const g = og(vh, e.clone().add(V(0, 0, -0.004)), [0.15, 0, 1]); cyl(g, M.plastic, 0.0112, 0.0112, 0.032, 'y', 0, 0, 0, 16); for (const y of [-0.013, 0.013]) torus(g, M.plastic, 0.0112, 0.0016, 'y', 0, y, 0, 16, 5);
+    for (const z of [-0.05, 0.07]) { const c = og(vh, [1.2105, 0.80, z], [0, 0, 1]); ring(c, M.plastic, 0.0088, 0.0112, 0.01, 'y', 0, 0, 0, 14); box(vh, M.plastic, 0.03, 0.005, 0.009, 1.235, 0.80, z); }
   }
 
   // =============================================================== animation
