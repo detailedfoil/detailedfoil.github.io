@@ -1550,11 +1550,11 @@ function buildStructure(root, A, tpl) {
       } else {
         const a0 = Math.asin(.092 / .392), rr = [];
         for (let i = 0; i <= 26; i++) {
-          const a = lerp(a0, PI - a0, i / 26), P = (r, z) => [RX + r * Math.cos(a), .33 + r * Math.sin(a), s * z], cut = Math.min(.345, .092 / Math.sin(a));
+          const a = lerp(a0, PI - a0, i / 26), P = (r, z) => { const x = RX + r * Math.cos(a), k = sstep((x + 1.375) / .060); return [x, .33 + r * Math.sin(a), s * lerp(z, .626 + (z - .556) * .30, k)]; }, cut = Math.min(.345, .092 / Math.sin(a)); // steps out ahead of the damper to clear the rear seat
           rr.push([P(.393, .668), P(.392, .640), P(.385, .602), P(.369, .577), P(.347, .566), P(lerp(.347, cut, .5), .563), P(cut, .556)]);
         }
         loft(tower, u, rr, false);
-        for (const a of [.62, 1.02, 2.12, 2.52]) { const c = Math.cos(a), n = Math.sin(a), g = frameGrp(tower, [RX + .362 * c, .33 + .362 * n, .574 * s], V(c, n, 0), V(0, 0, 1)); rbx(g, u, .020, .050, .012, .005, 0, -.022, -.004 * s); }
+        for (const a of [.62, 1.02, 2.12, 2.52]) { const c = Math.cos(a), n = Math.sin(a), g = frameGrp(tower, [RX + .362 * c, .33 + .362 * n, (c > 0 ? .631 : .574) * s], V(c, n, 0), V(0, 0, 1)); rbx(g, u, .020, .050, .012, .005, 0, -.022, -.004 * s); }
         { const g = frameGrp(tower, [RS.dmpU[0], .6605, .610 * s], V(-.18, 1, 0), V(0, 0, 1)); rbx(g, u, .142, .034, .082, .010, 0, .020, 0); } // turret for the damper bracket
       }
     }
