@@ -1,5 +1,6 @@
 // User interface: tabs and panels, part info card, picking, engine sound, adaptive quality.
 import { THREE, M, SYS, SYSTEM_LIST, PARTS, clamp, lerp } from './core.js';
+import * as LOG from './log.js';
 
 const $ = (id) => document.getElementById(id);
 const el = (tag, attrs = {}, kids = []) => {
@@ -134,7 +135,44 @@ export function initUI(APP) {
     ));
     b.appendChild(el('p', { class: 'note', text: 'Drag to spin, pinch or scroll to zoom, two fingers to pan. Tap any part to see what it is.' }));
   };
+  // open the right view for a part, then its card
+  function showPart(p){
+    toggleTab(null);APP.showAll();APP.setGhost(false);view.explodeTarget=0;
+    const id=p.userData.id;
+    if(id.startsWith('eng_')&&/piston|rod|valves|crank|cam(in|ex)/.test(id))go('section');
+    else if(id.startsWith('tr_')&&/gear_|clutch|disc|diff|input|upper|output|selector|release/.test(id))go('gearbox');
+    else if(p.userData.sys==='interior')APP.setSystemVisible('body',false);
+    else if(p.userData.sys!=='body'&&p.userData.sys!=='wheels'){APP.setGhost(true);state.doorTarget.bonnet=1;}
+    const dir=p.userData.sys==='interior'?[.16,.65,-1]:id.startsWith('tr_')?[1,.52,-.7]:[1,.57,.45];
+    APP.focusPart(p,dir);select(p);
+  }
+  const allParts=()=>SYSTEM_LIST.flatMap(([sid])=>SYS[sid].parts.map(p=>({id:p.userData.id,system:SYS[sid].name,name:p.userData.name,specs:p.userData.specs,desc:p.userData.desc,p})));
+  let partsMode='all';
+  function myLog(b){
+    const found=new Map(allParts().map(x=>[x.id,x]));
+    const rank={over:0,soon:1,'':2};
+    const items=LOG.entries().filter(([id])=>found.has(id)).map(([id,e])=>({...found.get(id),e,d:LOG.dueState(e.due)}))
+      .sort((a,c)=>rank[a.d]-rank[c.d]||(a.e.due||'9').localeCompare(c.e.due||'9')||a.name.localeCompare(c.name));
+    const list=el('div',{class:'logs'});
+    for(const x of items){
+      const bits=[x.e.changed&&'Changed '+LOG.nice(x.e.changed),x.e.cost&&'£'+x.e.cost.replace(/^£/,''),x.e.number&&'No. '+x.e.number].filter(Boolean).join(' · ');
+      const d=el('button',{class:'logit'},[el('b',{text:x.name}),el('span',{text:bits||x.system})]);
+      if(x.e.due)d.append(el('em',{class:x.d,text:(x.d==='over'?'Overdue: ':'Due ')+LOG.nice(x.e.due)}));
+      d.addEventListener('click',()=>showPart(x.p));list.append(d);
+    }
+    if(!items.length)list.append(el('p',{class:'note',text:'Nothing logged yet. Tap any part, then Service log.'}));
+    const file=el('input',{type:'file',accept:'.json,application/json',hidden:''});
+    file.addEventListener('change',async()=>{
+      try{const n=await LOG.restore(file.files[0]);toast('Restored '+n+' entries');b.innerHTML='';PANELS.parts(b);}
+      catch{toast('That file is not a log backup');}
+    });
+    b.append(list,row(btn('Back up log',()=>LOG.backup()),btn('Restore',()=>file.click())),file,
+      el('p',{class:'note',text:'Saved only in this browser on this device. Clearing site data removes it, so back it up now and then.'}));
+  }
   PANELS.parts = (b) => {
+    const mode=(id,name)=>btn(name,()=>{partsMode=id;b.innerHTML='';PANELS.parts(b);},partsMode===id?'on':'');
+    b.appendChild(row(mode('all','All '+PARTS.size+' parts'),mode('log','My log'),btn('Download list',()=>LOG.downloadList(allParts()))));
+    if(partsMode==='log'){myLog(b);return;}
     const search = el('input', { id: 'search', type: 'search', placeholder: 'Find a part, e.g. timing belt' });
     b.appendChild(search);
     b.appendChild(row(btn('Show everything', () => { APP.showAll();APP.setGhost(false);view.explodeTarget=0;go('front34');b.innerHTML='';PANELS.parts(b); })));
@@ -155,14 +193,7 @@ export function initUI(APP) {
         const items = el('div', { class: 'items' });
         for (const p of parts) {
           const it = el('div', { class: 'it' + (p.userData.hidden ? ' hid' : '') + (p.userData.removed ? ' rem' : ''), text: p.userData.name });
-          it.addEventListener('click', () => { toggleTab(null);APP.showAll();APP.setGhost(false);view.explodeTarget=0;
-            const id=p.userData.id;
-            if(id.startsWith('eng_')&&/piston|rod|valves|crank|cam(in|ex)/.test(id))go('section');
-            else if(id.startsWith('tr_')&&/gear_|clutch|disc|diff|input|upper|output|selector|release/.test(id))go('gearbox');
-            else if(p.userData.sys==='interior')APP.setSystemVisible('body',false);
-            else if(p.userData.sys!=='body'&&p.userData.sys!=='wheels'){APP.setGhost(true);state.doorTarget.bonnet=1;}
-            const dir=p.userData.sys==='interior'?[.16,.65,-1]:id.startsWith('tr_')?[1,.52,-.7]:[1,.57,.45];
-            APP.focusPart(p,dir);select(p); });
+          it.addEventListener('click', () => showPart(p));
           items.appendChild(it);
         }
         list.appendChild(head); list.appendChild(items);
@@ -414,6 +445,7 @@ export function initUI(APP) {
     const t = $('i-specs'); t.innerHTML = '';
     if (u.specs) for (const [k, v] of Object.entries(u.specs)) t.appendChild(el('tr', {}, [el('td', { text: k }), el('td', { text: v })]));
     const a = $('i-acts'); a.innerHTML = '';
+    logCard(u);
     a.appendChild(btn('Zoom to it', () => APP.focusPart(p)));
     if(u.wire){
       a.appendChild(btn('Show all wires',()=>{closeInfo();APP.setView('flow_wiring');}));
@@ -429,6 +461,26 @@ export function initUI(APP) {
     if(openTab)toggleTab(null);labelView();
   }
   APP.select = select;
+
+  function logCard(u){
+    const box=$('i-log');box.innerHTML='';
+    if(u.wire)return;
+    const id=u.id,form=el('div',{class:'logform'});form.hidden=true;
+    const summary=()=>{
+      const e=LOG.entry(id),d=LOG.dueState(e.due);
+      toggle.textContent=Object.keys(e).length?'Service log'+(e.due?(d==='over'?' · overdue':' · due '+LOG.nice(e.due)):' · saved'):'Service log';
+      toggle.className='btn '+d;
+    };
+    const toggle=btn('Service log',()=>{form.hidden=!form.hidden;});
+    for(const [key,label,type] of LOG.FIELDS){
+      const inp=el(type==='area'?'textarea':'input',{maxlength:500,...(type==='area'?{rows:2}:{type}),...(key==='cost'?{inputmode:'decimal'}:{})});
+      inp.value=LOG.entry(id)[key]||'';
+      inp.addEventListener('input',()=>{if(!LOG.set(id,key,inp.value))toast('This browser is not letting the log save');summary();});
+      form.append(el('label',{},[el('span',{text:label}),inp]));
+    }
+    form.append(el('p',{class:'note',text:'Saves as you type, on this device only.'}));
+    summary();box.append(toggle,form);
+  }
 
   // ------------------------------------------------------------ picking: tap vs drag, hover tooltip
   let down = null;
@@ -484,11 +536,11 @@ export function initUI(APP) {
   document.addEventListener('visibilitychange',()=>{if(document.hidden){state.brake=0;if(!state.shift)state.clutch=0;sound.stop();}});
   // keyboard shortcuts on desktop
   window.addEventListener('keydown', (e) => {
-    if (['INPUT','BUTTON'].includes(e.target.tagName)) return;
+    if (['INPUT','BUTTON','TEXTAREA'].includes(e.target.tagName)) return;
     if (e.key === 'Escape') { closeInfo(); toggleTab(null); }
     if (e.key === ' ') { e.preventDefault(); state.throttle = 0.8; }
   });
-  window.addEventListener('keyup', (e) => { if(e.key===' '&&!['INPUT','BUTTON'].includes(e.target.tagName))state.throttle=0; });
+  window.addEventListener('keyup', (e) => { if(e.key===' '&&!['INPUT','BUTTON','TEXTAREA'].includes(e.target.tagName))state.throttle=0; });
 }
 
 // Five-cylinder engine sound: one 720 degree cycle with five slightly uneven firing pulses, looped and
