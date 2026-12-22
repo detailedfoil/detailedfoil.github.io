@@ -93,7 +93,8 @@ function makeMats() {
   t.board = S({ color: 0x5e554b, metalness: 0, roughness: 0.95 });
   t.alu = ds(M.alu);
   t.plasticDS = ds(M.plastic);
-  t.liner = S({ color: 0x1a1b1c, metalness: 0, roughness: 0.92, side: THREE.DoubleSide });
+  t.liner = S({ color: 0x1b1c1e, metalness: 0, roughness: 0.78, side: THREE.DoubleSide });
+  t.tray = S({ color: 0x232527, metalness: 0, roughness: 0.62, side: THREE.DoubleSide }); // black moulded plastic seen from below
   t.green = S({ color: 0x2f6b3c, metalness: 0.1, roughness: 0.5 });
   t.white = S({ color: 0xd8d6cf, metalness: 0, roughness: 0.6 });
   return t;
@@ -240,6 +241,76 @@ function bush(p, rIn, rOut, len, axis, x, y, z, eye = M.steelDark) {
   ring(p, eye, rOut, rOut + 0.004, len, axis, x, y, z, 24);
   ring(p, M.rubber, rIn + 0.003, rOut, len * 0.92, axis, x, y, z, 24);
   ring(p, M.steel, rIn, rIn + 0.003, len * 1.08, axis, x, y, z, 14);
+}
+
+
+// ---- pressed panels, castings and mouldings
+// closed outline from corners [[a, b, radius], ...], n points round each corner
+function roundPoly(pts, n = 4) {
+  const out = [], N = pts.length;
+  for (let i = 0; i < N; i++) {
+    const [px, py, r = 0] = pts[i], a = pts[(i + N - 1) % N], b = pts[(i + 1) % N];
+    let ax = a[0] - px, ay = a[1] - py, bx = b[0] - px, by = b[1] - py;
+    const la = Math.hypot(ax, ay), lb = Math.hypot(bx, by); ax /= la; ay /= la; bx /= lb; by /= lb;
+    const half = Math.acos(clamp(ax * bx + ay * by, -1, 1)) / 2;
+    const t = Math.min(r / Math.tan(half), la * 0.49, lb * 0.49);
+    for (let k = 0; k < n; k++) { // quadratic corner: close to an arc and never overshoots
+      const u = n === 1 ? 0.5 : k / (n - 1), w0 = (1 - u) ** 2, w2 = u * u;
+      out.push([px + ax * t * w0 + bx * t * w2, py + ay * t * w0 + by * t * w2]);
+    }
+  }
+  return out;
+}
+// closed outline moved inwards by d (outwards if negative)
+function inset(pts, d) {
+  const N = pts.length; let area = 0;
+  for (let i = 0; i < N; i++) { const a = pts[i], b = pts[(i + 1) % N]; area += a[0] * b[1] - b[0] * a[1]; }
+  const sg = area > 0 ? 1 : -1, out = [];
+  for (let i = 0; i < N; i++) {
+    let j = i, k = i;
+    do j = (j + N - 1) % N; while (j !== i && Math.hypot(pts[j][0] - pts[i][0], pts[j][1] - pts[i][1]) < 1e-6);
+    do k = (k + 1) % N; while (k !== i && Math.hypot(pts[k][0] - pts[i][0], pts[k][1] - pts[i][1]) < 1e-6);
+    let ax = pts[i][0] - pts[j][0], ay = pts[i][1] - pts[j][1], bx = pts[k][0] - pts[i][0], by = pts[k][1] - pts[i][1];
+    const la = Math.hypot(ax, ay), lb = Math.hypot(bx, by); ax /= la; ay /= la; bx /= lb; by /= lb;
+    let nx = -(ay + by), ny = ax + bx; const l = Math.hypot(nx, ny) || 1; nx /= l; ny /= l;
+    const c = Math.max(0.5, -ay * nx + ax * ny);
+    out.push([pts[i][0] + sg * nx * d / c, pts[i][1] + sg * ny * d / c]);
+  }
+  return out;
+}
+// skin joining rings of equal point count. `hard` splits the shading between bands (pressed edges)
+function loftGeo(rings, closed = true, hard = false) {
+  const n = rings[0].length, m = closed ? n : n - 1, pos = [], idx = [];
+  const put = (q) => { pos.push(q[0], q[1], q[2]); };
+  const band = (a0, b0) => { for (let i = 0; i < m; i++) { const j = (i + 1) % n; idx.push(a0 + i, a0 + j, b0 + j, a0 + i, b0 + j, b0 + i); } };
+  if (hard) for (let k = 0; k < rings.length - 1; k++) { const o = pos.length / 3; rings[k].forEach(put); rings[k + 1].forEach(put); band(o, o + n); }
+  else { rings.forEach((r) => r.forEach(put)); for (let k = 0; k < rings.length - 1; k++) band(k * n, (k + 1) * n); }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array((pos.length / 3) * 2), 2));
+  g.setIndex(idx); g.computeVertexNormals();
+  return g;
+}
+const loft = (p, mat, rings, closed, hard) => addMesh(p, loftGeo(rings, closed, hard), mat);
+// outlines below are [x, z] in plan; `lift` makes a ring of them at height y
+const lift = (pts, y) => pts.map(([x, z]) => [x, y, z]);
+// flat sheet at height y with holes, seen from both sides (use a double-sided material)
+function sheetY(p, mat, out, holes, y) {
+  const f = ([x, z]) => [x, -z];
+  const g = new THREE.ShapeGeometry(shape(out.map(f), holes.map((h) => h.map(f))), 4);
+  g.rotateX(-PI / 2);
+  return addMesh(p, g, mat, 0, y, 0);
+}
+// pressed island on a panel: sloping wall from the outline at y0 to a flat face at y1
+function padY(p, mat, out, y0, y1, d = 0.004, holes = []) {
+  const top = inset(out, d);
+  loft(p, mat, [lift(out, y0), lift(top, y1)], true);
+  sheetY(p, mat, top, holes, y1);
+}
+const rectP = (x0, x1, z0, z1, r = 0.006, n = 3) => roundPoly([[x0, z0, r], [x1, z0, r], [x1, z1, r], [x0, z1, r]], n);
+// flanged screw or push fixing seen from below
+function fixing(p, x, y, z, r = 0.009, mat = M.steelDark) {
+  cyl(p, mat, r, r, 0.003, 'y', x, y, z, 12); cyl(p, mat, r * 0.52, r * 0.58, 0.004, 'y', x, y - 0.0032, z, 6);
 }
 
 // ---------------------------------------------------------------- templates (built once, cloned per corner)
@@ -1057,6 +1128,163 @@ function buildRearSubframe(root, A) {
   }
 }
 
+// Undertray, lower crossmember and the baffle behind the bumper lip. The outline, fixing points, grille, louvres and
+// drain flap follow the factory underside view of the petrol five-cylinder car; its widths are scaled from the two
+// dimensions given for the sister tray. Bumper lip shapes belong to the body module.
+function buildUndertray(root, front) {
+  const t = part('ch_undershield', 'Engine undertray', 'chassis',
+    'Ribbed plastic tray that shields the bottom of the engine from water and stones and smooths the air under the car. Seven screws hold it. The small flap opens to drain the engine oil without taking the whole tray off.', root,
+    { explode: V(0.02, -0.45, 0), specs: SP({ Fixings: '3 at the front, 1 each side, 2 at the rear' }) });
+  const m = T.tray, yF = 0.171, yP = 0.150;
+  const outer = roundPoly([[1.880, 0.455, 0.05], [1.835, 0.528, 0.07], [1.728, 0.556, 0.03], [1.655, 0.553, 0.02], [1.630, 0.500, 0.03], [1.598, 0.482, 0.03],
+    [1.422, 0.480, 0.012], [1.420, 0.418, 0.02], [1.366, 0.322, 0.04], [1.290, 0.284, 0.05], [1.134, 0.275, 0.014],
+    [1.134, -0.281, 0.014], [1.196, -0.291, 0.04], [1.246, -0.356, 0.04], [1.300, -0.408, 0.03], [1.334, -0.430, 0.02], [1.341, -0.482, 0.014],
+    [1.598, -0.490, 0.03], [1.630, -0.508, 0.03], [1.655, -0.559, 0.02], [1.728, -0.562, 0.03], [1.835, -0.535, 0.07], [1.880, -0.462, 0.05]], 4);
+  const pan = roundPoly([[1.820, 0.468, 0.055], [1.470, 0.463, 0.06], [1.432, 0.424, 0.04], [1.384, 0.334, 0.05], [1.300, 0.272, 0.06], [1.214, 0.238, 0.05],
+    [1.214, -0.222, 0.05], [1.247, -0.296, 0.04], [1.374, -0.350, 0.04], [1.392, -0.418, 0.04], [1.450, -0.470, 0.05], [1.820, -0.476, 0.055]], 5);
+  // turned-up edge all round, flange, rounded step and sunken floor
+  loft(t, m, [lift(outer, yF + 0.014), lift(inset(outer, 0.0015), yF + 0.002), lift(inset(outer, 0.004), yF)], true);
+  sheetY(t, m, inset(outer, 0.004), [pan], yF);
+  const p1 = inset(pan, 0.004), p2 = inset(pan, 0.011), floorO = inset(pan, 0.016);
+  loft(t, m, [lift(pan, yF), lift(p1, yF - 0.004), lift(p2, yP + 0.003), lift(floorO, yP)], true);
+  const holes = [];
+  // cooling grille on the gearbox side: three rows of three
+  for (const [x0, x1] of [[1.776, 1.803], [1.734, 1.765], [1.692, 1.723]]) for (const [z0, z1] of [[-0.169, -0.057], [-0.286, -0.173], [-0.400, -0.290]]) {
+    const h = rectP(x0, x1, z0, z1, 0.005, 2); holes.push(h);
+    loft(t, m, [lift(h, yP), lift(inset(h, 0.001), yP + 0.012)], true);
+  }
+  // four louvres by the exhaust side
+  [[1.330, 0.262], [1.301, 0.257], [1.272, 0.251], [1.243, 0.245]].forEach(([x, z1]) => {
+    holes.push(rectP(x - 0.007, x + 0.007, 0.147, z1, 0.003, 2));
+    box(t, m, 0.021, 0.0018, z1 - 0.147, x + 0.001, yP - 0.0005, (z1 + 0.147) / 2, 0, 0, 0.42);
+  });
+  // drain holes
+  for (const [x, z, r] of [[1.785, 0.324, 0.011], [1.752, 0.175, 0.011], [1.784, 0.024, 0.009]]) { holes.push(circlePts(x, z, r, 14)); lathe(t, m, [[r, yP], [r - 0.0015, yP + 0.007]], 'y', x, 0, z, 14); }
+  sheetY(t, m, floorO, holes, yP);
+  // pressed ribs, front scallops, rear stiffeners
+  padY(t, m, rectP(1.352, 1.681, 0.117, 0.145, 0.013, 4), yP, yP - 0.008, 0.005);
+  padY(t, m, rectP(1.424, 1.681, -0.254, -0.226, 0.013, 4), yP, yP - 0.008, 0.005);
+  for (const z of [0.371, 0.275, 0.181, 0.0865, -0.0085]) padY(t, m, rectP(1.822, 1.841, z - 0.025, z + 0.025, 0.006, 2), yF, yP + 0.002, 0.005);
+  for (const z of [0.235, 0.157, 0.078, 0.001, -0.077, -0.157, -0.232]) padY(t, m, rectP(1.139, 1.206, z - 0.031, z + 0.031, 0.007, 3), yF, yF - 0.008, 0.004);
+  padY(t, m, rectP(1.846, 1.851, -0.47, 0.02, 0.002, 2), yF, yF - 0.004, 0.0015);
+  // drain flap, proud of the floor with a dark shadow gap round it
+  const flap = rectP(1.2495, 1.4175, -0.323, -0.207, 0.016, 4);
+  loft(t, m, [lift(inset(flap, -0.004), yP), lift(inset(flap, -0.002), yP - 0.006), lift(inset(flap, 0.0005), yP - 0.0065), lift(inset(flap, 0.001), yP - 0.003)], true);
+  padY(t, m, inset(flap, 0.0035), yP - 0.0025, yP - 0.0085, 0.002);
+  cyl(t, M.plasticGrey, 0.0085, 0.0085, 0.002, 'y', 1.380, yP - 0.009, -0.2495, 16);
+  for (const z of [-0.226, -0.304]) fixing(t, 1.265, yP - 0.009, z, 0.007, M.plasticGrey);
+  // small water slots in the flange next to the flap
+  for (const [x0, x1, z0, z1] of [[1.339, 1.362, -0.366, -0.334], [1.345, 1.366, -0.433, -0.400]]) sheetY(t, M.rubber, rectP(x0, x1, z0, z1, 0.004, 2), [], yF - 0.0006);
+  // front tabs reach up to the lower crossmember; side and rear tabs are part of the flange
+  for (const z of [0.4065, 0.0545, -0.343]) {
+    const o = roundPoly([[1.858, z - 0.030, 0.008], [1.858, z + 0.030, 0.008], [1.900, z + 0.019, 0.010], [1.900, z - 0.019, 0.010]], 3);
+    loft(t, m, [lift(inset(o, -0.003), yF + 0.006), lift(o, yF - 0.004)], true); sheetY(t, m, o, [], yF - 0.004);
+    fixing(t, 1.884, yF - 0.0055, z);
+  }
+  for (const s of [1, -1]) {
+    padY(t, m, rectP(1.657, 1.704, Math.min(s * 0.516, s * 0.550), Math.max(s * 0.516, s * 0.550), 0.008, 3), yF, yF - 0.004, 0.003);
+    fixing(t, 1.678, yF - 0.0055, s * 0.534);
+    fixing(t, 1.162, yF - 0.0015, s * 0.2655);
+    ring(t, m, 0.011, 0.019, 0.004, 'y', 1.162, yF - 0.002, s * 0.2655, 18);
+  }
+
+  // ---- lower crossmember under the radiator, with its row of lightening slots
+  const slots = [], cx0 = 1.893, cx1 = 1.948;
+  for (let i = 0; i < 9; i++) slots.push(rectP(1.925, 1.940, -0.405 + i * 0.09 - 0.03, -0.405 + i * 0.09 + 0.03, 0.005, 3));
+  for (let i = 0; i < 6; i++) slots.push(rectP(1.902, 1.912, -0.36 + i * 0.145 - 0.05, -0.36 + i * 0.145 + 0.05, 0.004, 3));
+  const cm = rectP(cx0, cx1, -0.478, 0.478, 0.008, 3);
+  sheetY(front, T.paintDS, cm, slots, 0.186);
+  loft(front, T.paintDS, [lift(cm, 0.186), lift(inset(cm, 0.002), 0.205), lift(inset(cm, 0.012), 0.209), lift(inset(cm, 0.013), 0.248)], true);
+  sheetY(front, T.paintDS, inset(cm, 0.013), [], 0.248);
+
+  // ---- baffle between the bumper lip and the crossmember, running round to the wheel arch liners
+  const bf = part('ch_airbaffle', 'Front air baffle', 'chassis',
+    'Flat plastic panel that closes the gap between the bottom edge of the bumper and the undertray, so air is pushed through the radiator instead of being lost underneath.', root,
+    { explode: V(0.2, -0.3, 0) });
+  const back = [[1.944, 0], [1.944, 0.16], [1.944, 0.32], [1.944, 0.45], [1.934, 0.492], [1.886, 0.514], [1.830, 0.553], [1.768, 0.573], [1.716, 0.585], [1.702, 0.625], [1.702, 0.69], [1.702, 0.75], [1.702, 0.795]];
+  const fz = [0, 0.15, 0.29, 0.40, 0.47, 0.53, 0.585, 0.635, 0.68, 0.72, 0.755, 0.785, 0.81];
+  const rows = [];
+  for (const s of [1, -1]) {
+    const F2 = fz.map((z, i) => {
+      const f = skinFront(0.25, z / 0.95) ?? 1.8;
+      return [Math.max(back[i][0] + 0.008, Math.min(2.040, f - 0.104)), lerp(0.158, 0.214, sstep((z - 0.50) / 0.17)), z];
+    });
+    const B2 = back.map(([x, z]) => [x, lerp(0.186, 0.212, sstep((z - 0.45) / 0.14)), z]);
+    const n = fz.length - 1;
+    const g = gridGeo(n, 3, (i, j) => { const u = j / 3, a = F2[i], b = B2[i], v = u * u * (3 - 2 * u); return [lerp(a[0], b[0], u), lerp(a[1], b[1], v), s * lerp(a[2], b[2], u)]; });
+    addMesh(bf, g, T.tray);
+    // shallow pressed recess at each corner
+    const o = rectP(1.905, 1.962, Math.min(s * 0.565, s * 0.625), Math.max(s * 0.565, s * 0.625), 0.012, 4);
+    padY(bf, T.tray, o, 0.212, 0.203, 0.005);
+    for (const [x, z, y] of [[1.985, 0.30, 0.168], [1.72, 0.70, 0.2115]]) fixing(bf, x, y, s * z, 0.008, M.plastic);
+  }
+  fixing(bf, 2.0, 0.166, 0, 0.008, M.plastic);
+}
+
+// Moulded wheel arch liners. The front pair wrap the arch and turn in behind the wheel, with a gap for the strut and
+// driveshaft; the rear pair cover the arch outside the steel wheel housing.
+function buildLiner(root, front, s) {
+  const key = (front ? 'f' : 'r') + (s > 0 ? 'r' : 'l'), cx = front ? FX : RX, cy = 0.33;
+  const g = part('ch_liner_' + key, (front ? 'Front' : 'Rear') + ' wheel arch liner, ' + (s > 0 ? 'right' : 'left'), 'chassis',
+    front ? 'Smooth moulded plastic liner that keeps water, stones and road dirt out of the engine bay and off the inner wing. Screws hold it round the edge of the arch, and the gap in the middle clears the strut and the driveshaft.'
+      : 'Moulded plastic liner that stops stones and spray hitting the inside of the rear wing. Push-in fixings hold it round the edge of the arch.', root, { explode: V(0, 0.1, s * 0.48) });
+  const m = T.liner, zo = (a) => skinW(cx + 0.38 * Math.cos(a), cy + 0.38 * Math.sin(a)) || 0.85;
+  const P = (a, r, z) => [cx + r * Math.cos(a), cy + r * Math.sin(a), s * z];
+  // section from the lip inwards: [radius, depth behind the skin]; the first two points sit behind the wing flange
+  const lip = [[0.3775, 0.016], [0.379, 0.034], [0.3855, 0.055], [0.389, 0.10], [0.3895, 0.15]];
+  const a0 = front ? -0.325 : 0.02, a1 = front ? PI + 0.345 : PI + 0.36;
+  const edge = (a) => { const w = zo(a); return lip.map(([r, d]) => P(a, r, w - d)); };
+  if (!front) {
+    const n = 34;
+    loft(g, m, Array.from({ length: n + 1 }, (_, i) => { const a = lerp(a0, a1, i / n), e = edge(a); return [...e, P(a, 0.3885, 0.650), P(a, 0.380, 0.618)]; }), false);
+  } else {
+    // wall depth: tucked under the side member low down, clear of the battery box and side member higher up
+    const zw = (y) => lerp(0.505, 0.566, sstep((y - 0.335) / 0.105));
+    // inner edge of the wall: down each side of the strut gap, then out along a slope above the lower arm
+    const cutF = [[0.098, 0.39], [0.104, 0.25], [0.126, 0.10], [0.168, 0.0], [0.212, -0.075], [0.31, -0.095]], cutR = [[-0.098, 0.39], [-0.108, 0.13], [-0.158, -0.010], [-0.272, -0.082], [-0.34, -0.12]];
+    const rCut = (a, c) => { // distance along angle a to the cut line
+      const ux = Math.cos(a), uy = Math.sin(a);
+      for (let i = 0; i < c.length - 1; i++) {
+        const [x0, y0] = c[i], [x1, y1] = c[i + 1], ex = x1 - x0, ey = y1 - y0, den = ux * ey - uy * ex; if (Math.abs(den) < 1e-9) continue;
+        const r = (x0 * ey - y0 * ex) / den, k = (x0 * uy - y0 * ux) / den; if (r > 0 && k >= -1e-6 && k <= 1 + 1e-6) return r;
+      }
+      return 0.33;
+    };
+    const half = (from, to, c, n) => {
+      const rings = [];
+      for (let i = 0; i <= n; i++) {
+        const a = lerp(from, to, i / n), rc = Math.min(0.345, rCut(a, c)), e = edge(a), sy = Math.sin(a);
+        const zi = (r) => zw(cy + r * sy);
+        const row = [...e, P(a, 0.3885, zi(0.3885) + 0.045), P(a, 0.382, zi(0.382) + 0.018), P(a, 0.366, zi(0.366) + 0.003)];
+        for (const u of [0, 0.34, 0.67, 1]) { const r = lerp(0.350, rc, u); row.push(P(a, r, zi(r))); }
+        const rl = rc, q = P(a, rl - 0.002, zi(rl) - 0.012); row.push(q); // turned-back edge
+        rings.push(row);
+      }
+      loft(g, m, rings, false);
+    };
+    const gap = Math.acos(0.098 / 0.3895);
+    half(a0, gap, cutF, 14); half(a1, PI - gap, cutR, 14);
+    // narrow bridge over the top of the strut gap
+    loft(g, m, Array.from({ length: 7 }, (_, i) => { const a = lerp(gap, PI - gap, i / 6), e = edge(a); return [...e, P(a, 0.389, 0.665), P(a, 0.386, 0.655)]; }), false);
+    // moulded relief on the walls
+    for (const [x, y, w, h, r] of [[0.205, 0.165, 0.075, 0.115, 0.014], [-0.255, 0.115, 0.030, 0.20, 0.014], [-0.165, 0.255, 0.085, 0.032, 0.014]]) {
+      const o = roundPoly([[x - w / 2, y - h / 2, r], [x + w / 2, y - h / 2, r], [x + w / 2, y + h / 2, r], [x - w / 2, y + h / 2, r]], 4), i2 = inset(o, 0.006);
+      const at = (q, d) => [cx + q[0], cy + q[1], s * (zw(cy + q[1]) + d)];
+      loft(g, m, [o.map((q) => at(q, -0.001)), i2.map((q) => at(q, 0.006)), inset(i2, Math.min(w, h) * 0.3).map((q) => at(q, 0.0065))], true);
+    }
+    // two inner fixings by the strut gap
+    for (const [x, y] of [[0.122, 0.135], [-0.122, 0.105]]) { const z = zw(cy + y); cyl(g, M.plastic, 0.009, 0.009, 0.004, 'z', cx + x + Math.sign(x) * 0.012, cy + y, s * (z + 0.002), 12); }
+    // short return to the sill
+    box(g, m, 0.030, 0.003, 0.055, cx + 0.379 * Math.cos(a1) - 0.012, cy + 0.379 * Math.sin(a1), s * (zo(a1) - 0.055));
+  }
+  // fixings round the lip
+  const list = front ? [-0.26, -0.02, 0.36, 0.86, 2.28, 2.80, 3.16, 3.42] : [0.35, 0.85, 1.35, 1.80, 2.30, 2.80, 3.20, 3.42];
+  for (const a of list) {
+    const q = P(a, 0.3835, zo(a) - 0.052), h = frameGrp(g, q, V(-Math.cos(a), -Math.sin(a), 0));
+    cyl(h, M.plastic, 0.0085, 0.0085, 0.003, 'y', 0, 0.001, 0, 12); cyl(h, M.plasticGrey, 0.0045, 0.005, 0.003, 'y', 0, 0.003, 0, 6);
+  }
+}
+
 // Body-in-white and underfloor. A separate rail on each side leaves the
 // exhaust tunnel open. Arch liners are annular segments, not solid wheels.
 function buildStructure(root,A,tpl) {
@@ -1078,19 +1306,7 @@ function buildStructure(root,A,tpl) {
     }
     for(const x of [FX,RX]){
       const front=x>0;
-      const liner=p('liner_'+(front?'f':'r')+key,(front?'Front':'Rear')+' wheel arch liner, '+side,'A curved splash shield keeps water, stones and road dirt away from the inner wing.',0,.1,.48*s);
-      const arc=(r,i)=>[r*Math.cos(-.27+i*3.68/38),r*Math.sin(-.27+i*3.68/38)];
-      const points=Array.from({length:39},(_,i)=>arc(.377,i)).concat(Array.from({length:39},(_,i)=>arc(.367,38-i)));
-      extrude(liner,T.liner,shape(points),.277,'z',x,.33,s*.727);
-      // Close the light leak behind the outer lip, leaving the hub and
-      // driveshaft open. The backing follows the liner back to the sill.
-      const backing=Array.from({length:39},(_,i)=>arc(.377,i)).concat(Array.from({length:39},(_,i)=>arc(.282,38-i)));
-      extrude(liner,T.liner,shape(backing),.014,'z',x,.33,s*.59);
-      for(let i=1;i<38;i+=6){
-        const [dx,dy]=arc(.372,i);
-        cyl(liner,M.plastic,.006,.006,.005,'z',x+dx,.33+dy,s*.853,8);
-      }
-      keepInside(liner,.008);   // the body tapers in behind the rear wheels
+      buildLiner(root, front, s);
       const tower=p('tower_'+(front?'f':'r')+key,(front?'Front strut tower':'Rear wheel housing')+', '+side,'Pressed panels tie the suspension mount to the load-bearing shell.',0,.18,.29*s);
       if(front){
         lathe(tower,M.paintInner,[[.074,.701],[.126,.677],[.138,.694],[.112,.813],[.084,.836],[.029,.837],[.03,.828],[.079,.825],[.102,.807],[.125,.694],[.074,.701]],'y',1.30,0,s*.56,32);
@@ -1121,26 +1337,7 @@ function buildStructure(root,A,tpl) {
     box(front,M.paintInner,.049,.437,.05,1.962,.494,s*.449);
     for(let j=0;j<4;j++)bolt(front,M.zinc,.005,.005,'y',1.953,.732,s*(.065+.149*j));
   }
-  const tray=p('undershield','Engine undertray','The removable plastic undertray protects the bottom of the powertrain. Removing it reveals the oil sump, drain plug and the lower subframe.',.09,-.45,0);
-  const path=[[.996,-.47],[1.669,-.515],[1.878,-.638],[2.048,-.538],[2.066,0],[2.048,.538],[1.878,.638],[1.669,.515],[.996,.47]];
-  const holes=[];
-  for(let s of [-1,1])for(let i=0;i<4;i++){
-    const z=s*(.17+.069*i);
-    holes.push([[1.66,z-.019],[1.767,z-.019],[1.767,z+.019],[1.66,z+.019]]);
-  }
-  extrude(tray,M.underseal,shape(path,holes),.012,'y',0,.137,0);
-  for(let i=-5;i<=5;i++)rbx(tray,M.underseal,.562,.013,.019,.004,1.34,.129,i*.079);
-  for(let s of [-1,1])for(let x of [1.057,1.461,1.81,2.014])bolt(tray,M.zinc,.0045,.006,'y',x,.127,s*.457);
-  // Shaped lower valance and side returns connect the tray to the radiator support.
-
-  for(const side of [-1,1]){
-    rbx(tray,M.underseal,.391,.075,.018,.007,1.859,.17,side*.521);
-    rbx(front,M.trim,.274,.022,.161,.008,1.869,.219,side*.624,0,side*.34,0);
-    rbx(front,M.underseal,.044,.185,.248,.018,1.85,.292,side*.576);
-    for(const x of [1.08,1.46])box(front,M.underseal,.073,.083,.038,x,.178,side*.454);
-  }
-  // The tray and lower trims tuck in behind the rounded front corners.
-  keepBehind(tray,.06,.215); keepBehind(front,.02,.215);
+  buildUndertray(root, front);
   const rear=p('rear','Rear floor and spare wheel well','A recessed tray below the boot carpet contains the compact spare. The rear bumper reinforcement sits behind the tailgate sill.',-.14,-.18,0);
   rbx(rear,M.underseal,.904,.055,1.132,.019,-1.69,.381,0);
   rbx(rear,M.underseal,.57,.06,1.221,.024,-1.04,.423,0);
