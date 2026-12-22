@@ -119,6 +119,270 @@ function pulley(p, mat, r, width, teeth, x, y, z, { holes = 0, hub = 0.016, flan
 }
 const rotZ = (pts, a) => pts.map(([x, y]) => [x * Math.cos(a) - y * Math.sin(a), x * Math.sin(a) + y * Math.cos(a)]);
 
+// ---------------------------------------------------------------- casting and moulding helpers
+const v3sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
+const v3crs = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+const v3dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+const v3len = (a) => Math.hypot(a[0], a[1], a[2]);
+const v3nrm = (a) => { const l = v3len(a) || 1; return [a[0] / l, a[1] / l, a[2] / l]; };
+// Smooth skin through a row of rings (arrays of [x,y,z], equal counts). Ring points listed in
+// `crease` keep a hard edge. caps: 1 start, 2 end, 3 both. inside: true faces the skin inwards.
+function skin(p, mat, rings, { crease = [], caps = 3, closed = true, inside = false } = {}) {
+  const m = rings.length, n = rings[0].length, hard = new Set(crease), pos = [], nor = [], uv = [];
+  const at = (i, k) => rings[i][((k % n) + n) % n];
+  const along = (i, k) => v3sub(at(Math.min(m - 1, i + 1), k), at(Math.max(0, i - 1), k));
+  const mid = rings.map((r) => r.reduce((a, q) => [a[0] + q[0] / n, a[1] + q[1] / n, a[2] + q[2] / n], [0, 0, 0]));
+  const normal = (i, k, side) => {
+    const kk = closed ? k : clamp(k, 0, n - 1), lo = !closed && kk === 0, hi = !closed && kk === n - 1;
+    const h = hard.has(((kk % n) + n) % n);
+    let u = v3sub(at(i, (h && side < 0) || hi ? kk : kk + 1), at(i, (h && side > 0) || lo ? kk : kk - 1));
+    if (v3len(u) < 1e-7) u = v3sub(at(i, kk + 1), at(i, kk - 1));
+    return v3nrm(v3crs(u, along(i, kk)));
+  };
+  let turn = 0;
+  for (let i = 0; i < m; i++) for (let k = 0; k < n; k++) turn += v3dot(normal(i, k, 1), v3sub(at(i, k), mid[i]));
+  const s = (turn < 0 ? -1 : 1) * (inside ? -1 : 1);
+  const tri = (P, N) => { for (const j of s > 0 ? [0, 1, 2] : [0, 2, 1]) { pos.push(...P[j]); nor.push(N[j][0] * s, N[j][1] * s, N[j][2] * s); uv.push(0, 0); } };
+  const last = closed ? n : n - 1;
+  for (let i = 0; i < m - 1; i++) for (let k = 0; k < last; k++) {
+    const A = at(i, k), B = at(i, k + 1), C = at(i + 1, k + 1), D = at(i + 1, k);
+    const nA = normal(i, k, 1), nB = normal(i, k + 1, -1), nC = normal(i + 1, k + 1, -1), nD = normal(i + 1, k, 1);
+    tri([A, B, C], [nA, nB, nC]); tri([A, C, D], [nA, nC, nD]);
+  }
+  const cap = (i, dir) => {
+    let q = [0, 0, 0]; for (let k = 0; k < n; k++) { const c = v3crs(v3sub(at(i, k), mid[i]), v3sub(at(i, k + 1), mid[i])); q = [q[0] + c[0], q[1] + c[1], q[2] + c[2]]; }
+    const t = v3sub(mid[Math.min(m - 1, i + 1)], mid[Math.max(0, i - 1)]), f = v3dot(q, t) * dir < 0 ? -1 : 1, N = v3nrm([q[0] * f, q[1] * f, q[2] * f]);
+    for (let k = 0; k < n; k++) for (const P of f > 0 ? [mid[i], at(i, k), at(i, k + 1)] : [mid[i], at(i, k + 1), at(i, k)]) { pos.push(...P); nor.push(...N); uv.push(0, 0); }
+  };
+  if (caps & 1) cap(0, -1);
+  if (caps & 2) cap(m - 1, 1);
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
+  g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+  return addMesh(p, g, mat);
+}
+// superellipse ring in 2D: n = 2 is an ellipse, larger n squares it off
+const sup = (a, b, e, n = 20, a0 = 0) => Array.from({ length: n }, (_, i) => {
+  const t = a0 + (i / n) * Math.PI * 2, c = Math.cos(t), s = Math.sin(t);
+  return [Math.sign(c) * a * Math.abs(c) ** (2 / e), Math.sign(s) * b * Math.abs(s) ** (2 / e)];
+});
+// carry a 2D ring into space: origin + u*U + v*W
+const ringAt = (o, U, W, pts) => pts.map(([u, v]) => [o[0] + u * U[0] + v * W[0], o[1] + u * U[1] + v * W[1], o[2] + u * U[2] + v * W[2]]);
+// a group whose local x, y and z axes point along X, Y and X x Y
+function plane(p, o, X, Y) {
+  const g = grp(p, ...o), x = v3nrm(X), z = v3nrm(v3crs(X, Y)), y = v3crs(z, x);
+  g.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(V(...x), V(...y), V(...z)));
+  return g;
+}
+const mix2 = (A, B, t) => A.map((a, i) => [lerp(a[0], B[i][0], t), lerp(a[1], B[i][1], t)]);
+const ease = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
+// polygon with rounded corners: [[x, y, radius], ...]
+function roundPoly(pts, seg = 4, r0 = 0) {
+  const out = [], n = pts.length;
+  for (let i = 0; i < n; i++) {
+    const [x, y, rr = r0] = pts[i], A = pts[(i + n - 1) % n], B = pts[(i + 1) % n];
+    const a = [A[0] - x, A[1] - y], b = [B[0] - x, B[1] - y], la = Math.hypot(...a), lb = Math.hypot(...b);
+    const co = clamp((a[0] * b[0] + a[1] * b[1]) / (la * lb), -1, 1), half = Math.acos(co) / 2;
+    const d = Math.min(rr / Math.tan(half), la * 0.49, lb * 0.49);
+    if (rr <= 0 || half > 1.55) { out.push([x, y]); continue; }
+    const p1 = [x + (a[0] / la) * d, y + (a[1] / la) * d], p2 = [x + (b[0] / lb) * d, y + (b[1] / lb) * d];
+    for (let k = 0; k <= seg; k++) { const t = k / seg, u = 1 - t; out.push([u * u * p1[0] + 2 * u * t * x + t * t * p2[0], u * u * p1[1] + 2 * u * t * y + t * t * p2[1]]); }
+  }
+  return out;
+}
+// raised VOLVO lettering: local x to the right, y up, z out of the face; width of the word w
+function volvo(p, mat, w, depth, x = 0, y = 0, z = 0) {
+  const g = grp(p, x, y, z), k = w / 5.02;
+  const Vee = [[0, 1], [0.44, 1], [0.44, 0.86], [0.37, 0.86], [0.55, 0.36], [0.72, 0.86], [0.63, 0.86], [0.63, 1], [1.0, 1], [1.0, 0.86], [0.94, 0.86], [0.62, 0], [0.4, 0], [0.07, 0.86], [0, 0.86]];
+  const Ell = [[0, 1], [0.46, 1], [0.46, 0.86], [0.36, 0.86], [0.36, 0.15], [0.62, 0.15], [0.68, 0.42], [0.84, 0.42], [0.82, 0], [0, 0], [0, 0.14], [0.1, 0.14], [0.1, 0.86], [0, 0.86]];
+  const put = (pts, ox, holes = []) => extrude(g, mat, shape(pts.map(([a, b]) => [(ox + a - 2.51) * k, (b - 0.5) * k]), holes.map((h) => h.map(([a, b]) => [(ox + a - 2.51) * k, (b - 0.5) * k]))), depth, 'z', 0, 0, depth / 2);
+  const Oh = (ox) => put(circlePts(0.52, 0.5, 0.52, 20).map(([a, b]) => [a, b]), ox, [circlePts(0, 0, 1, 14).map(([a, b]) => [0.52 + a * 0.21, 0.5 + b * 0.33])]);
+  put(Vee, 0); Oh(1.0); put(Ell, 2.12); put(Vee, 2.95); Oh(3.98);
+  return g;
+}
+
+// ---------------------------------------------------------------- inlet side
+// The joint between the two manifold halves, the runner centres, the throttle mouth and the height limit
+// are fixed points shared with bay.js. Shapes follow the factory illustrations; sections are reconstructed.
+export const INLET_FIX = { F: [0.212, 0.310], ANG: 55 * D2R, MOUTH: [0.16, 0.345, -0.375], TILT: 15 * D2R, RAIL: [0.168, 0.364] };
+function buildInlet(PT) {
+  const { CYLZ } = E, { F, ANG, MOUTH, TILT, RAIL } = INLET_FIX, P = M.plasticCut;
+  const nx = Math.cos(ANG), ny = Math.sin(ANG);
+  const jBolts = [[-0.222, 0.004], [-0.1365, -0.021], [-0.0455, 0.013], [0.0455, 0.013], [0.1365, -0.021], [0.222, 0.004]];
+  // joint outline: x to the car's left, y up the slope towards the engine
+  const outline = (g) => {
+    const xs = [], top = [], bot = [];
+    for (let x = -0.2315; x < 0.232; x += 0.00712) xs.push(x);
+    for (const x of xs) {
+      const ax = Math.abs(x), ear = Math.sqrt(Math.max(0, 0.0105 ** 2 - (ax - 0.222) ** 2));
+      top.push([x, ax < 0.207 ? 0.0275 + g : lerp(0.0275, 0.004 + ear, ease(0.205, 0.224, ax)) + g]);
+      let b = -0.0125;
+      for (const c of CYLZ) { const q = 1 - ((x + c) / 0.0405) ** 2; if (q > 0) b = Math.min(b, -0.0305 * Math.sqrt(q)); }
+      for (const [bx, by] of jBolts) if (by < 0) { const q = 0.0105 ** 2 - (x - bx) ** 2; if (q > 0) b = Math.min(b, by - Math.sqrt(q)); }
+      if (ax > 0.215) b = 0.004 - ear;
+      bot.push([x, b - g]);
+    }
+    return bot.concat(top.reverse());
+  };
+
+  // ===== lower manifold: aluminium casting on the front of the head
+  const low = part('int_lower', 'Lower inlet manifold', 'intake',
+    'Short aluminium casting bolted to the front of the cylinder head. Its five oval ports turn the air from the plastic manifold above into the head, and the fuel injectors spray into it just before the inlet valves.', PT,
+    { explode: V(0.30, 0.02, 0), specs: { Material: 'Cast aluminium', Ports: 'Five, one per cylinder' } });
+  const slope = [-ny, nx, 0], left = [0, 0, -1];
+  const lf = plane(low, [F[0], F[1], 0], left, slope);
+  const ports = CYLZ.map((z) => circlePts(-z, 0, 1, 20).map(([a, b]) => [-z + (a + z) * 0.029, b * 0.0195]));
+  extrude(lf, M.aluCut, shape(outline(0), [...ports, ...jBolts.map(([x, y]) => circlePts(x, y, 0.0033, 6))]), 0.009, 'z', 0, 0, -0.0045);
+  const A0 = [0.124, 0.288], A2 = [F[0] - 0.007 * nx, F[1] - 0.007 * ny], A1 = [0.1853, 0.2722];
+  const duct = (z, a0, b0, a1, b1, n, t0, t1, st) => Array.from({ length: st + 1 }, (_, i) => {
+    const t = lerp(t0, t1, i / st), u = 1 - t;
+    const x = u * u * A0[0] + 2 * u * t * A1[0] + t * t * A2[0], y = u * u * A0[1] + 2 * u * t * A1[1] + t * t * A2[1];
+    const h = Math.atan2(u * (A1[1] - A0[1]) + t * (A2[1] - A1[1]), u * (A1[0] - A0[0]) + t * (A2[0] - A1[0]));
+    return ringAt([x, y, z], [0, 0, 1], [-Math.sin(h), Math.cos(h), 0], sup(lerp(a0, a1, t), lerp(b0, b1, t), 2.3, n));
+  });
+  const bossAng = Math.atan2(RAIL[0] - 0.143, RAIL[1] - 0.305);
+  CYLZ.forEach((z, k) => {
+    skin(low, M.aluCut, duct(z, 0.031, 0.0195, 0.0335, 0.0235, 18, 0, 1, 8), { caps: 0 });
+    skin(low, M.steelDark, duct(z, 0.026, 0.0155, 0.029, 0.0195, 14, 0.25, 1.06, 5), { caps: 1, inside: true });
+    const b = grp(low, 0.1475, 0.3155, z); b.rotation.z = -bossAng;
+    cyl(b, M.aluCut, 0.0098, 0.0125, 0.024, 'y', 0, -0.006, 0, 12);
+    for (const s of [-1, 1]) box(low, M.aluCut, 0.05, 0.004, 0.0045, 0.172, 0.262, z + s * 0.016, 0, 0, 0.32); // ribs under each duct
+  });
+  // flange against the head, webs between the ducts, bolts
+  extrude(low, M.aluCut, shape(roundPoly([[-0.229, 0.264], [0.226, 0.264], [0.229, 0.312], [-0.232, 0.312]], 3, 0.009)), 0.010, 'x', 0.1295, 0, 0);
+  for (const z of [0.1365, -0.0455]) { box(low, M.aluCut, 0.058, 0.004, 0.034, 0.164, 0.2875, z, 0, 0, 0.12); rbox(low, M.aluCut, 0.020, 0.026, 0.014, 0.003, 0.176, 0.314, z); }
+  for (const [y, z] of [[0.3055, 0.137], [0.3055, -0.0455], [0.3055, -0.2215], [0.270, 0.0455], [0.270, -0.1365], [0.270, 0.2215]]) bolt(low, M.steelDark, 0.0042, 0.008, 'x', 0.1385, y, z);
+  // lug on the gearbox end
+  const lug = plane(low, [F[0] - 0.004, F[1] - 0.006, -0.252], left, slope);
+  ring(lug, M.aluCut, 0.0085, 0.0155, 0.024, 'z', 0, -0.004, -0.004, 16); box(lug, M.aluCut, 0.022, 0.018, 0.008, -0.018, 0, -0.005);
+
+  // ===== upper manifold: one black moulding that is also the engine cover
+  const im = part('int_manifold', 'Inlet manifold', 'intake',
+    'One large black plastic moulding that doubles as the engine cover. Air enters at the gearbox end, fills the ribbed chamber along the back and splits into five long runners that sweep over the engine to the ports at the front. Long runners help the 2.4 pull well at low revs.', PT,
+    { explode: V(0.14, 0.62, 0), specs: { Material: 'Moulded plastic', Runners: 'Five', Fixings: 'Six bolts at the front, two feet at the back' } });
+  const jf = plane(im, [F[0], F[1], 0], left, slope);
+  extrude(jf, P, shape(outline(-0.0006)), 0.0065, 'z', 0, 0, 0.0034);
+  for (const z of CYLZ) extrude(jf, M.rubber, shape(circlePts(0, 0, 1, 18).map(([a, b]) => [a * 0.031, b * 0.0215]), [circlePts(0, 0, 1, 18).map(([a, b]) => [a * 0.029, b * 0.0195])]), 0.001, 'z', -z, 0, 0.0002);
+  for (const [x, y] of jBolts) { cyl(jf, P, 0.0072, 0.0082, 0.014, 'z', x, y, 0.011, 12); bolt(jf, M.steel, 0.0036, 0.006, 'z', x, y, 0.021); }
+  // runners
+  const RR = 0.0824, sx = F[0] + 0.006 * nx, sy = F[1] + 0.006 * ny, arc = RR * (Math.PI - ANG), xe = sx - RR * Math.sin(ANG), LEN = arc + xe + 0.036;
+  const along = (d) => {
+    if (d < arc) { const h = ANG + d / RR; return [sx + RR * (Math.sin(h) - Math.sin(ANG)), sy + RR * (Math.cos(ANG) - Math.cos(h)), h]; }
+    return [xe - (d - arc), sy + RR * (1 + Math.cos(ANG)) - 0.0015 * ease(arc, LEN, d), Math.PI];
+  };
+  const st = [0, 0.045, 0.1, 0.155, 0.21, 0.265, 0.32, 0.375, 0.43, 0.485, 0.54, 0.62, 0.7, 0.78, 0.88, 1];
+  const pitch = (t) => lerp(1, 0.742, ease(0.1, 0.64, t));
+  CYLZ.forEach((z, k) => {
+    const rings = st.map((t) => {
+      const [x, y, h] = along(t * LEN), q = ease(0, 0.6, t), w = lerp(0.0335, 0.0278, q), hh = lerp(0.0212, 0.0200, q), gap = E.PITCH * pitch(t) / 2 - w;
+      const slot = lerp(0.0045, gap, ease(0.30, 0.42, t));
+      const lip = (s) => { const nb = k - s; return nb < 0 || nb > 4 ? 0.0075 : (Math.min(k, nb) === 1 || Math.min(k, nb) === 2 ? slot : gap); };
+      const base = -hh, y0 = base + 0.0045, up = 2 * hh - 0.0045, pts = [[-w - lip(-1), base], [w + lip(1), base], [w + lip(1), y0], [w, y0]];
+      for (let i = 1; i < 10; i++) { const a = (i / 10) * Math.PI, c = Math.cos(a), s = Math.sin(a); pts.push([Math.sign(c) * w * Math.abs(c) ** 0.8, y0 + up * s ** 0.8]); }
+      pts.push([-w, y0], [-w - lip(-1), y0]);
+      return ringAt([x, y, z * pitch(t)], [0, 0, 1], [Math.sin(h), -Math.cos(h), 0], pts);
+    });
+    skin(im, P, rings, { crease: [0, 1, 2, 3, 13, 14], caps: 1 });
+  });
+  // ribbed chamber: section in (x, y) about its centre, then the neck that turns forward to the throttle
+  const cy = 0.4335, axX = Math.cos(TILT), axY = -Math.sin(TILT), RE = 0.113, z1 = MOUTH[2] + RE;
+  const chamber = (front, blend = 0, rx = 0.041) => {
+    const a = (front + 0.142) / 2, sq = sup(a, 0.0315, 3.8, 28).map(([u, v]) => {
+      const back = clamp((-0.018 - u) / (a - 0.018), 0, 1);
+      return v > 0 ? [u, v - 0.015 * back * back] : [u + 0.020 * back * (v / -0.0315), v];
+    });
+    return blend ? mix2(sq, sup(rx, rx, 2.2, 28), blend) : sq;
+  };
+  const midX = (front) => (front - 0.142) / 2, frontAt = (z) => -0.030 - 0.015 * ease(-0.165, z1, z);
+  const rings = [];
+  for (const [z, s] of [[0.1835, 0.90], [0.182, 0.955], [0.1785, 0.988], [0.173, 1], [-0.165, 1], [-0.20, 1], [-0.235, 1]]) rings.push(ringAt([midX(frontAt(z)), cy, z], [1, 0, 0], [0, 1, 0], chamber(frontAt(z)).map(([u, v]) => [u * s, v * s])));
+  const x0 = midX(-0.045), yEnd = MOUTH[1] + (MOUTH[0] - x0 - RE) * Math.tan(TILT), neck = [];
+  for (let i = 0; i <= 10; i++) { const f = (i / 10) * Math.PI / 2; neck.push([x0 + RE * (1 - Math.cos(f)), lerp(cy, yEnd, ease(-0.05, 1.12, i / 10)), z1 - RE * Math.sin(f)]); }
+  const LF = 0.088, end = [MOUTH[0] - LF * axX, MOUTH[1] - LF * axY, MOUTH[2]];
+  neck.push([lerp(neck[10][0], end[0], 0.5), lerp(neck[10][1], end[1], 0.5), MOUTH[2]], end);
+  neck.forEach((c, i) => {
+    const T = i === 0 ? [0, 0, -1] : i > 10 ? [axX, axY, 0] : v3nrm(v3sub(neck[i + 1], neck[i - 1]));
+    const U = v3nrm([-T[2], 0, T[0]]), W = v3crs(U, T);
+    rings.push(ringAt(c, U, W, chamber(-0.045, ease(0, 10, i))));
+  });
+  skin(im, P, rings, { caps: 1 });
+  // transverse ribs over the chamber
+  const rib = (z) => {
+    const fr = frontAt(z), c = chamber(fr), idx = []; for (let i = 27; i < 28; i++) idx.push(i); for (let i = 0; i <= 14; i++) idx.push(i);
+    const cx = midX(fr), inn = [], out = [];
+    for (const i of idx) { const [u, v] = c[i], q = c[(i + 27) % 28], r = c[(i + 1) % 28], tx = r[0] - q[0], ty = r[1] - q[1], l = Math.hypot(tx, ty); inn.push([cx + u - (ty / l) * 0.001, cy + v + (tx / l) * 0.001]); out.push([cx + u + (ty / l) * 0.0058, cy + v - (tx / l) * 0.0058]); }
+    const pts = out.map(([x, y]) => [x, Math.min(y, 0.4708)]).concat(inn.reverse());
+    extrude(im, P, shape(pts), 0.0027, 'z', 0, 0, z);
+  };
+  for (let i = 0; i < 26; i++) rib(0.1565 - i * 0.0166);
+  // seam between the two shells, along the back and round the end
+  extrude(im, P, shape([[-0.138, 0.4285], [-0.1462, 0.4235], [-0.1462, 0.4200], [-0.136, 0.4185]]), 0.436, 'z', 0, 0, -0.044);
+  extrude(im, P, shape([[-0.180, 0.4285], [-0.1868, 0.4235], [-0.1868, 0.4200], [-0.180, 0.4185]]), 0.100, 'x', -0.088, 0, 0, 0, 0, Math.PI, 0);
+  // name plate, flush with the ribs
+  const pl = plane(im, [-0.0925, 0.4686, -0.0005], left, [-1, 0, 0]);
+  const plate = [[-0.0955, 0.0155], [0.082, 0.0155], ...circlePts(0.082, 0, 0.0155, 8, Math.PI / 2, -Math.PI / 2).slice(1), [0.072, -0.0135], [0.0565, -0.0125], [0.0525, -0.0055], [0.047, -0.0145], [-0.045, -0.0145], [-0.0515, -0.0055], [-0.058, -0.0145], [-0.0785, -0.0145], [-0.0875, 0.0095], [-0.0955, 0.0095]];
+  extrude(pl, P, shape(plate), 0.0045, 'z', 0, 0, -0.0002);
+  volvo(pl, M.plasticLight, 0.163, 0.0009, 0.0035, 0.0006, 0.0019);
+  // map sensor on its flange, and the box moulded in below it
+  rbox(im, P, 0.094, 0.036, 0.106, 0.008, 0.012, 0.4205, -0.2295);
+  cyl(im, P, 0.021, 0.023, 0.014, 'y', -0.012, 0.443, -0.229, 18);
+  extrude(im, M.plasticGrey, shape(hullOfCircles([[0, 0, 0.0105], [0, 0.0185, 0.0055], [0, -0.0185, 0.0055]], 14)), 0.005, 'y', -0.012, 0.4525, -0.229);
+  rbox(im, M.plastic, 0.021, 0.016, 0.019, 0.003, -0.008, 0.461, -0.229); rbox(im, M.plastic, 0.016, 0.011, 0.014, 0.002, 0.009, 0.4605, -0.229);
+  for (const s of [-1, 1]) bolt(im, M.steel, 0.0022, 0.004, 'y', -0.012, 0.4572, -0.229 + s * 0.0185);
+  // rear feet and the swelling between them
+  for (const z of [0.115, -0.115]) {
+    for (const s of [-1, 1]) extrude(im, P, shape([[-0.118, 0.4215], [-0.1435, 0.4215], [-0.1625, 0.3965], [-0.1625, 0.3915], [-0.118, 0.3915]]), 0.003, 'z', 0, 0, z + s * 0.0115);
+    rbox(im, P, 0.046, 0.0055, 0.026, 0.002, -0.1405, 0.3925, z);
+    bolt(im, M.steel, 0.0042, 0.007, 'y', -0.1535, 0.3995, z);
+  }
+  cyl(im, P, 0.004, 0.021, 0.034, 'y', -0.129, 0.404, 0, 16);
+  // vacuum take-off for the brake servo on the outside of the neck
+  cyl(im, P, 0.0085, 0.0085, 0.05, 'z', -0.087, 0.4145, -0.375, 14); cyl(im, M.plasticGrey, 0.0115, 0.0115, 0.022, 'z', -0.087, 0.4145, -0.402, 14);
+  // square flange that carries the throttle body
+  const tf = plane(im, end, [0, 0, -1], [axY * -1, axX, 0]);
+  extrude(tf, P, shape(roundPoly([[-0.049, -0.047], [0.049, -0.047], [0.049, 0.047], [-0.049, 0.047]], 3, 0.012)), 0.011, 'z', 0, 0, 0.0015, 0.001);
+
+  // ===== throttle body: local x runs down the bore, out of the mouth
+  const tb = part('int_throttle', 'Electronic throttle body', 'intake',
+    'Drive-by-wire throttle at the gearbox end of the manifold. The accelerator pedal only sends a signal; a small electric motor in the side housing opens the round flap to let more air in.', PT,
+    { explode: V(0.30, 0.52, -0.12), specs: { Bore: '70 mm (model)', Control: 'Electric motor, no cable' } });
+  const tg = grp(tb, ...MOUTH); tg.rotation.z = -TILT;
+  lathe(tg, M.alu, [[0.035, 0], [0.0385, 0], [0.042, -0.002], [0.042, -0.0065], [0.0402, -0.009], [0.0402, -0.026], [0.043, -0.031], [0.043, -0.0735], [0.035, -0.0735], [0.035, 0]], 'x', 0, 0, 0, 36);
+  extrude(tg, M.alu, shape(roundPoly([[-0.045, -0.043], [0.045, -0.043], [0.045, 0.043], [-0.045, 0.043]], 3, 0.011), [circlePts(0, 0, 0.0352, 28)]), 0.009, 'x', -0.0765, 0, 0);
+  for (const y of [-0.034, 0.034]) for (const z of [-0.036, 0.036]) { cyl(tg, M.alu, 0.0078, 0.0088, 0.045, 'x', -0.052, y, z, 12); bolt(tg, M.steel, 0.0036, 0.006, 'x', -0.026, y, z); }
+  // motor and gear housing on the car's left, spindle end on the right
+  rbox(tg, M.alu, 0.058, 0.092, 0.026, 0.006, -0.046, -0.004, -0.053);
+  extrude(tg, M.plastic, shape(roundPoly([[-0.079, -0.054], [-0.012, -0.054], [-0.010, 0.012], [-0.028, 0.046], [-0.079, 0.046]], 3, 0.012)), 0.013, 'z', 0, 0, -0.0725, 0.0015);
+  cyl(tg, M.plastic, 0.021, 0.021, 0.006, 'z', -0.046, 0.012, -0.0825, 22);
+  for (const [x, y] of [[-0.073, -0.047], [-0.018, -0.047], [-0.016, 0.008], [-0.073, 0.039], [-0.033, 0.037]]) bolt(tg, M.steel, 0.002, 0.003, 'z', x, y, -0.0815);
+  rbox(tg, M.plastic, 0.030, 0.018, 0.022, 0.003, -0.012, -0.050, -0.067); rbox(tg, M.plasticGrey, 0.010, 0.013, 0.017, 0.002, 0.006, -0.050, -0.067);
+  cyl(tg, M.alu, 0.0105, 0.013, 0.012, 'z', -0.046, 0, 0.0475, 14);
+  const flap = dyn(grp(tg, -0.046, 0, 0));
+  cyl(flap, M.brass, 0.0345, 0.0345, 0.002, 'x', 0, 0, 0, 28); cyl(flap, M.steel, 0.004, 0.004, 0.07, 'z', 0, 0, 0, 8);
+
+  // ===== fuel rail and injectors
+  const fr = part('int_rail', 'Fuel rail and injectors', 'intake',
+    'The aluminium rail holds petrol at about 3.8 bar and feeds five injectors, which spray it at the back of the inlet valves in pulses timed by the engine computer.', PT, { explode: V(0.22, 0.24, 0) });
+  const [rx, ry] = RAIL, R = 0.0118;
+  cyl(fr, M.alu, R, R, 0.440, 'z', rx, ry, -0.005, 22);
+  extrude(fr, M.alu, shape([[-0.0118, -0.002], [0.002, -0.0118], [0.0115, -0.0165], [0.0105, -0.0195], [-0.004, -0.0155], [-0.0135, -0.006]]), 0.43, 'z', rx, ry, -0.005);
+  for (const z of [0.2165, -0.2265]) cyl(fr, M.alu, 0.0128, 0.0128, 0.006, 'z', rx, ry, z, 20);
+  cyl(fr, M.steel, 0.0048, 0.0062, 0.022, 'z', rx, ry, -0.240, 12); torus(fr, M.steel, 0.0052, 0.0014, 'z', rx, ry, -0.246, 12, 6);
+  for (const z of CYLZ) {
+    const ig = grp(fr, rx, ry, z); ig.rotation.z = -bossAng;
+    cyl(ig, M.alu, 0.0088, 0.0088, 0.012, 'y', 0, -0.014, 0, 12);
+    cyl(ig, M.green, 0.0072, 0.0072, 0.0028, 'y', 0, -0.0212, 0, 12);
+    cyl(ig, M.plastic, 0.0074, 0.0068, 0.018, 'y', 0, -0.0312, 0, 12);
+    cyl(ig, M.steel, 0.0055, 0.0055, 0.010, 'y', 0, -0.0445, 0, 10);
+    const c = grp(ig, -0.010, -0.024, 0); c.rotation.z = 0.85;
+    rbox(c, M.plastic, 0.013, 0.021, 0.014, 0.0025, 0, 0.004, 0);
+  }
+  for (const z of [0.143, -0.06]) { box(fr, M.alu, 0.016, 0.016, 0.016, rx + 0.0085, ry - 0.024, z); bolt(fr, M.steelDark, 0.0036, 0.006, 'y', rx + 0.0125, ry - 0.0105, z); }
+  bake(flap);
+  return flap;
+}
+
 // ---------------------------------------------------------------- build
 export function buildEngine(PT) {
   const { DECK, HY0, CYLZ, MAINZ, BZ0, BZ1, CR, ROD, CAMX, CAMY, TZ, AZ } = E;
@@ -554,34 +818,7 @@ export function buildEngine(PT) {
   tube(st, M.red, [[-0.125, 0.055, -0.42], [-0.1, 0.1, -0.45], [-0.05, 0.16, -0.5]], 0.005, 16, 8);
 
   // ===== inlet manifold, throttle and fuel rail
-  const im = part('int_manifold', 'Inlet manifold', 'intake', 'Plastic manifold with five long runners. Long runners help the 2.4 make good torque low down. Air comes in through the throttle at the gearbox end and is shared out between the cylinders by the plenum.', PT,
-    { explode: V(0.42, 0.06, 0) });
-  const plas = M.plasticCut;
-  box(im, plas, 0.012, 0.05, 0.47, 0.128, 0.288, 0);
-  CYLZ.forEach((zc) => {
-    tube(im, plas, [[0.128, 0.288, zc], [0.19, 0.31, zc], [0.255, 0.275, zc], [0.29, 0.19, zc], [0.27, 0.12, zc]], 0.019, 30, 14);
-    box(im, plas, 0.006, 0.05, 0.004, 0.2, 0.3, zc + 0.022, 0, 0, -0.4);
-  });
-  cyl(im, plas, 0.05, 0.05, 0.43, 'z', 0.255, 0.1, -0.005, 30);
-  sph(im, plas, 0.05, 0.255, 0.1, 0.21, 20);
-  cyl(im, plas, 0.05, 0.04, 0.04, 'z', 0.255, 0.1, -0.24, 30);
-  for (let i = 0; i < 6; i++) box(im, plas, 0.004, 0.05, 0.004, 0.305, 0.1, -0.2 + i * 0.08);
-  const tb = part('int_throttle', 'Electronic throttle body', 'intake', 'Drive-by-wire throttle. The accelerator pedal only sends a signal, and a small motor in this housing opens the butterfly valve.', PT, { explode: V(0.42, 0.06, -0.14) });
-  cyl(tb, M.alu, 0.037, 0.037, 0.05, 'z', 0.255, 0.1, -0.285, 32);
-  ring(tb, M.alu, 0.031, 0.04, 0.008, 'z', 0.255, 0.1, -0.31, 32);
-  rbox(tb, M.plastic, 0.05, 0.045, 0.04, 0.008, 0.305, 0.1, -0.285);
-  rbox(tb, M.plasticGrey, 0.02, 0.014, 0.02, 0.003, 0.335, 0.11, -0.285);
-  const tbFlap = cyl(tb, M.steel, 0.03, 0.03, 0.002, 'z', 0.255, 0.1, -0.3, 24); tbFlap.rotation.x = 1.2;
-  const fr = part('int_rail', 'Fuel rail and injectors', 'intake', 'The rail holds petrol at about 3.5 bar and feeds five injectors, which spray fuel at the back of the inlet valves in pulses timed by the engine computer.', PT, { explode: V(0.3, 0.2, 0) });
-  cyl(fr, M.alu, 0.009, 0.009, 0.48, 'z', 0.152, 0.335, 0.01, 14);
-  cyl(fr, M.alu, 0.006, 0.006, 0.02, 'y', 0.152, 0.35, 0.245, 10);
-  for (const zc of CYLZ) {
-    const ig = grp(fr, 0.145, 0.315, zc); ig.rotation.z = -0.55;
-    cyl(ig, M.plasticGrey, 0.0075, 0.0075, 0.035, 'y', 0, 0, 0, 12);
-    cyl(ig, M.green, 0.0062, 0.0062, 0.008, 'y', 0, -0.022, 0, 12);
-    rbox(ig, M.plastic, 0.012, 0.012, 0.016, 0.002, 0.012, 0.01, 0);
-  }
-  for (const z of [-0.15, 0.12]) bolt(fr, M.steelDark, 0.004, 0.006, 'y', 0.152, 0.35, z);
+  const tbFlap = buildInlet(PT);
 
   // ===== exhaust manifold, heat shield, catalyst
   const em = part('exh_manifold', 'Exhaust manifold', 'exhaust', 'Five steel pipes collect exhaust gas from the head and merge it into the catalytic converter right behind the engine, so the catalyst warms up quickly after a cold start.', PT, { explode: V(-0.3, 0, 0) });
@@ -687,7 +924,6 @@ export function buildEngine(PT) {
       });
       set.vm.instanceMatrix.needsUpdate = true; set.sm.instanceMatrix.needsUpdate = true;
     }
-    tbFlap.rotation.x = 1.25;
     updateGas(theta);
   }
   update(0);
@@ -696,5 +932,5 @@ export function buildEngine(PT) {
     const deg = (((theta / D2R) % 720) + 720) % 720;
     return E.FIRE.map((f) => { const c = (((deg - f) % 720) + 720) % 720; return ['Power', 'Exhaust', 'Intake', 'Compression'][Math.floor(c / 180)]; });
   }
-  return { update, strokes, anim, setThrottle: (t) => { tbFlap.rotation.x = lerp(1.25, 0.1, t); } };
+  return { update, strokes, anim, setThrottle: (t) => { tbFlap.rotation.z = lerp(0.12, 1.45, clamp(t, 0, 1)); } };
 }
