@@ -930,76 +930,78 @@ export function buildBay(ctx) {
   }
 
   // =============================================================== EXHAUST (after the close-coupled catalyst)
-  const EX0 = V(1.175, 0.282, 0.12);       // catalyst outlet flange, pipe heads down
+  const EX0 = V(1.175, 0.282, 0.12);       // catalyst outlet (engine.js), pipe heads down
   const ER = 0.025;                        // pipe radius
-  // ---------------------------------------------------------------- front pipe with the flange to the catalyst
+  // ---------------------------------------------------------------- front pipe from the catalyst, under the subframe
   const fp = part('exh_frontpipe', 'Exhaust front pipe', 'exhaust',
-    'Short down pipe bolted to the outlet of the catalytic converter. It drops under the engine and turns back towards the tunnel, and its flange uses a gasket and two studs.', root,
+    'Short pipe clamped to the outlet of the catalytic converter. It drops between the engine and the front subframe, flattens slightly to pass underneath, and turns back towards the tunnel.', root,
     { explode: V(0, -0.22, 0) });
   {
-    // two-bolt flange pair: catalyst side ring is in engine.js, this adds its ears plus the pipe flange and gasket
-    const ears = (y, t, mat) => {
-      const hull = [];
-      for (let i = 0; i <= 16; i++) { const a = -Math.PI / 2 + (i / 16) * Math.PI; hull.push([0.044 + Math.cos(a) * 0.013, Math.sin(a) * 0.013]); }
-      for (let i = 0; i <= 12; i++) { const a = 0.55 + (i / 12) * (Math.PI - 1.1); hull.push([Math.cos(a) * 0.036, Math.sin(a) * 0.036]); }
-      for (let i = 0; i <= 16; i++) { const a = Math.PI / 2 + (i / 16) * Math.PI; hull.push([-0.044 + Math.cos(a) * 0.013, Math.sin(a) * 0.013]); }
-      for (let i = 0; i <= 12; i++) { const a = Math.PI + 0.55 + (i / 12) * (Math.PI - 1.1); hull.push([Math.cos(a) * 0.036, Math.sin(a) * 0.036]); }
-      const m = extrude(fp, mat, shape(hull, [circlePts(0, 0, 0.0255, 24)]), t, 'y', EX0.x, y, EX0.z);
-      m.rotation.y = Math.PI / 2;   // ears along z
-      return m;
-    };
-    ears(0.2805, 0.009, M.exhaustHot);
-    ring(fp, M.steelDark, 0.026, 0.036, 0.003, 'y', EX0.x, 0.2745, EX0.z, 24);
-    ears(0.2675, 0.01, M.exhaustHot);
-    for (const s of [-1, 1]) {
-      const z = EX0.z + s * 0.044;
-      cyl(fp, M.steel, 0.004, 0.004, 0.072, 'y', EX0.x, 0.265, z, 8);
-      cyl(fp, M.steelDark, 0.0085, 0.0085, 0.0015, 'y', EX0.x, 0.2615, z, 12);
-      addMesh(fp, coilSpring(0.0072, 0.0012, 0.022, 4), M.steel, EX0.x, 0.2385, z);
-      cyl(fp, M.steelDark, 0.0085, 0.0085, 0.0015, 'y', EX0.x, 0.2378, z, 12);
-      cyl(fp, M.steelDark, 0.0075, 0.0075, 0.006, 'y', EX0.x, 0.2335, z, 6);
-    }
+    // band clamp on the outlet, with its bolt on the outer side
+    ring(fp, M.exhaustHot, 0.0255, 0.0325, 0.009, 'y', EX0.x, 0.274, EX0.z, 28); ring(fp, M.steelDark, 0.0325, 0.0345, 0.012, 'y', EX0.x, 0.2755, EX0.z, 28);
+    for (const s of [-1, 1]) box(fp, M.steelDark, 0.003, 0.012, 0.016, EX0.x + s * 0.0065, 0.2755, EX0.z + 0.041); bolt(fp, M.steel, 0.0032, 0.022, 'x', EX0.x, 0.2755, EX0.z + 0.0435);
+    const top = curvePts([[EX0.x, 0.274, EX0.z], [1.181, 0.267, 0.1235], [1.2005, 0.247, 0.134], [1.204, 0.228, 0.137], [1.188, 0.2085, 0.133], [1.168, 0.2045, 0.127]], 22);
+    sweep(fp, M.exhaustHot, top, { r: ER, rseg: 16 });
+    sweep(fp, M.exhaustHot, curvePts([[1.172, 0.2045, 0.128], [1.12, 0.2035, 0.108], [1.04, 0.2025, 0.076], [0.985, 0.1985, 0.058]], 14), { rx: 0.0275, ry: 0.02, up: [0, 1, 0], rseg: 18 });
+    ring(fp, M.exhaustHot, 0.0215, 0.0295, 0.012, 'x', 0.982, 0.1985, 0.057, 20);
   }
-  const fpPath = fillet([[EX0.x, 0.268, EX0.z], [EX0.x, 0.206, EX0.z + 0.004], [1.06, 0.193, 0.092], [0.975, 0.19, 0.056]], [0.055, 0.2], 0.006);
-  sweep(fp, M.exhaustHot, fpPath, { r: ER, rseg: 16 });
-  ring(fp, M.exhaustHot, ER - 0.002, ER + 0.004, 0.01, 'x', 0.975, 0.19, 0.056, 20);
   // ---------------------------------------------------------------- flexible joint
   const fx = part('exh_flex', 'Exhaust flexible joint', 'exhaust',
     'Braided stainless bellows that lets the engine rock on its mounts without cracking the rest of the exhaust. A blowing flex joint sounds like a ticking or rasping blow under the front of the car.', root,
     { explode: V(0, -0.3, 0.02) });
-  const FXa = V(0.972, 0.19, 0.056), FXb = V(0.80, 0.19, 0.036);
+  const FXa = V(0.982, 0.1985, 0.057), FXb = V(0.815, 0.193, 0.036);
   {
-    const d = FXb.clone().sub(FXa), len = d.length();
-    const g = og(fx, FXa, d);
-    cyl(g, L.braid, 0.031, 0.031, len - 0.05, 'y', 0, len / 2, 0, 24);
-    for (const y of [0.012, len - 0.012]) { cyl(g, M.exhaust, 0.0295, 0.0295, 0.026, 'y', 0, y, 0, 24); ring(g, M.exhaust, 0.0295, 0.0325, 0.006, 'y', 0, y + (y < len / 2 ? 0.012 : -0.012), 0, 24); }
+    const d = FXb.clone().sub(FXa), len = d.length(), g = og(fx, FXa, d);
+    lathe(g, L.braid, [[0.0275, 0.018], [0.0312, 0.028], [0.0322, len / 2], [0.0312, len - 0.028], [0.0275, len - 0.018]], 'y', 0, 0, 0, 26);
+    for (const y of [0.013, len - 0.013]) { cyl(g, M.exhaust, 0.0285, 0.0285, 0.026, 'y', 0, y, 0, 24); const s = y < len / 2 ? 1 : -1; ring(g, M.exhaust, 0.0285, 0.0318, 0.008, 'y', 0, y + s * 0.011, 0, 24); }
   }
-  // ---------------------------------------------------------------- intermediate pipe along the tunnel
+  // ---------------------------------------------------------------- pipe with its bolted flange, then the front silencer
   const mp = part('exh_midpipe', 'Exhaust intermediate pipe', 'exhaust',
-    'Straight section that runs back along the transmission tunnel from the flex joint to the centre silencer.', root,
+    'Runs back into the transmission tunnel from the flex joint. The two-bolt flange lets the front of the system come off separately, and the rods at its front end hang in a pair of rubber mounts.', root,
     { explode: V(0, -0.3, 0) });
-  const MPa = V(0.80, 0.19, 0.036), CS = { x0: 0.215, x1: -0.235, y: 0.205, a: 0.085, b: 0.052 };
-  sweep(mp, M.exhaust, [MPa.clone().add(V(0.012, 0, 0.001)), V(0.60, 0.192, 0.026), V(CS.x0 + 0.03, 0.196, 0.004), V(CS.x0 - 0.01, 0.196, 0.0)], { r: ER, rseg: 16 });
+  const CS = { x0: 0.02, x1: -0.30, y: 0.2, a: 0.076, b: 0.047 }, FS = { x0: 0.535, x1: 0.175, y: 0.198, a: 0.066, b: 0.05 };
+  sweep(mp, M.exhaust, curvePts([FXb.clone().add(V(0.012, 0.001, 0.0015)), [0.74, 0.191, 0.028], [0.62, 0.194, 0.012], [FS.x0 - 0.01, FS.y, 0]], 16), { r: ER, rseg: 16 });
+  sweep(mp, M.exhaust, [V(FS.x1 + 0.01, FS.y, 0), V(CS.x0 - 0.01, CS.y, 0)], { r: ER, rseg: 16 });
+  {
+    const fl = []; for (let i = 0; i < 40; i++) { const a = (i / 40) * Math.PI * 2, c = Math.abs(Math.cos(a)); fl.push([Math.cos(a) * (0.0345 + 0.0215 * c ** 5), Math.sin(a) * (0.0345 - 0.008 * c ** 3)]); }
+    const c = V(0.742, 0.191, 0.0283);
+    for (const dx of [0.0065, -0.0065]) slab(mp, M.exhaust, fl.map(([z, y]) => [z + c.z, y + c.y]), 'x', c.x + dx - 0.0045, c.x + dx + 0.0045, 0.001);
+    box(mp, M.steelDark, 0.003, 0.05, 0.06, c.x, c.y, c.z);
+    for (const s of [-1, 1]) { bolt(mp, M.steel, 0.0045, 0.01, 'x', c.x + 0.0165, c.y, c.z + s * 0.0455); cyl(mp, M.steelDark, 0.0045, 0.0045, 0.036, 'x', c.x, c.y, c.z + s * 0.0455, 8); cyl(mp, M.steelDark, 0.008, 0.008, 0.007, 'x', c.x - 0.0155, c.y, c.z + s * 0.0455, 6); }
+  }
+  // pressed oval silencer box with rolled seams, coned ends and shallow ribs
+  const canister = (p, C, nr) => {
+    const E = (x, k) => lift(ellipse(C.a * k, C.b * k, 36).map(([z, y]) => [z, y + C.y]), 'x', x), L0 = C.x0 - C.x1;
+    skin(p, M.exhaust, [E(C.x0 + 0.008, 0.46), E(C.x0 - 0.004, 0.86), E(C.x0 - 0.012, 1), E(C.x1 + 0.012, 1), E(C.x1 + 0.004, 0.86), E(C.x1 - 0.008, 0.46)], { crease: 24 });
+    for (const x of [C.x0 - 0.013, C.x1 + 0.013]) skin(p, M.exhaust, [E(x + 0.004, 1.005), E(x + 0.003, 1.045), E(x - 0.003, 1.045), E(x - 0.004, 1.005)], { cap0: false, cap1: false });
+    for (let i = 1; i <= nr; i++) { const x = C.x0 - (L0 * i) / (nr + 1); skin(p, M.exhaust, [E(x + 0.006, 0.998), E(x + 0.002, 1.025), E(x - 0.002, 1.025), E(x - 0.006, 0.998)], { cap0: false, cap1: false }); }
+    box(p, M.exhaust, L0 - 0.034, 0.004, 0.009, (C.x0 + C.x1) / 2, C.y - C.b * 0.975, C.a * 0.2);
+  };
+  const fsil = part('exh_frontsil', 'Front silencer', 'exhaust',
+    'Long silencer in the tunnel, just behind the cross brace. It takes the first sharp edge off the noise of the five cylinders.', root,
+    { explode: V(0, -0.36, 0) });
+  canister(fsil, FS, 2);
   // ---------------------------------------------------------------- centre silencer
   const cs = part('exh_centresil', 'Centre silencer', 'exhaust',
-    'Oval silencer box tucked into the tunnel under the front seats. Its perforated tubes and packing take the edge off the exhaust noise before the rear box finishes the job.', root,
+    'Oval silencer box tucked into the tunnel under the front seats. Its perforated tubes and packing smooth the exhaust note before the rear box finishes the job.', root,
     { explode: V(0, -0.38, 0) });
+  canister(cs, CS, 1);
+  // ---------------------------------------------------------------- brace across the tunnel
+  const xbr = part('exh_brace', 'Tunnel cross brace', 'chassis',
+    'Pressed steel strap bolted across the mouth of the tunnel, underneath the exhaust. It ties the two sides of the floor together, and it has to come off before the front of the exhaust can be removed.', root,
+    { explode: V(0, -0.5, 0) });
   {
-    const len = CS.x0 - CS.x1, cx = (CS.x0 + CS.x1) / 2;
-    extrude(cs, M.exhaust, shape(ellipse(CS.a, CS.b, 40)), len - 0.016, 'x', cx, CS.y, 0, 0, 0, 0, 0, 20);
-    for (const x of [CS.x0 - 0.006, CS.x1 + 0.006]) {
-      extrude(cs, M.exhaust, shape(ellipse(CS.a + 0.004, CS.b + 0.004, 40)), 0.012, 'x', x, CS.y, 0, 0, 0, 0, 0, 20);
-      extrude(cs, M.exhaust, shape(ellipse(CS.a - 0.01, CS.b - 0.01, 32)), 0.014, 'x', x + (x > cx ? 0.002 : -0.002), CS.y, 0, 0, 0, 0, 0, 20);
-    }
-    for (const x of [cx - 0.1, cx + 0.1]) extrude(cs, M.exhaust, shape(ellipse(CS.a + 0.002, CS.b + 0.002, 40)), 0.006, 'x', x, CS.y, 0, 0, 0, 0, 0, 20);
-    box(cs, M.exhaust, len - 0.03, 0.005, 0.01, cx, CS.y - CS.b - 0.001, 0.02);   // lock seam
+    const X = 0.655, zs = [-0.312, -0.29, -0.255, -0.205, -0.15, -0.09, 0, 0.09, 0.15, 0.205, 0.255, 0.29, 0.312], yy = (z) => lerp(0.1535, 0.216, clamp((Math.abs(z) - 0.1) / 0.155, 0, 1) ** 1.0), w = (z) => (Math.abs(z) > 0.3 ? 0.017 : 0.028 + 0.004 * Math.min(1, Math.abs(z) / 0.25));
+    skin(xbr, M.subframe, zs.map((z) => { const y = yy(z), h = w(z); return [[X - h, y + 0.006], [X - h, y + 0.0035], [X - h + 0.006, y - 0.0035], [X + h - 0.006, y - 0.0035], [X + h, y + 0.0035], [X + h, y + 0.006], [X + h - 0.003, y + 0.006], [X + h - 0.008, y - 0.0005], [X - h + 0.008, y - 0.0005], [X - h + 0.003, y + 0.006]].map(([a, b]) => [a, b, z]); }), { crease: 30 });
+    for (const s of [-1, 1]) { cyl(xbr, M.steel, 0.0125, 0.0125, 0.002, 'y', X, 0.2115, s * 0.282, 18); cyl(xbr, M.steel, 0.008, 0.008, 0.008, 'y', X, 0.2065, s * 0.282, 6); cyl(xbr, M.steelDark, 0.006, 0.006, 0.018, 'y', X, 0.2235, s * 0.282, 8); }
   }
+
   // ---------------------------------------------------------------- rear pipe up over the rear subframe
   const rp = part('exh_rearpipe', 'Exhaust rear pipe', 'exhaust',
     'Runs back from the centre silencer under the fuel tank, then kicks up over the rear subframe and axle before dropping into the rear silencer. A clamped sleeve joint lets it be renewed separately.', root,
     { explode: V(0, -0.34, 0) });
   const RS = { x0: -1.625, x1: -1.875, y: 0.275, z0: -0.45, z1: 0.15, w: 0.25, h: 0.13 };
-  const rpPath = fillet([[CS.x1 + 0.01, 0.196, 0.0], [-0.60, 0.198, 0.012], [-1.04, 0.20, 0.022], [-1.14, 0.30, 0.035], [-1.47, 0.302, 0.05], [-1.56, 0.272, 0.06], [RS.x0 + 0.01, 0.272, 0.06]], [0.2, 0.09, 0.09, 0.08, 0.08], 0.008);
+  const rpPath = fillet([[CS.x1 + 0.01, CS.y, 0.0], [-0.60, 0.198, 0.012], [-1.04, 0.20, 0.022], [-1.14, 0.30, 0.035], [-1.47, 0.302, 0.05], [-1.56, 0.272, 0.06], [RS.x0 + 0.01, 0.272, 0.06]], [0.2, 0.09, 0.09, 0.08, 0.08], 0.008);
   sweep(rp, M.exhaust, rpPath, { r: ER, rseg: 16 });
   {
     // clamped sleeve joint just behind the centre silencer
@@ -1046,10 +1048,16 @@ export function buildBay(ctx) {
     box(hg, M.steelDark, 0.05, 0.004, 0.04, x - 0.012, yTop, zH);
     bolt(hg, M.steelDark, 0.004, 0.006, 'y', x - 0.02, yTop + 0.005, zH);
   };
-  hanger(0.50, 0.193, 0.022, ER, 0.075, 0.272);
-  hanger(-0.33, 0.197, 0.004, ER, -0.06, 0.272);
-  hanger(-1.0, 0.20, 0.022, ER, 0.085, 0.272);
-  hanger(-1.30, 0.302, 0.044, ER, -0.03, 0.39);
+  hanger(0.10, 0.199, 0, ER, 0.12, 0.277);
+  hanger(-0.38, 0.1995, 0.002, ER, -0.12, 0.277);
+  hanger(-1.22, 0.3005, 0.039, ER, 0.10, 0.395);
+  // front pair: a rod frame welded to the pipe, two rubber mounts and their brackets on the back of the subframe
+  for (const s of [-1, 1]) {
+    const zc = 0.032, zr = zc + s * 0.092;
+    hose(hg, M.steelDark, [[0.79, 0.196, zc + s * 0.02], [0.80, 0.2, zc + s * 0.034], [0.835, 0.206, zc + s * 0.05], [0.852, 0.208, zc + s * 0.07], [0.852, 0.208, zr + s * 0.022]], 0.005, { rseg: 7, step: 0.012 });
+    slab(hg, M.rubber, roundPoly([[0.836, 0.194], [0.9, 0.194], [0.9, 0.224], [0.836, 0.224]], 0.013, 4), 'z', zr - 0.011, zr + 0.011, 0.002);
+    hose(hg, M.steelDark, [[0.884, 0.21, zr - s * 0.018], [0.884, 0.21, zr + s * 0.02], [0.892, 0.2105, zr + s * 0.032], [0.94, 0.213, zr + s * 0.034], [0.985, 0.215, zr + s * 0.034]], 0.005, { rseg: 7, step: 0.012 });
+  }
   // rear silencer hangers: rods welded to the front face
   for (const z of [-0.36, 0.08]) {
     hose(hg, M.steelDark, [[RS.x0 + 0.004, 0.30, z], [RS.x0 + 0.03, 0.305, z], [RS.x0 + 0.045, 0.33, z], [RS.x0 + 0.05, 0.345, z]], 0.005, { rseg: 8 });
@@ -1064,23 +1072,18 @@ export function buildBay(ctx) {
     { explode: V(0, -0.06, 0) });
   {
     const arc = [];
-    for (let i = 0; i <= 20; i++) { const a = 0.25 + (i / 20) * (Math.PI - 0.5); arc.push([Math.cos(a) * (CS.a + 0.028), Math.sin(a) * (CS.b + 0.026)]); }
-    for (let i = 20; i >= 0; i--) { const a = 0.25 + (i / 20) * (Math.PI - 0.5); arc.push([Math.cos(a) * (CS.a + 0.026), Math.sin(a) * (CS.b + 0.024)]); }
+    for (let i = 0; i <= 20; i++) { const a = 0.25 + (i / 20) * (Math.PI - 0.5); arc.push([Math.cos(a) * (CS.a + 0.028), Math.sin(a) * (CS.b + 0.013)]); }
+    for (let i = 20; i >= 0; i--) { const a = 0.25 + (i / 20) * (Math.PI - 0.5); arc.push([Math.cos(a) * (CS.a + 0.026), Math.sin(a) * (CS.b + 0.0115)]); }
     const len = CS.x0 - CS.x1 + 0.08;
     extrude(hs, M.heatShield, shape(arc), len, 'x', (CS.x0 + CS.x1) / 2, CS.y, 0, 0, 0, 0, 0, 4);
-    for (let i = 0; i < 6; i++) box(hs, M.heatShield, 0.006, 0.004, 0.15, CS.x1 - 0.02 + i * 0.09, CS.y + CS.b + 0.028, 0);
-    for (const s of [-1, 1]) for (const x of [CS.x1, CS.x0]) bolt(hs, M.steelDark, 0.004, 0.006, 'y', x, CS.y + CS.b * 0.42 + 0.03, s * (CS.a + 0.03));
+    for (let i = 0; i < 6; i++) box(hs, M.heatShield, 0.006, 0.004, 0.15, CS.x1 - 0.02 + i * 0.09, CS.y + CS.b + 0.0125, 0);
+    for (const s of [-1, 1]) for (const x of [CS.x1, CS.x0]) { box(hs, M.heatShield, 0.03, 0.0015, 0.03, x, CS.y + 0.0165, s * (CS.a + 0.038)); bolt(hs, M.steelDark, 0.004, 0.006, 'y', x, CS.y + 0.0125, s * (CS.a + 0.042)); }
     // rear silencer shield
     const cx = (RS.x0 + RS.x1) / 2, cz = (RS.z0 + RS.z1) / 2;
     box(hs, M.heatShield, RS.w + 0.08, 0.003, RS.z1 - RS.z0 + 0.08, cx, RS.y + RS.h / 2 + 0.03, cz);
     for (const s of [-1, 1]) { box(hs, M.heatShield, 0.003, 0.03, RS.z1 - RS.z0 + 0.08, cx + s * (RS.w / 2 + 0.04), RS.y + RS.h / 2 + 0.017, cz); }
     for (let i = 0; i < 5; i++) box(hs, M.heatShield, RS.w + 0.04, 0.004, 0.008, cx, RS.y + RS.h / 2 + 0.028, RS.z0 + 0.02 + i * 0.14);
     for (const [x, z] of [[RS.x0 + 0.02, RS.z0 - 0.02], [RS.x1 - 0.02, RS.z0 - 0.02], [RS.x0 + 0.02, RS.z1 + 0.02], [RS.x1 - 0.02, RS.z1 + 0.02]]) bolt(hs, M.steelDark, 0.004, 0.006, 'y', x, RS.y + RS.h / 2 + 0.034, z);
-    // small shield over the flex joint
-    const fArc = [];
-    for (let i = 0; i <= 12; i++) { const a = 0.4 + (i / 12) * (Math.PI - 0.8); fArc.push([Math.cos(a) * 0.05, Math.sin(a) * 0.045]); }
-    for (let i = 12; i >= 0; i--) { const a = 0.4 + (i / 12) * (Math.PI - 0.8); fArc.push([Math.cos(a) * 0.048, Math.sin(a) * 0.043]); }
-    extrude(hs, M.heatShield, shape(fArc), 0.2, 'x', 0.886, 0.19, 0.046, 0, 0, 0, 0, 4);
   }
 
   // =============================================================== POWER STEERING
@@ -1205,11 +1208,11 @@ export function buildBay(ctx) {
     const N = 28, off = (z) => 0.03 * (1 - clamp((Math.abs(z) - 0.2) / 0.24, 0, 1) ** 2 * (3 - 2 * clamp((Math.abs(z) - 0.2) / 0.24, 0, 1))), rg = [], sl = [];
     for (let i = 0; i <= N; i++) {
       const z = lerp(-0.69, 0.69, i / N), d = off(z), k = 0.012 * (z / 0.69) ** 2;
-      rg.push([[1.0395, 0.927 - k], [1.052 + d * 0.8, 0.919 - k], [1.066 + d, 0.904 - k], [1.069 + d, 0.88], [1.067 + d, 0.871], [1.0635 + d, 0.871], [1.0645 + d, 0.88], [1.0615 + d, 0.9 - k], [1.05 + d * 0.8, 0.9145 - k], [1.0395, 0.922 - k]].map(([x, y]) => [x, y, z]));
-      sl.push([1.054 + d * 0.86, 0.9225 - k, z]);
+      rg.push([[1.0395, 0.906 - k], [1.052 + d * 0.8, 0.902 - k], [1.066 + d, 0.892 - k], [1.069 + d, 0.879 - k * 0.5], [1.067 + d, 0.869], [1.0635 + d, 0.869], [1.0645 + d, 0.878 - k * 0.5], [1.0615 + d, 0.889 - k], [1.05 + d * 0.8, 0.8975 - k], [1.0395, 0.901 - k]].map(([x, y]) => [x, y, z]));
+      sl.push([1.054 + d * 0.86, 0.905 - k, z]);
     }
     skin(sct, M.texturedBlack, rg, { crease: 34 }); sweep(sct, M.rubber, sl, { rx: 0.0062, ry: 0.0072, rseg: 8, up: [0, 1, 0] });
-    for (const z of [-0.6, -0.36, -0.12, 0.12, 0.36, 0.6]) lathe(sct, M.plastic, [[0.0095, 0], [0.0085, 0.0025], [0.004, 0.0035], [0, 0.0035]], 'x', 1.0672 + off(z), 0.889, z, 14);
+    for (const z of [-0.6, -0.36, -0.12, 0.12, 0.36, 0.6]) lathe(sct, M.plastic, [[0.0095, 0], [0.0085, 0.0025], [0.004, 0.0035], [0, 0.0035]], 'x', 1.0675 + off(z), 0.8815, z, 14);
   }
 
   // =============================================================== BONNET LATCH AND RELEASE CABLE
