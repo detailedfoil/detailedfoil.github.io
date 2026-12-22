@@ -1,6 +1,41 @@
 # Current V50 handover
 
-## Next task
+## Checkpoint, 22 December 2026: rebuilt from factory drawings
+
+Branch `claude/v50-improvements`, built on top of `claude/stoic-heisenberg-3fk9zo` (PR #4), so it contains everything in PR #4. Not merged to main, so the live page is unchanged until the owner approves. The older sections below describe earlier states of the same files. Where they disagree with this section, this section wins.
+
+### New source
+
+The 2004 V50 factory manual (https://workshop-manuals.com/volvo/v50_2004_factory/fullindex/) is readable by script. Its illustrations are renders of the real parts, with an engine list on each page (use the B5244S4 blocks). Body line drawings show the 2004 to 2007 car; some pages show the 2008 facelift. The illustrations are reference only and must not be copied into this public repository. A UK 2005 SE front and rear photo (Wikimedia Commons, see research/Geometry.md), the MY05 brochure and the January 2004 plan were camera-matched to give body positions within roughly 5 to 10 mm.
+
+### What changed
+
+- **Body (js/body.js).** Bonnet narrows in a V to the inner corner of each headlamp and the wings carry the lamp tops. New lamps, grille, lower openings, mirrors, handles, windscreen position, belt line, shoulder line (45 mm under the glass), narrower glasshouse, raked B-post, full-width tailgate glass, S-curve tail lamps, bumper ledge and roof aerial. The rear half (X below 0) has its own surface, `Frear`, blended into `Ffront` across X 0 to -0.35. Measured glass base half-width from the plan: 0.805 at X 0, 0.799 at -0.3, 0.780 at -0.7, 0.768 at -0.9.
+- **Engine (js/engine.js).** One-piece black inlet manifold over the top of the engine, separate alloy lower manifold, real timing belt route (idler, cams, water pump, tensioner), toothed pulleys, two-part timing cover, two accessory belts (crank to air-con compressor, compressor to alternator), ribbed castings, oil filter housing with oil trap, oil cooler. This settles the old auxiliary drive question.
+- **Engine bay (js/bay.js).** Low air box in front of the engine with scoop, battery box, fuse box, front cover, radiator pack, electric steering pump, hoses that connect at both ends, new exhaust layout.
+- **Chassis and gearbox (js/chassis.js, js/trans.js).** Undertray and liners, front and rear suspension, brakes, floor, tank, fuel and brake lines, handbrake cables, M56 casing, driveshafts.
+- **Flow view (js/flow.js, new tab).** The car turns to glass and air, coolant, oil, petrol, brakes, drive or electrics are drawn moving through it. Paths are car coordinates in `FLOWS`; move them if parts move. The same file draws headlamp and tail lamp light on the floor at night.
+- **Fit pass (js/fit.js).** After all modules build and before baking, `fitToBody()` moves cabin trims and front structure that stand outside the skin back inside. Add ids there if a new hidden part follows the shell.
+- **Paint and light (js/core.js, js/studio.js).** Solid black under clear coat, with reflections from a studio computed ray by ray.
+- **Interface fixes (js/ui.js).** The info card failed for every part with a specification table (46 parts, also on main). The view switcher and tour failed after Rear seats.
+
+### Checks
+
+`checkV50()` passes: 336 or more parts, 4513.8 x 1770.1 x 1452.1 mm, valve and piston checks unchanged. At 390 x 844 every part opened its info card and every view, tab, tour step and job ran with no console errors, in Chromium with software rendering. It has not been measured on a real phone.
+
+### Known limits
+
+- Cams sit 132 mm apart; the drawings suggest about 163 mm. Moving them affects the checked valve train.
+- The battery sits further forward than on the real car. The top radiator hose runs to the left; the manual shows it going right. The manual has the catalyst lying in the tunnel; the model has it upright.
+- Near full lock the front tyres clip the arch liner.
+- Badges are flat textures. Door bottoms are level; the real ones slope slightly.
+- Sizes without a manual figure, hidden routing, lamp internals and interior trim remain reconstructions.
+
+### Next task
+
+Compare the cabin with the manual's section 8 pages (dashboard, console, seats, door panels), which this pass did not use.
+
+## Earlier checkpoint (PR #4)
 
 PR #4 is open on `claude/stoic-heisenberg-3fk9zo`. Leave it unmerged until the owner approves. Read the latest commits first. The gallery renderer, rear details, flange and valve train are complete for this pass. Main and the live Pages site have not been changed.
 

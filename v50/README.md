@@ -17,6 +17,7 @@ The shared project lives in the **v50/** folder on the **main** branch of **deta
 - `js/body.js` owns the body surface, light units, glass, mirrors, door cards and closures. Curves cut the same mathematical surface so reflections follow adjacent panels.
 - `js/chassis.js` contains wheels, brakes, suspension and underbody. `js/engine.js`, `js/trans.js`, `js/ratios.js` and `js/bay.js` hold the mechanical assemblies. `js/interior.js` contains the cabin.
 - `js/core.js` contains shared materials, units, part registration, mesh baking and procedural textures. `js/studio.js` and `js/garage.js` provide lighting and environment. `js/ui.js` controls the workshop UI.
+- `js/flow.js` holds the see-through flow view and the night light effects. `js/fit.js` tucks hidden parts inside the finished body before baking.
 - `js/gallery.js` and `views/` support fallback devices. The WebP images are renders of this project. Check gallery consistency after changing geometry.
 - `vendor/` contains Three.js r160 and its licence. Keep the import map relative for subdirectory hosting.
 
