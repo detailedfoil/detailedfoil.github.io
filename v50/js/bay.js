@@ -188,6 +188,78 @@ function plug(p0, p, dir, w = 0.022, h = 0.016, d = 0.02, mat = M.plastic) {
   return g;
 }
 
+// ---------------------------------------------------------------- moulded shapes
+// Flat faces stay flat and rounded edges stay soft: normals are averaged by face area within a crease angle.
+function shadeGeo(pos, deg = 46) {
+  const n = pos.length / 3, nor = new Float32Array(n * 3), fn = new Float32Array(n), un = new Float32Array(n), cos = Math.cos(deg * Math.PI / 180);
+  const map = new Map(), keys = new Array(n);
+  const k3 = (i) => Math.round(pos[i * 3] * 2e4) + ',' + Math.round(pos[i * 3 + 1] * 2e4) + ',' + Math.round(pos[i * 3 + 2] * 2e4);
+  for (let t = 0; t < n; t += 3) {
+    const o = t * 3, ax = pos[o + 3] - pos[o], ay = pos[o + 4] - pos[o + 1], az = pos[o + 5] - pos[o + 2], bx = pos[o + 6] - pos[o], by = pos[o + 7] - pos[o + 1], bz = pos[o + 8] - pos[o + 2];
+    const x = ay * bz - az * by, y = az * bx - ax * bz, z = ax * by - ay * bx, l = Math.hypot(x, y, z) || 1;
+    fn[t] = x; fn[t + 1] = y; fn[t + 2] = z; un[t] = x / l; un[t + 1] = y / l; un[t + 2] = z / l;
+    for (let i = t; i < t + 3; i++) { const k = keys[i] = k3(i); const a = map.get(k); if (a) a.push(t); else map.set(k, [t]); }
+  }
+  for (let i = 0; i < n; i++) {
+    const t = i - (i % 3); let x = 0, y = 0, z = 0;
+    for (const f of map.get(keys[i])) if (un[f] * un[t] + un[f + 1] * un[t + 1] + un[f + 2] * un[t + 2] >= cos) { x += fn[f]; y += fn[f + 1]; z += fn[f + 2]; }
+    const l = Math.hypot(x, y, z) || 1; nor[i * 3] = x / l; nor[i * 3 + 1] = y / l; nor[i * 3 + 2] = z / l;
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute('normal', new THREE.BufferAttribute(nor, 3));
+  return g;
+}
+// skin through closed loops of equal length ([x,y,z] points), closed at both ends unless cap0 / cap1 is false
+function skin(p, mat, rings, o = {}) {
+  const pos = [], n = rings[0].length;
+  const tri = (a, b, c) => { pos.push(a[0], a[1], a[2], b[0], b[1], b[2], c[0], c[1], c[2]); };
+  const mid = (R) => { const m = [0, 0, 0]; for (const q of R) for (let k = 0; k < 3; k++) m[k] += q[k] / R.length; return m; };
+  const cross = (a, b, c) => { const u = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], w = [c[0] - a[0], c[1] - a[1], c[2] - a[2]]; return [u[1] * w[2] - u[2] * w[1], u[2] * w[0] - u[0] * w[2], u[0] * w[1] - u[1] * w[0]]; };
+  // side walls, wound so that they face away from the axis
+  let sgn = 0; const m0 = mid(rings[0]), m1 = mid(rings[1]), mm = [0, 1, 2].map((k) => (m0[k] + m1[k]) / 2);
+  for (let j = 0; j < n; j++) { const a = rings[0][j], c = cross(a, rings[0][(j + 1) % n], rings[1][j]); sgn += c[0] * (a[0] - mm[0]) + c[1] * (a[1] - mm[1]) + c[2] * (a[2] - mm[2]); }
+  for (let i = 1; i < rings.length; i++) for (let j = 0; j < n; j++) {
+    const a = rings[i - 1][j], b = rings[i - 1][(j + 1) % n], c = rings[i][(j + 1) % n], d = rings[i][j];
+    if (sgn > 0) { tri(a, b, c); tri(a, c, d); } else { tri(a, c, b); tri(a, d, c); }
+  }
+  const cap = (R, inner) => {
+    const a = mid(R), b = mid(inner), dir = [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
+    const nn = [0, 0, 0]; for (let j = 0; j < n; j++) { const c = cross(a, R[j], R[(j + 1) % n]); for (let k = 0; k < 3; k++) nn[k] += c[k]; }
+    const ab = nn.map(Math.abs), ax = ab[0] > ab[1] && ab[0] > ab[2] ? 0 : ab[1] > ab[2] ? 1 : 2, u = (ax + 1) % 3, w = (ax + 2) % 3;
+    for (const [i, j, k] of THREE.ShapeUtils.triangulateShape(R.map((q) => new THREE.Vector2(q[u], q[w])), [])) {
+      const c = cross(R[i], R[j], R[k]);
+      if (c[0] * dir[0] + c[1] * dir[1] + c[2] * dir[2] >= 0) tri(R[i], R[j], R[k]); else tri(R[i], R[k], R[j]);
+    }
+  };
+  if (o.cap0 !== false) cap(rings[0], rings[1]);
+  if (o.cap1 !== false) cap(rings[rings.length - 1], rings[rings.length - 2]);
+  return addMesh(p, shadeGeo(pos, o.crease), mat);
+}
+// move a closed 2D loop inwards by d, keeping its corners
+function inset(L, d) {
+  const n = L.length, out = []; let a2 = 0;
+  for (let i = 0; i < n; i++) { const q = L[(i + 1) % n]; a2 += L[i][0] * q[1] - q[0] * L[i][1]; }
+  const s = a2 > 0 ? 1 : -1;
+  for (let i = 0; i < n; i++) {
+    const a = L[(i - 1 + n) % n], b = L[i], c = L[(i + 1) % n], x1 = b[0] - a[0], y1 = b[1] - a[1], x2 = c[0] - b[0], y2 = c[1] - b[1], l1 = Math.hypot(x1, y1) || 1, l2 = Math.hypot(x2, y2) || 1;
+    const n1 = [-y1 / l1 * s, x1 / l1 * s], n2 = [-y2 / l2 * s, x2 / l2 * s]; let bx = n1[0] + n2[0], by = n1[1] + n2[1]; const bl = Math.hypot(bx, by) || 1; bx /= bl; by /= bl;
+    const k = d / Math.max(0.4, bx * n1[0] + by * n1[1]); out.push([b[0] + bx * k, b[1] + by * k]);
+  }
+  return out;
+}
+// lift a 2D loop into space. axis x: loop is (z, y); axis y: (x, z); axis z: (x, y)
+const lift = (L, axis, a) => L.map(([u, w]) => (axis === 'x' ? [a, w, u] : axis === 'y' ? [u, a, w] : [u, w, a]));
+// plate of any outline with softened edges, from a0 to a1 along the axis
+function slab(p, mat, L, axis, a0, a1, bev = 0.002, o = {}) {
+  const i = bev > 0 ? inset(L, bev) : L, s = Math.sign(a1 - a0);
+  return skin(p, mat, bev > 0 ? [lift(i, axis, a0), lift(L, axis, a0 + s * bev), lift(L, axis, a1 - s * bev), lift(i, axis, a1)] : [lift(L, axis, a0), lift(L, axis, a1)], o);
+}
+// moulded tray or cover from stacked levels [y, x0, x1, z0, z1, cornerRadius], bottom to top
+const levels = (p, mat, lv, o = {}) => skin(p, mat, lv.map(([y, x0, x1, z0, z1, r]) => lift(rrect(x1 - x0, z1 - z0, r, (x0 + x1) / 2, (z0 + z1) / 2, o.n ?? 3), 'y', y)), o);
+// row of identical thin ribs
+function ribs(p, mat, n, w, h, d, a, b) { for (let i = 0; i < n; i++) { const t = n > 1 ? i / (n - 1) : 0; box(p, mat, w, h, d, lerp(a[0], b[0], t), lerp(a[1], b[1], t), lerp(a[2], b[2], t)); } }
+
 // small coil spring along +y from 0 to len
 const coilSpring = (R, r, len, turns) => coilGeo(R, r, len, turns, Math.round(turns * 20), true);
 
@@ -548,18 +620,38 @@ export function buildBay(ctx) {
   for (let i = 0; i < 3; i++) box(fl, M.plastic, FB.w - 0.02, 0.004, 0.006, FB.x, FB.y1 + 0.033, FB.z - 0.03 + i * 0.03);
   for (const s of [-1, 1]) box(fl, M.plasticGrey, 0.016, 0.028, 0.006, FB.x, FB.y1 + 0.006, FB.z + s * (FB.d / 2 + 0.006));
 
-  // ---------------------------------------------------------------- engine control module on the inner face of the air filter housing
-  const EC = { x: 1.225, y: 0.695, z: -0.27 };
+  // ---------------------------------------------------------------- engine control module on the front of the air box, under its own cover
+  const EC = { x: 1.779, y: 0.628, z0: -0.340, z1: -0.172 };
   const ecm = part('el_ecm', 'Engine control module (ECM)', 'electrical',
-    'The engine computer. It reads the air flow meter, oxygen sensors, crank and cam sensors, knock sensors and temperatures, then works out injection, ignition timing, throttle opening, valve timing and fan speed. It is mounted on the side of the air filter housing.', root,
-    { explode: V(0, 0.45, 0.06) });
-  rbox(ecm, M.alu, 0.21, 0.16, 0.026, 0.006, EC.x, EC.y, EC.z - 0.001);
-  for (let i = 0; i < 9; i++) box(ecm, M.aluDark, 0.18, 0.004, 0.007, EC.x - 0.005, EC.y - 0.064 + i * 0.016, EC.z + 0.015);
-  for (const [dx, dy] of [[-0.098, -0.072], [0.098, -0.072], [-0.098, 0.072], [0.098, 0.072]]) { box(ecm, M.alu, 0.02, 0.016, 0.004, EC.x + dx * 1.06, EC.y + dy, EC.z - 0.012); bolt(ecm, M.steelDark, 0.0035, 0.006, 'z', EC.x + dx * 1.1, EC.y + dy, EC.z - 0.01); }
-  for (const x of [1.17, 1.275]) {
-    rbox(ecm, M.plastic, 0.078, 0.03, 0.032, 0.004, x, EC.y + 0.094, EC.z);
-    box(ecm, M.plasticGrey, 0.07, 0.006, 0.004, x, EC.y + 0.1, EC.z + 0.018);
-    box(ecm, M.plasticGrey, 0.006, 0.02, 0.036, x + 0.036, EC.y + 0.098, EC.z);
+    'The engine computer. It reads the air flow meter, oxygen sensors, crank and cam sensors, knock sensors and temperatures, then works out injection, ignition timing, throttle opening, valve timing and fan speed. It is screwed to the left half of the air box, where the passing air helps to cool it.', root,
+    { explode: V(0.42, 0.12, -0.05) });
+  {
+    const zc = (EC.z0 + EC.z1) / 2, L0 = rrect(EC.z1 - EC.z0, 0.122, 0.005, zc, EC.y, 2);
+    slab(ecm, M.alu, L0, 'x', 1.764, 1.7915, 0.002);
+    ribs(ecm, M.aluDark, 7, 0.0035, 0.1, 0.005, [1.7925, EC.y, EC.z0 + 0.022], [1.7925, EC.y, EC.z1 - 0.022]);
+    for (const z of [EC.z0 + 0.03, EC.z1 - 0.022]) for (const s of [-1, 1]) {
+      slab(ecm, M.alu, roundPoly([[z - 0.01, EC.y + s * 0.058], [z - 0.01, EC.y + s * 0.071], [z + 0.01, EC.y + s * 0.071], [z + 0.01, EC.y + s * 0.058]], [0, 0.006, 0.006, 0], 3), 'x', 1.764, 1.769, 0);
+      bolt(ecm, M.steelDark, 0.0032, 0.006, 'x', 1.773, EC.y + s * 0.066, z);
+    }
+    // two locking connectors on the left-hand end, with the engine loom leaving downwards
+    for (const [y, h] of [[EC.y + 0.03, 0.05], [EC.y - 0.029, 0.056]]) {
+      rbox(ecm, M.plastic, 0.03, h, 0.034, 0.003, 1.779, y, EC.z0 - 0.015); rbox(ecm, M.plasticGrey, 0.012, h * 0.72, 0.03, 0.003, 1.7965, y, EC.z0 - 0.017);
+      box(ecm, M.plasticGrey, 0.036, 0.006, 0.012, 1.779, y + h / 2 - 0.004, EC.z0 - 0.036);
+    }
+  }
+  const ecv = part('el_ecmcover', 'Engine computer cover', 'electrical',
+    'Clip-on plastic cover that shields the engine computer and its plugs from splashes and from the heat of the fan. It slides up and off the front of the air box.', root,
+    { explode: V(0.72, 0.24, -0.08) });
+  {
+    // thin shell: outside line then inside line, run along the box from right to left
+    const out = [[1.767, 0.7135], [1.7925, 0.7095], [1.8015, 0.700], [1.8115, 0.604], [1.8085, 0.592], [1.794, 0.553], [1.78, 0.548]], th = 0.0028;
+    const inn = [[1.78, 0.548 + th], [1.7925, 0.5555], [1.8055, 0.592], [1.8085, 0.604], [1.7987, 0.6985], [1.791, 0.7065], [1.767, 0.7135 - th]];
+    const prof = [...out, ...inn];
+    skin(ecv, M.plastic, [lift(prof, 'z', -0.1405), lift(prof, 'z', -0.396)], { crease: 28 });
+    for (const [z, w] of [[-0.1425, 0.003], [-0.395, 0.003]]) slab(ecv, M.plastic, z < -0.3 ? [[1.767, 0.712], [1.791, 0.708], [1.8, 0.699], [1.8105, 0.604], [1.80, 0.60], [1.785, 0.64], [1.767, 0.64]] : [[1.767, 0.712], [1.791, 0.708], [1.8, 0.699], [1.8105, 0.604], [1.793, 0.554], [1.767, 0.554]], 'z', z - w / 2, z + w / 2, 0);
+    // stiffening ribs down the front face, clip tongues on top
+    for (const z of [-0.2, -0.265, -0.33]) { const b = box(ecv, M.plastic, 0.0035, 0.078, 0.005, 1.8075, 0.652, z); b.rotation.z = 0.104; }
+    for (const z of [-0.175, -0.36]) { rbox(ecv, M.plasticGrey, 0.018, 0.0035, 0.022, 0.0012, 1.7765, 0.7135, z); }
   }
 
   // ---------------------------------------------------------------- main harness runs
@@ -603,111 +695,144 @@ export function buildBay(ctx) {
   hose(hn, M.wire, [[1.975, 0.285, -0.30], [1.99, 0.30, -0.265], [2.0, 0.287, -0.24]], 0.003, { rseg: 6 });
 
   // =============================================================== AIR INTAKE
-  const AB = { x0: 1.08, x1: 1.40, y0: 0.60, ym: 0.736, y1: 0.798, z0: -0.505, z1: -0.285 };
-  const abx = (AB.x0 + AB.x1) / 2, abz = (AB.z0 + AB.z1) / 2, abw = AB.x1 - AB.x0, abd = AB.z1 - AB.z0;
-  const OUT = { y: 0.645, z: -0.33 };   // outlet / MAF centre line
-  const SN = { y: 0.776, z: -0.322 };   // snorkel inlet on the lid
+  // Low, wide air box across the front of the engine: panel filter on the right, engine computer on the left, and a tower at the
+  // left end that turns back to the throttle body. Proportions taken from the factory pictures of this engine's air box.
+  const TBM = V(1.56, 0.745, -0.255), TBD = V(Math.cos(0.2618), -Math.sin(0.2618), 0);   // throttle mouth and its axis (engine.js)
+  const tbAt = (s) => TBM.clone().addScaledVector(TBD, s);
+  const AB = { z0: -0.356, z1: 0.146, zm: -0.137, xr: 1.662, xf: 1.757, y: 0.703 };
   const abox = part('int_airbox', 'Air filter housing', 'intake',
-    'Plastic box over the gearbox that holds the air filter. Cold air from the snorkel enters the lid, passes down through the filter element and leaves through the air flow meter on the front of the housing.', root,
-    { explode: V(-0.05, 0.2, -0.38) });
-  rbox(abox, M.plastic, abw, AB.ym - AB.y0, abd, 0.02, abx, (AB.y0 + AB.ym) / 2, abz);
-  rbox(abox, M.plastic, abw + 0.008, 0.01, abd + 0.008, 0.004, abx, AB.ym - 0.006, abz);
-  for (let i = 0; i < 4; i++) box(abox, M.plastic, 0.006, 0.1, 0.006, AB.x0 + 0.06 + i * 0.07, 0.665, AB.z0 - 0.002);
-  cyl(abox, M.plastic, 0.039, 0.039, 0.016, 'x', AB.x1 + 0.006, OUT.y, OUT.z, 28);
-  for (const [x, z] of [[1.12, -0.46], [1.36, -0.47], [1.2, -0.31]]) { cyl(abox, M.plastic, 0.006, 0.006, 0.02, 'y', x, AB.y0 - 0.008, z, 10); cyl(abox, M.rubber, 0.012, 0.012, 0.012, 'y', x, AB.y0 - 0.014, z, 12); }
-  lathe(abox, M.rubber, [[0.012, 0], [0.012, -0.006], [0.006, -0.02], [0.002, -0.022]], 'y', 1.30, AB.y0, -0.40, 12);     // water drain valve
-  box(abox, M.steelDark, 0.03, 0.004, 0.06, 1.12, 0.63, AB.z0 - 0.028);
-  bolt(abox, M.steel, 0.004, 0.006, 'z', 1.12, 0.63, AB.z0 - 0.056);
-  const lid = part('int_airboxlid', 'Air filter housing lid', 'intake',
-    'Top half of the filter housing, held down by spring clips. Unclip it and lift it to change the filter element, which Volvo lists at about every 30,000 miles, sooner in dusty conditions.', root,
-    { explode: V(-0.05, 0.62, -0.38) });
-  rbox(lid, M.plastic, abw + 0.006, AB.y1 - AB.ym, abd + 0.006, 0.022, abx, (AB.ym + AB.y1) / 2, abz);
-  rbox(lid, M.plastic, abw + 0.01, 0.01, abd + 0.01, 0.004, abx, AB.ym + 0.005, abz);
-  for (let i = 0; i < 3; i++) box(lid, M.plastic, abw - 0.06, 0.006, 0.006, abx, AB.y1 + 0.002, AB.z0 + 0.05 + i * 0.06);
-  for (let i = 0; i < 4; i++) box(lid, M.plastic, 0.006, 0.006, abd - 0.05, AB.x0 + 0.05 + i * 0.075, AB.y1 + 0.002, abz);
-  sweep(lid, M.plastic, [V(AB.x1 - 0.01, SN.y, SN.z), V(AB.x1 + 0.016, SN.y, SN.z)], { rx: 0.049, ry: 0.026, sq: 0.45, up: [0, 1, 0], rseg: 20 });
-  // spring clips across the joint (front and rear faces)
-  for (const [x, z, s] of [[AB.x1, -0.43, 1], [AB.x1, -0.48, 1], [AB.x0, -0.33, -1], [AB.x0, -0.46, -1]]) {
-    box(lid, M.steel, 0.004, 0.05, 0.012, x + s * 0.007, AB.ym, z);
-    box(lid, M.steel, 0.01, 0.004, 0.014, x + s * 0.005, AB.ym + 0.025, z);
-    box(lid, M.plastic, 0.012, 0.012, 0.02, x + s * 0.002, AB.ym - 0.03, z);
+    'Low black box across the front of the engine. Cold air from the intake scoop comes in at its right end, passes up through the filter element and leaves through the tower at the left end towards the throttle.', root,
+    { explode: V(0.16, 0.1, 0) });
+  // filter half: front face leans forward, then tucks under
+  levels(abox, M.plastic, [[0.546, 1.684, 1.768, AB.zm + 0.006, AB.z1 - 0.008, 0.012], [0.586, 1.667, 1.786, AB.zm + 0.003, AB.z1 - 0.004, 0.013], [AB.y, AB.xr, AB.xf, AB.zm, AB.z1, 0.012]]);
+  // computer half: shallow tray with a cooling comb hanging under it
+  levels(abox, M.plastic, [[0.638, 1.668, 1.742, AB.z0 + 0.008, AB.zm - 0.002, 0.01], [AB.y, AB.xr, 1.75, AB.z0, AB.zm + 0.001, 0.012]]);
+  for (let i = 0; i < 10; i++) box(abox, M.plastic, 0.058, 0.044, 0.003, 1.703, 0.617, AB.z0 + 0.02 + i * 0.0205);
+  box(abox, M.plastic, 0.005, 0.006, 0.196, 1.73, 0.598, -0.243); box(abox, M.plastic, 0.005, 0.006, 0.196, 1.676, 0.598, -0.243);
+  // moulded flow arrow on the sloping front, ribs on the tucked-under edge
+  {
+    const f = grp(abox, 1.7725, 0.6445, 0.004); f.rotation.z = 0.241;
+    slab(f, M.plastic, [[0.012, 0.022], [-0.014, 0.03], [-0.014, 0.014]], 'x', -0.002, 0.0022, 0);
+    slab(f, M.plastic, [[0.03, -0.024], [0.03, -0.016], [-0.02, -0.002], [-0.02, 0.006], [-0.088, 0.028], [-0.088, 0.022], [-0.026, -0.004], [-0.026, -0.012]], 'x', -0.002, 0.002, 0);
+    box(f, M.plastic, 0.0036, 0.004, 0.25, 0, -0.047, 0); box(f, M.plastic, 0.0036, 0.092, 0.004, 0, 0, 0.122); box(f, M.plastic, 0.0036, 0.092, 0.004, 0, 0, -0.124);
+    for (let i = 0; i < 13; i++) box(abox, M.plastic, 0.016, 0.036, 0.003, 1.7735, 0.566, AB.zm + 0.03 + i * 0.0185, 0, 0, -0.42);
   }
+  // rubber feet on the engine-side brackets and the water drain
+  for (const [x, z] of [[1.70, 0.10], [1.70, -0.10]]) { cyl(abox, M.plastic, 0.007, 0.007, 0.016, 'y', x, 0.54, z, 10); cyl(abox, M.rubber, 0.013, 0.013, 0.012, 'y', x, 0.532, z, 14); }
+  lathe(abox, M.rubber, [[0.009, 0], [0.009, -0.006], [0.005, -0.018], [0.0015, -0.02]], 'y', 1.735, 0.546, 0.02, 10);
+  slab(abox, M.plastic, roundPoly([[1.692, AB.z0 + 0.004], [1.692, -0.386], [1.728, -0.386], [1.728, AB.z0 + 0.004]], [0, 0.014, 0.014, 0]), 'y', 0.694, 0.7, 0.001);   // left-hand mounting lug
+  cyl(abox, M.rubber, 0.0105, 0.0105, 0.013, 'y', 1.71, 0.697, -0.374, 14); bolt(abox, M.steelDark, 0.0035, 0.005, 'y', 1.71, 0.708, -0.374);
+
+  const lid = part('int_airboxlid', 'Air filter housing lid', 'intake',
+    'Top half of the filter housing. Undo its screws, unclip the hose at the throttle end and lift it to change the filter element, which Volvo lists at about every 30,000 miles, sooner in dusty conditions.', root,
+    { explode: V(0.12, 0.42, 0) });
+  slab(lid, M.plastic, rrect(1.764 - 1.655, 0.152 + 0.364, 0.012, (1.764 + 1.655) / 2, (0.152 - 0.364) / 2, 3), 'y', AB.y - 0.002, AB.y + 0.0045, 0.0012);     // joint flange
+  levels(lid, M.plastic, [[AB.y + 0.003, 1.66, 1.755, AB.z0, AB.z1, 0.012], [0.741, 1.664, 1.745, AB.z0 + 0.003, AB.z1 - 0.003, 0.012], [0.7495, 1.67, 1.736, AB.z0 + 0.009, AB.z1 - 0.009, 0.01]]);
+  levels(lid, M.plastic, [[0.745, 1.668, 1.708, -0.17, AB.z1 - 0.014, 0.006], [0.757, 1.67, 1.703, -0.17, AB.z1 - 0.017, 0.006], [0.7595, 1.673, 1.7, -0.17, AB.z1 - 0.02, 0.005]]);   // raised strip along the back
+  for (let i = 0; i < 4; i++) box(lid, M.plastic, 0.03, 0.003, 0.003, 1.72, 0.7505, -0.12 + i * 0.07);
+  // tower at the throttle end
+  levels(lid, M.plastic, [[0.688, 1.624, 1.735, -0.344, -0.172, 0.014], [0.746, 1.619, 1.744, -0.348, -0.168, 0.016], [0.788, 1.622, 1.718, -0.345, -0.171, 0.018], [0.7965, 1.63, 1.707, -0.337, -0.179, 0.013]]);
+  box(lid, M.plastic, 0.06, 0.0025, 0.0035, 1.668, 0.7975, -0.215); box(lid, M.plastic, 0.06, 0.0025, 0.0035, 1.668, 0.7975, -0.3);
+  cyl(lid, M.plastic, 0.013, 0.015, 0.02, 'y', 1.69, 0.757, -0.15, 14); cyl(lid, M.plasticGrey, 0.008, 0.008, 0.004, 'y', 1.69, 0.768, -0.15, 6);   // clip boss beside the tower
+  for (const [x, z] of [[1.7585, 0.128], [1.7585, -0.006], [1.7585, -0.137], [1.7585, -0.3], [1.659, 0.09], [1.659, -0.09]]) {
+    cyl(lid, M.plastic, 0.0065, 0.0065, 0.013, 'y', x, AB.y - 0.003, z, 10); cyl(lid, M.steelDark, 0.0048, 0.0048, 0.004, 'y', x, AB.y + 0.0065, z, 6);
+  }
+
   const filt = part('int_filter', 'Air filter element', 'intake',
     'Pleated paper panel filter that stops dust and grit getting into the engine. A clogged filter costs power and economy, so hold it up to the light at each service and renew it when it looks dark.', root,
-    { explode: V(-0.05, 0.42, -0.38) });
+    { explode: V(0.14, 0.27, 0) });
   {
-    const x0 = AB.x0 + 0.014, x1 = AB.x1 - 0.014, n = 38, z0 = AB.z0 + 0.014, z1 = AB.z1 - 0.014, yT = AB.ym + 0.002, yB = AB.ym - 0.034;
-    const pos = [];
+    const x0 = 1.672, x1 = 1.748, z0 = AB.zm + 0.012, z1 = AB.z1 - 0.012, n = 34, yT = AB.y - 0.004, yB = AB.y - 0.036, pos = [];
     for (let i = 0; i < n * 2; i++) {
-      const xa = lerp(x0, x1, i / (n * 2)), xb = lerp(x0, x1, (i + 1) / (n * 2)), ya = i % 2 ? yB : yT, yb = i % 2 ? yT : yB;
-      pos.push(xa, ya, z0, xb, yb, z0, xb, yb, z1, xa, ya, z0, xb, yb, z1, xa, ya, z1);
+      const za = lerp(z0, z1, i / (n * 2)), zb = lerp(z0, z1, (i + 1) / (n * 2)), ya = i % 2 ? yB : yT, yb = i % 2 ? yT : yB;
+      pos.push(x0, ya, za, x1, yb, zb, x0, yb, zb, x0, ya, za, x1, ya, za, x1, yb, zb);
     }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.computeVertexNormals();
     addMesh(filt, g, L.filter);
-    for (const s of [-1, 1]) {
-      box(filt, M.plasticGrey, x1 - x0 + 0.02, yT - yB, 0.006, (x0 + x1) / 2, (yT + yB) / 2, s < 0 ? z0 - 0.003 : z1 + 0.003);
-      box(filt, M.plasticGrey, 0.006, yT - yB, z1 - z0 + 0.012, s < 0 ? x0 - 0.003 : x1 + 0.003, (yT + yB) / 2, (z0 + z1) / 2);
-    }
-    rbox(filt, M.orange, abw + 0.004, 0.005, abd + 0.004, 0.002, abx, AB.ym + 0.001, abz);
+    for (const s of [0, 1]) { box(filt, M.orange, x1 - x0 + 0.012, 0.007, 0.006, (x0 + x1) / 2, AB.y - 0.0055, s ? z1 + 0.003 : z0 - 0.003); box(filt, M.orange, 0.006, 0.007, z1 - z0, s ? x1 + 0.003 : x0 - 0.003, AB.y - 0.0055, (z0 + z1) / 2); }
   }
-  // ---------------------------------------------------------------- mass air flow sensor
+
+  // ---------------------------------------------------------------- outlet with the mass air flow sensor
   const maf = part('int_maf', 'Mass air flow sensor', 'intake',
     'Hot-film air flow meter in the outlet of the filter housing. It tells the engine computer exactly how much air is going in, and it also carries the intake air temperature sensor. Never touch or spray the sensing element inside.', root,
-    { explode: V(0.08, 0.36, -0.22) });
-  cyl(maf, M.plastic, 0.036, 0.036, 0.058, 'x', AB.x1 + 0.043, OUT.y, OUT.z, 28);
-  for (const x of [AB.x1 + 0.016, AB.x1 + 0.07]) cyl(maf, M.plastic, 0.04, 0.04, 0.006, 'x', x, OUT.y, OUT.z, 28);
-  spigot(maf, M.plastic, [AB.x1 + 0.07, OUT.y, OUT.z], [1, 0, 0], 0.035, 0.034, 0.75);
-  rbox(maf, M.plasticGrey, 0.034, 0.024, 0.044, 0.004, AB.x1 + 0.043, OUT.y + 0.044, OUT.z);
-  rbox(maf, M.plastic, 0.02, 0.018, 0.026, 0.003, AB.x1 + 0.068, OUT.y + 0.046, OUT.z);
-  for (const s of [-1, 1]) bolt(maf, M.steel, 0.003, 0.005, 'y', AB.x1 + 0.043, OUT.y + 0.058, OUT.z + s * 0.016);
-  hose(maf, M.wire, [[AB.x1 + 0.078, OUT.y + 0.046, OUT.z], [AB.x1 + 0.09, OUT.y + 0.05, OUT.z + 0.01], [1.50, 0.712, -0.265], [1.478, 0.79, -0.236], [1.477, 0.8, -0.228]], 0.004, { rseg: 6 });
-  // ---------------------------------------------------------------- intake hose with bellows, MAF to throttle body (inlet 1.655,0.50,-0.20 facing -Z)
-  const ih = part('int_hose', 'Intake hose', 'intake',
-    'Rubber hose from the air flow meter to the electronic throttle body. The bellows let the engine rock on its mounts. A split here lets in unmetered air, which makes the engine run lean and can light up the check engine lamp.', root,
-    { explode: V(0.15, 0.3, -0.15) });
+    { explode: V(0.02, 0.3, 0) });
   {
-    const ctrl = [[AB.x1 + 0.072, OUT.y, OUT.z], [1.50, OUT.y - 0.002, OUT.z], [1.54, 0.62, -0.32], [1.585, 0.575, -0.30], [1.62, 0.535, -0.28], [1.645, 0.508, -0.25], [1.655, 0.50, -0.222], [1.655, 0.50, -0.186]];
-    const crv = new THREE.CatmullRomCurve3(ctrl.map(v3), false, 'centripetal');
-    const Lh = crv.getLength(), rb = 0.041;
-    const sm = (e0, e1, x) => { const t = clamp((x - e0) / (e1 - e0), 0, 1); return t * t * (3 - 2 * t); };
+    const g = og(maf, tbAt(0.0405), TBD);
+    ring(g, M.plastic, 0.0375, 0.0418, 0.036, 'y', 0, 0.009, 0, 32);          // spigot the bellows push onto
+    torus(g, M.plastic, 0.0418, 0.0014, 'y', 0, -0.0065, 0, 32, 6);
+    for (let i = 0; i < 3; i++) box(g, M.plasticGrey, 0.074, 0.001, 0.0012, 0, 0.02, -0.018 + i * 0.018);                     // flow grid
+    for (let i = 0; i < 3; i++) box(g, M.plasticGrey, 0.0012, 0.001, 0.074, -0.018 + i * 0.018, 0.02, 0);
+    // plug-in sensor on the engine side of the tower
+    rbox(maf, M.plasticGrey, 0.046, 0.03, 0.005, 0.002, 1.665, 0.773, -0.168);
+    rbox(maf, M.plastic, 0.026, 0.022, 0.018, 0.003, 1.668, 0.774, -0.158);
+    rbox(maf, M.plastic, 0.02, 0.016, 0.016, 0.003, 1.686, 0.775, -0.156);
+    for (const x of [1.646, 1.684]) bolt(maf, M.steel, 0.0025, 0.004, 'z', x, 0.764, -0.1635);
+  }
+  // ---------------------------------------------------------------- bellows from the outlet to the throttle body
+  const ih = part('int_hose', 'Intake bellows', 'intake',
+    'Short rubber bellows between the air box and the electronic throttle body, held by two band clamps. It lets the engine rock on its mounts. A split here lets in unmetered air, which makes the engine run lean and can light up the check engine lamp.', root,
+    { explode: V(0.03, 0.2, 0) });
+  {
+    const s0 = -0.021, s1 = 0.058, Lh = s1 - s0, sm = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
     const rFn = (t, s) => {
-      const cuff = Math.max(1 - sm(0.026, 0.034, s), sm(Lh - 0.03, Lh - 0.022, s)) * (0.0455 / rb - 1);
-      const inB = sm(0.045, 0.055, s) * (1 - sm(Lh - 0.075, Lh - 0.065, s));
-      const rib = inB * 0.16 * Math.pow(0.5 - 0.5 * Math.cos(((s - 0.05) / 0.0115) * Math.PI * 2), 1.6);
-      return 1 + cuff + rib;
+      const inB = sm(0.018, 0.0215, s) * (1 - sm(Lh - 0.0215, Lh - 0.018, s));
+      return 1 + inB * (0.05 + 0.17 * Math.pow(0.5 - 0.5 * Math.cos(((s - 0.0195) / 0.0098) * Math.PI * 2), 1.3));
     };
-    sweep(ih, M.rubber, crv.getSpacedPoints(Math.round(Lh / 0.0018)), { r: rb, rFn, rseg: 20 });
-    wormClamp(ih, [AB.x1 + 0.087, OUT.y, OUT.z], [1, 0, 0], 0.0455, -0.8);
-    wormClamp(ih, [1.655, 0.50, -0.197], [0, 0, 1], 0.0455, 2.4);
+    const pts = []; for (let i = 0; i <= 46; i++) pts.push(tbAt(s0 + (Lh * i) / 46));
+    sweep(ih, M.rubber, pts, { r: 0.0452, rFn, rseg: 28 });
+    for (const s of [s0, s1]) { const g = og(ih, tbAt(s), TBD); ring(g, M.rubber, 0.0415, 0.0452, 0.001, 'y', 0, 0, 0, 28); }
+    for (const [s, roll] of [[-0.0125, 0], [0.0495, 0]]) {
+      const g = og(ih, tbAt(s), TBD, roll);
+      ring(g, M.steelDark, 0.0452, 0.0468, 0.009, 'y', 0, 0, 0, 28);
+      // latch on top of the band (local -x points up)
+      rbox(g, M.steelDark, 0.007, 0.0105, 0.026, 0.0015, -0.0495, 0, 0); cyl(g, M.steel, 0.0022, 0.0022, 0.03, 'z', -0.053, 0, 0, 6);
+    }
   }
-  // ---------------------------------------------------------------- cold-air snorkel from behind the grille to the filter housing lid
-  const sn = part('int_snorkel', 'Cold-air intake duct', 'intake',
-    'Plastic duct that picks up cool air from behind the front grille, above the radiator, and feeds it to the air filter housing. Cooler, denser air helps power, and taking it from high up keeps water out.', root,
-    { explode: V(0.28, 0.55, -0.12) });
-  const snCtrl = [[AB.x1 + 0.006, SN.y, SN.z], [1.45, SN.y + 0.002, SN.z], [1.56, 0.781, -0.306], [1.68, 0.779, -0.282], [1.79, 0.771, -0.256], [1.885, 0.762, -0.236], [1.93, 0.759, -0.228]];
-  const snPts = curvePts(snCtrl, 70);
-  sweep(sn, M.plastic, snPts, { rx: 0.0425, ry: 0.0205, sq: 0.45, up: [0, 1, 0], rseg: 22 });
+  // ---------------------------------------------------------------- intake scoop over the front panel, and its elbow into the box
+  const sn = part('int_snorkel', 'Cold-air intake scoop', 'intake',
+    'Rounded plastic scoop that takes cool air from behind the leading edge of the bonnet, above the grille, and leads it over the front panel towards the air box. Cooler, denser air helps power, and taking it from high up keeps water out.', root,
+    { explode: V(0.24, 0.36, 0.1) });
+  // arched section: flat floor, rounded roof. st = [centre, forward direction, half width, floor below centre, roof above centre]
+  const archRing = ([c, d, w, h0, h1], sc = 1) => {
+    const f = v3(d).normalize(), rt = V(0, 1, 0).cross(f).normalize(), up = f.clone().cross(rt).normalize(), C = v3(c), out = [];
+    const P = [[-w + 0.006, -h0], [w - 0.006, -h0], [w, -h0 + 0.006]];
+    for (let i = 0; i <= 10; i++) { const a = (i / 10) * Math.PI, e = 0.72; P.push([Math.sign(Math.cos(a)) * Math.abs(Math.cos(a)) ** e * w, -h0 * 0.25 + (h1 + h0 * 0.25) * Math.sin(a) ** e]); }
+    P.push([-w, -h0 + 0.006]);
+    for (const [u, v] of P) { const q = C.clone().addScaledVector(rt, u * sc).addScaledVector(up, v * sc); out.push([q.x, q.y, q.z]); }
+    return out;
+  };
+  const SZ = 0.205;
   {
-    const a = snPts[snPts.length - 1], d = a.clone().sub(snPts[snPts.length - 2]).normalize();
-    const mouth = [a.clone(), a.clone().addScaledVector(d, 0.012), a.clone().addScaledVector(d, 0.024)];
-    sweep(sn, M.plastic, mouth, { rx: 0.0425, ry: 0.0205, sq: 0.45, up: [0, 1, 0], rseg: 22, rFn: (t) => 1 + 0.28 * t * t });
-    extrude(sn, L.mesh, shape(roundPoly([[-0.053, -0.025], [0.053, -0.025], [0.053, 0.025], [-0.053, 0.025]], 0.018)), 0.002, 'x', mouth[2].x - 0.004, mouth[2].y, mouth[2].z);
-    // flat mounting tab on top of the mouth
-    rbox(sn, M.plastic, 0.03, 0.004, 0.05, 0.001, a.x - 0.01, a.y + 0.024, a.z);
-    bolt(sn, M.plastic, 0.004, 0.006, 'y', a.x - 0.01, a.y + 0.029, a.z);
+    const st = [[[1.986, 0.7535, SZ], [-1, 0.03, 0], 0.076, 0.0165, 0.0225], [[1.955, 0.755, SZ], [-1, 0.05, 0], 0.077, 0.018, 0.028], [[1.915, 0.7575, SZ], [-1, 0.04, 0], 0.075, 0.0185, 0.0345], [[1.872, 0.7575, SZ], [-1, -0.03, 0], 0.069, 0.02, 0.041],
+      [[1.832, 0.754, SZ - 0.001], [-1, -0.14, 0], 0.061, 0.024, 0.044], [[1.795, 0.7455, SZ - 0.003], [-1, -0.3, 0], 0.055, 0.028, 0.044], [[1.768, 0.7355, SZ - 0.005], [-1, -0.42, 0], 0.052, 0.03, 0.042]];
+    skin(sn, M.plastic, [archRing([[1.95, 0.7545, SZ], st[0][1], 0.0735, 0.0145, 0.02]), archRing([[1.9865, 0.7535, SZ], st[0][1], 0.0735, 0.0145, 0.0205]), ...st.map((q) => archRing(q))], { crease: 40 });
+    const lip = [archRing([[1.9835, 0.7536, SZ], st[0][1], 0.0795, 0.0195, 0.0255]), archRing([[1.976, 0.754, SZ], st[0][1], 0.0795, 0.0195, 0.0265])];
+    skin(sn, M.plastic, [archRing([[1.9835, 0.7536, SZ], st[0][1], 0.075, 0.016, 0.0225]), ...lip, archRing([[1.976, 0.754, SZ], st[0][1], 0.075, 0.016, 0.0225])], { cap0: false, cap1: false });
+    // two clips along the front edge and a screwed tab each side
+    for (const z of [-0.042, 0.042]) rbox(sn, M.plasticGrey, 0.006, 0.012, 0.02, 0.0015, 1.987, 0.741, SZ + z);
+    for (const s of [-1, 1]) {
+      slab(sn, M.plastic, roundPoly([[1.862, SZ + s * 0.066], [1.862, SZ + s * 0.095], [1.892, SZ + s * 0.095], [1.892, SZ + s * 0.066]], [0, 0.006, 0.006, 0]), 'y', 0.7455, 0.7495, 0.0008);
+      slab(sn, M.plastic, [[1.866, 0.749], [1.888, 0.749], [1.884, 0.772], [1.87, 0.772]], 'z', SZ + s * 0.065, SZ + s * 0.069, 0);
+      cyl(sn, M.steelDark, 0.0072, 0.0072, 0.0015, 'y', 1.877, 0.7503, SZ + s * 0.084, 14); cyl(sn, M.steelDark, 0.0045, 0.0045, 0.005, 'y', 1.877, 0.7525, SZ + s * 0.084, 6);
+    }
   }
-  for (const i of [20, 45]) { const p = snPts[i]; box(sn, M.plastic, 0.006, 0.044, 0.088, p.x, p.y, p.z); }
-  // ---------------------------------------------------------------- resonator box beside the snorkel
-  const res = part('int_resonator', 'Intake resonator', 'intake',
-    'Empty chamber teed into the intake duct. It is tuned to cancel the booming intake roar of the five-cylinder at certain engine speeds, so the car is quieter inside.', root,
-    { explode: V(0.3, 0.62, 0.08) });
+  const res = part('int_resonator', 'Air box inlet elbow', 'intake',
+    'Moulded elbow behind the scoop. It turns the incoming air down and across into the right-hand end of the air box, and the soft joint in front of it stops the engine shaking the front panel.', root,
+    { explode: V(0.1, 0.3, 0.22) });
   {
-    const p = snPts.find((q) => q.x > 1.77) || V(1.77, 0.772, -0.26);
-    rbox(res, M.plastic, 0.12, 0.044, 0.1, 0.016, p.x, 0.768, -0.155);
-    for (let i = 0; i < 3; i++) box(res, M.plastic, 0.1, 0.004, 0.004, p.x, 0.791, -0.18 + i * 0.025);
-    sweep(res, M.plastic, [V(p.x, 0.768, -0.2), V(p.x, 0.768, p.z + 0.03)], { r: 0.014, rseg: 14 });
-    cyl(res, M.plastic, 0.005, 0.005, 0.03, 'y', p.x + 0.03, 0.74, -0.12, 8);
-    cyl(res, M.rubber, 0.01, 0.01, 0.01, 'y', p.x + 0.03, 0.73, -0.12, 10);
+    // round-cornered duct: straight back from the scoop, then down and left into the end wall of the box
+    const ctr = curvePts([[1.782, 0.7415, SZ - 0.004], [1.758, 0.7315, SZ - 0.006], [1.73, 0.711, SZ - 0.012], [1.715, 0.683, SZ - 0.024], [1.7125, 0.665, SZ - 0.041], [1.7125, 0.66, 0.146]], 13);
+    const rgs = ctr.map((q, i) => {
+      const t = i / 13, d = ctr[Math.min(13, i + 1)].clone().sub(ctr[Math.max(0, i - 1)]).normalize(), side = V(0, 0, 1).multiplyScalar(1 - t).add(V(1, 0, 0).multiplyScalar(t));
+      side.addScaledVector(d, -side.dot(d)).normalize(); const up = d.clone().cross(side).normalize(); if (up.y < 0 && t < 0.6) up.negate(); if (t >= 0.6 && up.y < 0) up.negate();
+      const w = lerp(0.049, 0.037, t), h = lerp(0.0345, 0.036, t), P = [];
+      for (let k = 0; k < 20; k++) { const a = (k / 20) * Math.PI * 2, e = 0.62; P.push([Math.sign(Math.cos(a)) * Math.abs(Math.cos(a)) ** e * w, Math.sign(Math.sin(a)) * Math.abs(Math.sin(a)) ** e * h]); }
+      return P.map(([u, v]) => { const m = q.clone().addScaledVector(side, u).addScaledVector(up, v); return [m.x, m.y, m.z]; });
+    });
+    skin(res, M.plastic, rgs, { crease: 40 });
+    // soft joint ring between scoop and elbow, flange on the box
+    skin(res, M.rubber, [archRing([[1.788, 0.7435, SZ - 0.0035], [-1, -0.34, 0], 0.058, 0.031, 0.047]), archRing([[1.7735, 0.738, SZ - 0.0045], [-1, -0.4, 0], 0.0575, 0.0325, 0.047])]);
+    slab(res, M.plastic, rrect(0.088, 0.086, 0.02, 1.7125, 0.6585, 4), 'z', 0.1405, 0.1475, 0.0015);
   }
 
   // =============================================================== EXHAUST (after the close-coupled catalyst)
