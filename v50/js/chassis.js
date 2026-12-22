@@ -104,7 +104,7 @@ function makeMats() {
 
 // ---------------------------------------------------------------- geometry helpers
 // group whose +Y points along ydir (z roughly along zhint)
-function frameGrp(parent, o, ydir, zhint = V(0, 0, 1)) {
+export function frameGrp(parent, o, ydir, zhint = V(0, 0, 1)) {
   const y = ydir.clone().normalize();
   let x = new THREE.Vector3().crossVectors(y, zhint);
   if (x.lengthSq() < 1e-8) x = new THREE.Vector3().crossVectors(y, V(1, 0, 0));
@@ -117,7 +117,7 @@ function frameGrp(parent, o, ydir, zhint = V(0, 0, 1)) {
   return g;
 }
 // cylinder from a to b (optional different end radius r2 at b)
-function rod(p, mat, a, b, r, seg = 12, r2) {
+export function rod(p, mat, a, b, r, seg = 12, r2) {
   a = vv(a); b = vv(b);
   const d = b.clone().sub(a), L = d.length();
   const g = new THREE.CylinderGeometry(r2 === undefined ? r : r2, r, L, seg);
@@ -202,7 +202,7 @@ function thickPoly(pts, t) {
   return [...pts, ...L.reverse()];
 }
 // convex hull of circles [[x, y, r], ...]
-function hullCircles(circles, seg = 14) {
+export function hullCircles(circles, seg = 14) {
   const pts = [];
   for (const [x, y, r] of circles) for (let i = 0; i < seg; i++) { const a = (i / seg) * PI * 2; pts.push([x + Math.cos(a) * r, y + Math.sin(a) * r]); }
   pts.sort((a, b) => a[0] - b[0] || a[1] - b[1]);
@@ -232,12 +232,12 @@ function sideGrp(parent, x, y, z, s) { const g = grp(parent, x, y, z); if (s < 0
 // car-frame angle (from +X in the XY plane) expressed in a sideGrp frame
 const sa = (a, s) => (s > 0 ? a : PI - a);
 // chamfered box (one-segment rounded box): far cheaper than rbox for small brackets
-function rbx(p, mat, w, h, d, r, x, y, z, rx, ry, rz) {
+export function rbx(p, mat, w, h, d, r, x, y, z, rx, ry, rz) {
   r = Math.min(r, w / 2 - 1e-4, h / 2 - 1e-4, d / 2 - 1e-4);
   return addMesh(p, new RoundedBoxGeometry(w, h, d, 1, r), mat, x, y, z, rx, ry, rz);
 }
 // hex nut
-function nut(p, mat, r, h, axis, x, y, z) { return cyl(p, mat, r, r, h, axis, x, y, z, 6); }
+export function nut(p, mat, r, h, axis, x, y, z) { return cyl(p, mat, r, r, h, axis, x, y, z, 6); }
 // rubber bush in a steel eye
 function bush(p, rIn, rOut, len, axis, x, y, z, eye = M.steelDark) {
   ring(p, eye, rOut, rOut + 0.004, len, axis, x, y, z, 24);
@@ -248,7 +248,7 @@ function bush(p, rIn, rOut, len, axis, x, y, z, eye = M.steelDark) {
 
 // ---- pressed panels, castings and mouldings
 // closed outline from corners [[a, b, radius], ...], n points round each corner
-function roundPoly(pts, n = 4) {
+export function roundPoly(pts, n = 4) {
   const out = [], N = pts.length;
   for (let i = 0; i < N; i++) {
     const [px, py, r = 0] = pts[i], a = pts[(i + N - 1) % N], b = pts[(i + 1) % N];
@@ -264,7 +264,7 @@ function roundPoly(pts, n = 4) {
   return out;
 }
 // closed outline moved inwards by d (outwards if negative)
-function inset(pts, d) {
+export function inset(pts, d) {
   const N = pts.length; let area = 0;
   for (let i = 0; i < N; i++) { const a = pts[i], b = pts[(i + 1) % N]; area += a[0] * b[1] - b[0] * a[1]; }
   const sg = area > 0 ? 1 : -1, out = [];
@@ -281,7 +281,7 @@ function inset(pts, d) {
   return out;
 }
 // skin joining rings of equal point count. `hard` splits the shading between bands (pressed edges)
-function loftGeo(rings, closed = true, hard = false) {
+export function loftGeo(rings, closed = true, hard = false) {
   const n = rings[0].length, m = closed ? n : n - 1, pos = [], idx = [];
   const put = (q) => { pos.push(q[0], q[1], q[2]); };
   const band = (a0, b0) => { for (let i = 0; i < m; i++) { const j = (i + 1) % n; idx.push(a0 + i, a0 + j, b0 + j, a0 + i, b0 + j, b0 + i); } };
@@ -293,9 +293,9 @@ function loftGeo(rings, closed = true, hard = false) {
   g.setIndex(idx); g.computeVertexNormals();
   return g;
 }
-const loft = (p, mat, rings, closed = true, hard = false) => { const g = loftGeo(rings, closed, hard); return addMesh(p, closed && mat.side !== THREE.DoubleSide ? outward(g) : g, mat); };
+export const loft = (p, mat, rings, closed = true, hard = false) => { const g = loftGeo(rings, closed, hard); return addMesh(p, closed && mat.side !== THREE.DoubleSide ? outward(g) : g, mat); };
 // make a closed skin face outwards whichever way its rings were wound
-function outward(g) {
+export function outward(g) {
   const P = g.attributes.position.array, I = g.index.array; let v = 0;
   const ox = P[0], oy = P[1], oz = P[2];
   for (let i = 0; i < I.length; i += 3) {
@@ -306,9 +306,9 @@ function outward(g) {
   return g;
 }
 // lathe profile along z for either side of the car, keeping it the right way out
-const zprof = (prof, s) => (s > 0 ? prof : prof.map(([r, z]) => [r, -z]).reverse());
+export const zprof = (prof, s) => (s > 0 ? prof : prof.map(([r, z]) => [r, -z]).reverse());
 // outlines below are [x, z] in plan; `lift` makes a ring of them at height y
-const lift = (pts, y) => pts.map(([x, z]) => [x, y, z]);
+export const lift = (pts, y) => pts.map(([x, z]) => [x, y, z]);
 // extra points along long edges so a sheet can follow a curve
 const densify = (pts, step) => pts.flatMap((a, i) => { const b = pts[(i + 1) % pts.length], n = Math.max(1, Math.round(Math.hypot(b[0] - a[0], b[1] - a[1]) / step)); return Array.from({ length: n }, (_, k) => [lerp(a[0], b[0], k / n), lerp(a[1], b[1], k / n)]); });
 // flat sheet at height y with holes, seen from both sides (use a double-sided material)
@@ -325,7 +325,7 @@ function sheetF(p, mat, out, holes, yf) {
   m.geometry.computeVertexNormals(); return m;
 }
 // box pressing with rounded edges between two heights (numbers or functions of x and z)
-function pressing(p, mat, out, y0, y1, r = 0.005, holes = []) {
+export function pressing(p, mat, out, y0, y1, r = 0.005, holes = []) {
   const f = (y) => (typeof y === 'function' ? y : () => y), a = f(y0), b = f(y1), at = (pts, y, d) => pts.map(([x, z]) => [x, y(x, z) + d, z]), i1 = inset(out, r * 0.3), i2 = inset(out, r);
   loft(p, mat, [at(i2, a, 0), at(i1, a, r * 0.3), at(out, a, r), at(out, b, -r), at(i1, b, -r * 0.3), at(i2, b, 0)], true);
   sheetF(p, mat, i2, holes, a); sheetF(p, mat, i2, holes, b);
@@ -338,7 +338,7 @@ function padY(p, mat, out, y0, y1, d = 0.004, holes = []) {
   sheetY(p, mat, top, holes, y1);
 }
 // cast or forged limb: a rounded section swept along a smooth curve. st = [[x, y, z, half height along `up`, half width], ...]
-function limbGeo(st, up = V(0, 1, 0), seg = 10, rs = 10, sq = 0.8, cap = true) {
+export function limbGeo(st, up = V(0, 1, 0), seg = 10, rs = 10, sq = 0.8, cap = true) {
   const c = new THREE.CatmullRomCurve3(st.map((q) => V(q[0], q[1], q[2])), false, 'centripetal'), n = st.length - 1, rings = [];
   const ringAt = (P, T, ra, rb) => {
     const side = new THREE.Vector3().crossVectors(T, up); if (side.lengthSq() < 1e-6) side.crossVectors(T, V(1, 0, 0)); side.normalize();
@@ -359,7 +359,7 @@ function limbGeo(st, up = V(0, 1, 0), seg = 10, rs = 10, sq = 0.8, cap = true) {
   }
   return outward(loftGeo(rings, true));
 }
-const limb = (p, mat, st, up, seg, rs, sq, cap) => addMesh(p, limbGeo(st, up, seg, rs, sq, cap), mat);
+export const limb = (p, mat, st, up, seg, rs, sq, cap) => addMesh(p, limbGeo(st, up, seg, rs, sq, cap), mat);
 // closed section [[radius, z], ...] swept about the local z axis from a0 to a1, with flat ends (caliper and carrier parts)
 function arcSolid(p, mat, prof, a0, a1, seg = 7) {
   const row = ([r, z]) => Array.from({ length: seg + 1 }, (_, i) => { const a = lerp(a0, a1, i / seg); return [r * Math.cos(a), r * Math.sin(a), z]; });
@@ -377,7 +377,7 @@ function arcSolid(p, mat, prof, a0, a1, seg = 7) {
   return addMesh(p, outward(h), mat);
 }
 // pipe or cable through corner points, bent with radius R; cheap on long straight runs. rs = sides
-function pipeGeo(pts, r, R = 0.025, rs = 6) {
+export function pipeGeo(pts, r, R = 0.025, rs = 6) {
   const P = pts.map(vv), c = [P[0]];
   for (let i = 1; i < P.length - 1; i++) {
     const a = P[i - 1].clone().sub(P[i]), b = P[i + 1].clone().sub(P[i]), la = a.length(), lb = b.length(); a.divideScalar(la); b.divideScalar(lb);
@@ -398,9 +398,9 @@ function pipeGeo(pts, r, R = 0.025, rs = 6) {
   g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array((pos.length / 3) * 2), 2));
   g.setIndex(idx); g.computeVertexNormals(); return g;
 }
-const pipe = (p, mat, pts, r, R, rs) => addMesh(p, pipeGeo(pts, r, R, rs), mat);
+export const pipe = (p, mat, pts, r, R, rs) => addMesh(p, pipeGeo(pts, r, R, rs), mat);
 // flanged hex nut or bolt head on a surface; `dir` points away from the surface
-function hexAt(p, mat, at, dir, r = 0.009, h = 0.009, stud = 0) {
+export function hexAt(p, mat, at, dir, r = 0.009, h = 0.009, stud = 0) {
   const g = frameGrp(p, at, vv(dir));
   cyl(g, mat, r * 1.45, r * 1.45, h * 0.22, 'y', 0, h * 0.11, 0, 10); cyl(g, mat, r, r * 1.04, h, 'y', 0, h * 0.6, 0, 6);
   if (stud) cyl(g, M.steel, r * 0.55, r * 0.55, stud, 'y', 0, h + stud / 2, 0, 8);
@@ -745,7 +745,9 @@ function buildFrontStrut(root, off, s, sid, Cap, C) {
   lathe(f3, M.rubber, [[0.014, L - 0.0310], [0.054, L - 0.0300], [0.058, L - 0.0240], [0.052, L - 0.0180], [0.030, L - 0.0165], [0.027, L - 0.0100], [0.014, L - 0.0095]], 'y', 0, 0, 0, 28);
   const lobe = []; for (let i = 0; i < 36; i++) { const a = (i / 36) * PI * 2; lobe.push([Math.cos(a) * (0.0600 + 0.0105 * Math.max(0, Math.cos(3 * (a - PI / 2)))), Math.sin(a) * (0.0600 + 0.0105 * Math.max(0, Math.cos(3 * (a - PI / 2))))]); }
   extrude(f3, M.steelDark, shape(lobe, [circlePts(0, 0, 0.026, 18)]), 0.0035, 'y', 0, L - 0.0142, 0);
-  for (let i = 0; i < 3; i++) { const a = (i / 3) * PI * 2 - PI / 2; hexAt(f3, M.zinc, [Math.cos(a) * 0.0595, L - 0.0072, Math.sin(a) * 0.0595], V(0, 1, 0), 0.0078, 0.0085, 0.0045); }
+  // plate ring lying flat on the tower top (its sheet ends at L - 0.0078), one nut outboard and two inboard, all seated on it
+  lathe(f3, M.steelDark, [[0.0430, L - 0.0082], [0.0725, L - 0.0082], [0.0725, L - 0.0062], [0.0715, L - 0.0054], [0.0440, L - 0.0054], [0.0430, L - 0.0062], [0.0430, L - 0.0082]], 'y', 0, 0, 0, 44);
+  for (let i = 0; i < 3; i++) { const a = s * PI / 2 + (i / 3) * PI * 2; hexAt(f3, M.zinc, [Math.cos(a) * 0.0580, L - 0.0054, Math.sin(a) * 0.0580], V(0, 1, 0), 0.0078, 0.0078, 0.0030); }
   hexAt(f3, M.zinc, [0, L - 0.0090, 0], V(0, 1, 0), 0.0112, 0.0095, 0.003);
   ring(f3, M.steelDark, 0.011, 0.0225, 0.0022, 'y', 0, L - 0.0098, 0, 20);
 }
