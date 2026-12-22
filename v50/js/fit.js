@@ -29,7 +29,7 @@ export function keepInside(ids, gap = () => 0.012) {
 }
 
 export function fitToBody() {
-  keepInside(['in_headliner','in_grabhandles','in_visors','in_courtesy','in_pillar_a','in_pillar_b','in_pillar_c','in_pillar_d','in_boot_trims','in_boot_sill','in_loadfloor','in_loadcover','in_belts_rear','in_belt_drv','in_belt_pas','in_mirror']);
+  keepInside(['in_headliner','in_sills','in_grabhandles','in_visors','in_courtesy','in_pillar_a','in_pillar_b','in_pillar_c','in_pillar_d','in_boot_trims','in_boot_sill','in_loadfloor','in_loadcover','in_belts_rear','in_belt_drv','in_belt_pas','in_mirror']);
   // Front structure: tucked right behind the headlamp housings at the corners, just under the skin elsewhere.
   keepInside(['ch_slam', 'ch_tower_fl', 'ch_tower_fr', 'ch_firewall', 'cool_topcover'], (x, y, az) => (x > 1.6 && az > 0.42 && y > 0.5 && y < 0.79 ? 0.125 : 0.016));
 }
