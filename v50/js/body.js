@@ -156,7 +156,7 @@ function rearX(y, az) {
 // half width of the lower body: widest below the rub strip, leaning in towards the shoulder, blistered over the wheel
 function rearW(x, y) {
   const r = Math.hypot(x + 1.32, y - .315);
-  let w = RS.w0(x) - RS.lean(x) * Math.max(0, RS.L(y)) - S.dLow(y) + .019 * (1 - step5((r - .365) / .135)) * clamp((y - .15) / .1, 0, 1);
+  let w = RS.w0(x) - RS.lean(x) * Math.max(0, RS.L(y)) - S.dLow(y) + .015 * (1 - step5((r - .30) / .27)) / .953 * clamp((y - .15) / .1, 0, 1);
   if (y < .56 && x < -1.55) w -= .175 * (-1.55 - x) * Math.pow((.56 - y) / .208, 1.6);
   return w;
 }
@@ -958,13 +958,14 @@ export function buildBody(ctx) {
   }
   // ---- tailgate: painted lower panel with the pressed-in plate recess, full-width glass, painted top edge
   const recess = (y, z) => { // depth of the plate recess: deepest under the handle moulding, sides and foot run out softly
+    if (y > .888) return 0;   // the handle moulding covers the top edge
     const a = Math.abs(z), side = 1 - step5((a - .285) / .062);
     return side * (y > .72 ? lerp(.034, .050, clamp((y - .72) / .14, 0, 1)) : .034 * step5((y - .676) / .044));
   };
   const tgPoint = (y, z) => { const p = tailP(y, z); const d = recess(y, z); return d ? p.addScaledVector(nrm(p), -d) : p; };
   const tgNormal = (y, z) => { const h = .0015, a = tgPoint(y, z + h).sub(tgPoint(y, z - h)), b = tgPoint(y + h, z).sub(tgPoint(y - h, z)), n = a.cross(b).normalize(); return n.x > 0 ? n.negate() : n; };
   function tailgatePanels() {
-    const Ys = [.5715, .5722, .5745, .579, .586, .596, .609, .624, .64, .66, .672, .678, .685, .693, .702, .711, .72, .745, .775, .805, .835, .865, .895, .925, 0];
+    const Ys = [.5715, .5722, .5745, .579, .586, .596, .609, .624, .64, .66, .672, .678, .685, .693, .702, .711, .72, .745, .775, .805, .835, .865, .8875, .8885, .915, 0];
     const U = [-1, -.975, -.94, -.88, -.80, -.72, -.66, -.635, -.61, -.58, -.55, -.52, -.45, -.33, -.17, 0]; for (let i = U.length - 2; i >= 0; i--) U.push(-U[i]);
     const yz = Ys.map((y) => U.map((u) => { const z = u * (tgHalf(y || .951) - G); return [y || SEAM_Y(z) - .002, z]; }));
     const low = sheet(tg.g, P, yz.map((r) => r.map(([y, z]) => tgPoint(y, z))), { N: yz.map((r) => r.map(([y, z]) => (recess(y, z) || recess(y + .003, z) ? tgNormal(y, z) : nrm(tailP(y, z))))), fl: { B: .02, L: .02, R: .02, T: .012 }, flMat: GM });
@@ -1064,7 +1065,7 @@ export function buildBody(ctx) {
     });
   }
   // ---- rear bumper: painted cover, corner towers up to the lamps, unpainted lower section, ledge strip
-  const bumpTh = (y) => { const c = RARCH.y, q = clamp(Math.abs(y - c) / RARCH.r, 0, .999), x = RARCH.x - RARCH.r * Math.pow(1 - Math.pow(q, 2.25), 1 / 2.25) - G, p = sideP(x, y, 1); return Math.atan2(p.z, -1.75 - p.x) / D2R; };
+  const bumpTh = (y) => { const c = RARCH.y, q = clamp((y - c) / RARCH.r, 0, .999), x = RARCH.x - RARCH.r * Math.pow(1 - Math.pow(q, 2.25), 1 / 2.25) - G, p = sideP(x, y, 1); return Math.atan2(p.z, -1.75 - p.x) / D2R; };
   const bumpP = (y, th, s) => { const c = -Math.cos(th * D2R), q = Math.sin(th * D2R), r = solve0((t) => F(-1.75 + c * t, y, q * t), .05, 1.3); return V(-1.75 + c * r, y, s * q * r); };
   const BU = [0, .06, .12, .18, .24, .30, .355, .405, .45, .49, .525, .56, .595, .63, .67, .715, .765, .82, .88, .94, 1];
   const bumpTheta = (u) => u;   // columns sit closer together round the corner
@@ -1086,23 +1087,22 @@ export function buildBody(ctx) {
     const Kv = [0, .06, .13, .21, .30, .40, .50, .60, .70, .80, .90, 1];
     const lowIn = (y) => { // where the tower starts beside the ledge strip and the tailgate corner
       const z = y < .5715 ? .479 : tgHalf(y) + G, p = tailP(y, z); return Math.atan2(z, -1.75 - p.x) / D2R; };
-    const up = Kv.map((k) => cols.map(([th, yT], i) => { const y = lerp(.546, yT, k), f = Math.max(0, 1 - i / nF); return bumpP(y, th + (lowIn(y) - thIn) * f * f, s); }));
+    const up = Kv.map((k) => cols.map(([th, yT], i) => { const y = lerp(.546, yT, k), f = Math.max(0, 1 - i / nF); return bumpP(y, th + (lowIn(y) - thIn) * f * f + (bumpTh(Math.min(y, .577)) - end) * sstep((i - 13) / (cols.length - 14)), s); }));
     sheet(pBumpR, P, up, { fl: { T: FLD, L: .03, R: .03 }, flMat: GM });
     // slim body-colour moulding right round the back, fading out on the flank
     const mou = [], e0 = bumpTh(.52) * .845; for (let i = 0; i <= 34; i++) mou.push(bumpP(.5215 + .012 * (i / 34) ** 2, e0 * (i / 34), s));
-    const prof = [[-.0205, -.004], [-.0200, .001], [-.0175, .0042], [-.012, .0056], [.012, .0062], [.0172, .0052], [.0198, .002], [.0205, -.004]];
-    const Pm = prof.map(([v, d]) => mou.map((p, i) => { const t = i / 34, f = 1 - sstep((t - .93) / .07), y = p.y + v * lerp(.25, 1, f), th = Math.atan2(Math.abs(p.z), -1.75 - p.x) / D2R - (v < 0 ? .9 * sstep((t - .8) / .2) * -v / .02 * 4 : 0), q = bumpP(y, th, s); return q.addScaledVector(nrm(q), d * f - .0004); }));
+    const prof = [[-.0215, -.007], [-.0208, .001], [-.0185, .0062], [-.012, .0080], [.010, .0090], [.0168, .0080], [.0203, .0035], [.0212, -.007]];
+    const Pm = prof.map(([v, d]) => mou.map((p, i) => { const t = i / 34, f = 1 - sstep((t - .93) / .07), y = p.y + v * lerp(.25, 1, f), th = Math.atan2(Math.abs(p.z), -1.75 - p.x) / D2R - (v < 0 ? .9 * sstep((t - .8) / .2) * -v / .02 * 4 : 0), q = bumpP(y, th, s); return q.addScaledVector(nrm(q), d > 0 ? d * f - .0025 * (1 - f) : d); }));
     sheet(pBumpR, P, Pm, { N: gridN(Pm, nrm(mou[4])) });
   }
   function ledgeStrip() {
     const zs = crv((t) => lerp(-1, 1, t), 28), line = (y, z, x) => V(x, y, z);
     // section from under the tailgate, across the ledge and over the outer lip
-    const sect = [[.115, .5635, 1], [.112, .5665, 1], [.10, .5665, .985], [.055, .5625, .985], [.012, .5585, .99], [.004, .5570, .995], [0, .5535, 1], [.0005, .5475, 1], [.006, .5455, 1]];
+    const ribs = []; for (let i = 12; i >= 0; i--) ribs.push([.024 + i * .0056, .5592 + i * .00050 + (i % 2 ? .0011 : 0), .985]);   // fine grip ribs
+    const sect = [[.115, .5635, 1], [.112, .5665, 1], [.10, .5665, .985], ...ribs, [.012, .5585, .99], [.004, .5570, .995], [0, .5535, 1], [.0005, .5475, 1], [.006, .5455, 1]];
     const Pst = sect.map(([dx, y, k]) => zs.map((u) => { const z = u * .476 * (dx > .05 ? lerp(1, .985, (dx - .05) / .06) : 1); return line(y, z, RS.xb(.545) + .16 * z * z - .0005 + dx); }));
     sheet(pBumpR, loadGrey, Pst, { N: gridN(Pst, V(-.5, 1, 0)) });
     for (const u of [-1, 1]) { const c = Pst.map((r) => r[u < 0 ? 0 : zs.length - 1]); flange(pBumpR, loadGrey, c, null, .012, V(0, -1, 0)); }
-    // fine grip ribs along the ledge
-    for (let i = 0; i < 6; i++) { const dx = .020 + i * .0125; sweep(pBumpR, loadGrey, zs.filter((_, n) => n % 2 === 0).map((u) => { const z = u * .462; return V(RS.xb(.545) + .16 * z * z + dx, .5588 + (dx - .012) * .0885 + .0006, z); }), [[-.0032, 0], [-.0016, .0013], [.0016, .0013], [.0032, 0]], V(0, 1, 0), false); }
   }
   // ---- side trims shared by both doors
   // slim body-colour strip with bevelled edges; `ends` are the X of its [top, bottom] corners, front then rear
@@ -1317,7 +1317,7 @@ export function buildBody(ctx) {
   }
   const lens=M.lens.clone();lens.opacity=.17;lens.roughness=.09;
   const red=lit(M.redLens,0xff1306);red.color.setHex(0xa3040c);red.opacity=.5;red.roughness=.05;
-  const loadGrey=M.texturedBlack.clone();loadGrey.color.setHex(0x4a4d50);loadGrey.roughness=.95;
+  const loadGrey=M.texturedBlack.clone();loadGrey.color.setHex(0x26282b);loadGrey.roughness=.95;
   const stop=red.clone(),reverse=lit(M.clearLens,0xfff7da),rearFog=red.clone(), upperClear=lit(M.clearLens,0xffe5de);
   upperClear.opacity=.26;upperClear.color.setHex(0xaeb6ba);upperClear.roughness=.04;reverse.color.setHex(0xa9aeb1);reverse.opacity=.36;reverse.roughness=.04;
   lampTex=lampPicture();
