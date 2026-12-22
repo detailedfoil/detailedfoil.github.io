@@ -139,7 +139,7 @@ const RS = {
   L: spl([[0.62, 0], [0.66, 0.01], [0.7, 0.055], [0.75, 0.21], [0.8, 0.43], [0.85, 0.68], [0.9, 1], [0.95, 1.4], [1, 1.85]]),
   hr0: spl([[-2, 1.3066], [-1.88, 1.3429], [-1.795, 1.3631], [-1.709, 1.3819], [-1.465, 1.4102], [-1.25, 1.4276], [-0.82, 1.4495], [-0.5, 1.452], [0, 1.448]]),
   xc: spl([[0.6, -2.2343], [0.72, -2.2246], [0.8, -2.2228], [0.86, -2.2178], [0.92, -2.2101], [0.98, -2.1956], [1.02, -2.1838], [1.06, -2.1664], [1.1, -2.1452], [1.18, -2.0863], [1.26, -2.0195], [1.3, -1.987], [1.36, -1.9198], [1.45, -1.8136]]),
-  xb: spl([[0.2, -2.0201], [0.24, -2.1156], [0.279, -2.2017], [0.31, -2.2385], [0.352, -2.2683], [0.393, -2.2832], [0.435, -2.2967], [0.47, -2.3088], [0.505, -2.3128], [0.535, -2.3138], [0.557, -2.311], [0.6, -2.295]]),
+  xb: spl([[0.2, -2.016], [0.24, -2.111], [0.279, -2.197], [0.31, -2.2335], [0.352, -2.2625], [0.393, -2.277], [0.435, -2.2895], [0.47, -2.299], [0.505, -2.3035], [0.535, -2.3048], [0.557, -2.3025], [0.6, -2.287]]),
   bb: spl([[0.24, 0.0813], [0.35, 0.07], [0.45, 0.0689], [0.55, 0.0709], [0.62, 0.0677]]),
   zc: spl([[0.6, 0.7662], [0.78, 0.7464], [0.86, 0.7311], [0.916, 0.7129], [0.943, 0.6885], [0.967, 0.6678], [1.012, 0.6387], [1.065, 0.6044], [1.123, 0.5813], [1.185, 0.5672], [1.247, 0.5612], [1.4, 0.5406]]),
   bz: spl([[0.6, 0.0424], [0.78, 0.0401], [0.86, 0.0375], [0.93, 0.0363], [1, 0.0396], [1.4, 0.0503]]),
@@ -156,7 +156,7 @@ function rearX(y, az) {
 // half width of the lower body: widest below the rub strip, leaning in towards the shoulder, blistered over the wheel
 function rearW(x, y) {
   const r = Math.hypot(x + 1.32, y - .315);
-  let w = RS.w0(x) - RS.lean(x) * Math.max(0, RS.L(y)) - S.dLow(y) + .015 * (1 - step5((r - .30) / .27)) / .953 * clamp((y - .15) / .1, 0, 1);
+  let w = RS.w0(x) - RS.lean(x) * Math.max(0, RS.L(y)) - S.dLow(y) + .0143 * (1 - step5((r - .30) / .27)) / .953 * clamp((y - .15) / .1, 0, 1);
   if (y < .56 && x < -1.55) w -= .175 * (-1.55 - x) * Math.pow((.56 - y) / .208, 1.6);
   return w;
 }
@@ -977,6 +977,13 @@ export function buildBody(ctx) {
     const lipB = uz.map((u) => { const z = u * .4985; return proj(V(-1.92, glassTop(z) + .0025, z)); }), lipT = uz.map((u) => roofP(JOINT - G, u * .505));
     const strip = [0, .12, .3, .5, .75, 1].map((k) => lipB.map((p, i) => (k === 0 ? p : k === 1 ? lipT[i] : proj(p.clone().lerp(lipT[i], k)))));
     sheet(spoiler, P, strip, { off: (p, i, j) => [.007, .0065, .004, .0015, 0, 0][j], fl: { B: .016, T: .02 }, flMat: GM });
+    // closing panel under the painted edge, lapping behind the top of the glass
+    const back = [-.016, .010, .035, .060].map((d, j) => uz.map((u, i) => { const q = j === 0 ? V(-1.94, glassTop(u * .49) - .014, u * .49) : lipB[i].clone().lerp(lipT[i], [0, .1, .5, .97][j]); const p = proj(q); return p.addScaledVector(nrm(p), -.013); }));
+    sheet(spoiler, satinBlack, back, { N: gridN(back, V(.5, -1, 0)) });
+    // weather seal round the opening, on the body
+    const seal = []; for (const y of [.62, .66, .70, .78, .86, .92, .96, 1.0, 1.05, 1.10, 1.15, 1.20, 1.25, 1.29, 1.31]) seal.push(tailP(y, tgHalf(y) + .003));
+    seal.forEach((p) => p.addScaledVector(nrm(p), -.019)); const over = crv((t) => roofP(JOINT - .012, lerp(.50, -.50, t)), 16).map((p) => p.add(V(0, -.020, 0)));
+    const loopS = cat(seal, over, [...seal].reverse().map((p) => V(p.x, p.y, -p.z))); sweep(SD[1], satinBlack, resample(loopS, 80), ellProf(.017, .019, 7), V(1, .3, 0));
     return low;
   }
   function tailgateGlass(parent) {
@@ -1049,7 +1056,7 @@ export function buildBody(ctx) {
       g.fillStyle = lo; g.fillRect(0, Yv(.99), X(LU), Yv(.691) - Yv(.99));
       // clear band: grey reflector with square studs, fluted outside the ridge
       const by = Yv(.8335), bh = Yv(.7675) - by; g.fillStyle = '#8b9094'; g.fillRect(0, by, w, bh);
-      for (let j = 0; j < 9; j++) for (let i = 0; i < 24; i++) { const u = .02 + i * .025; g.fillStyle = (i + j) % 2 ? '#c9cdd0' : '#5b6064'; if (u < LU - .02) g.fillRect(X(u), by + 5 + j * (bh - 8) / 9, 8, 5); }
+      for (let j = 0; j < 9; j++) for (let i = 0; i < 24; i++) { const u = .02 + i * .025; g.fillStyle = (i + j) % 2 ? '#a9aeb1' : '#767c80'; if (u < LU - .02) g.fillRect(X(u), by + 5 + j * (bh - 8) / 9, 8, 5); }
       for (let i = 0; i < 22; i++) { const u = LU + .012 + i * .019; g.fillStyle = i % 2 ? '#d9d6dc' : (u > .84 ? '#3f4247' : '#93898f'); g.fillRect(X(u), by, 6.5, bh); }
       g.fillStyle = '#2c2f33'; g.fillRect(X(.0), by, X(.05), bh);
       // slim clear window high up beside the glass: tall flutes over a bright reflector
@@ -1060,7 +1067,9 @@ export function buildBody(ctx) {
       // bowl of the reversing lamp, kept in the strip above the picture
       const cx = w * .105, cy = h * .05, rr = h * .046; g.fillStyle = '#5a5f63'; g.fillRect(0, 0, w, h * .098);
       const bw = g.createRadialGradient(cx + rr * .3, cy - rr * .1, 2, cx, cy, rr); bw.addColorStop(0, '#d8dbdd'); bw.addColorStop(.4, '#8a8f92'); bw.addColorStop(.8, '#6d7276'); bw.addColorStop(1, '#a9adb0'); g.fillStyle = bw; g.beginPath(); g.arc(cx, cy, rr, 0, 7); g.fill();
-      for (let i = 0; i < 26; i++) { const a = i * .5, q = rr * (.25 + .6 * rnd(i + 3)); g.fillStyle = i % 3 ? 'rgba(255,255,255,.75)' : 'rgba(50,54,58,.7)'; g.fillRect(cx + q * Math.cos(a) * .9 - 2, cy + q * Math.sin(a) - 1.5, 6, 3); }
+      // stepped facets round the bulb
+      for (let k = 0; k < 4; k++) for (let i = 0; i < 20; i++) { const a = (i + k * .5) * Math.PI / 10, q = rr * (.30 + k * .17), l = .5 + .5 * Math.cos(a - .7); g.fillStyle = `rgba(${l > .5 ? '255,255,255' : '30,34,38'},${.12 + .5 * Math.abs(l - .5)})`; g.beginPath(); g.arc(cx, cy, q + rr * .15, a, a + .24); g.arc(cx, cy, q, a + .24, a, true); g.fill(); }
+      g.fillStyle = '#eef0f1'; g.beginPath(); g.arc(cx, cy, rr * .17, 0, 7); g.fill();
       g.strokeStyle = '#efe9ea'; g.lineWidth = 5; g.beginPath(); g.roundRect(X(.10), wy, X(LU - .055) - X(.10), wh, 16); g.stroke();
     });
   }
@@ -1176,6 +1185,7 @@ export function buildBody(ctx) {
     const row = (y) => LY.indexOf(y), jb0 = row(.7675), jb1 = row(.8325), js = row(.98), jw0 = row(1.077), jw1 = row(1.21), top = LY.length - 1;
     // dark reflector body behind the lens, with a wall down to it all round
     sheet(T, m.inner, LG, { N: LN, off: (p, i, j) => -.020 * Math.min(1, .25 + (top - j) * .25), uv });
+    sheet(T, dark, LG, { N: LN.map((r) => r.map((n) => n.clone().negate())), off: (p, i, j) => .024 * Math.min(1, .3 + (top - j) * .25) });   // closed back
     const rim = cat(LG[0], LG.map((r) => r[nC]), [...LG[top]].reverse(), [...LG].reverse().map((r) => r[0]));
     flange(T, dark, rim, null, .024);
     part2(s === 1 ? m.fog : m.red, 0, jb0, 0, nC);
