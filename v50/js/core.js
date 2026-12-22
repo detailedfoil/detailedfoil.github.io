@@ -214,7 +214,7 @@ export function initMaterials() {
   M.dash = S({ color: 0x1f2022, metalness: 0, roughness: 0.75, side: THREE.DoubleSide });
   M.dashLight = S({ color: 0x55585c, metalness: 0.1, roughness: 0.7, side: THREE.DoubleSide });
   M.headliner = S({ color: 0x8d8a83, metalness: 0, roughness: 0.95, side: THREE.DoubleSide });
-  M.aluTrim = S({ color: 0xa8acb0, metalness: 0.85, roughness: 0.3 });
+  M.aluTrim = S({ color: 0x9a9ea3, metalness: 0.85, roughness: 0.42, envMapIntensity: 0.5 });
   M.screen = S({ color: 0x050607, metalness: 0.2, roughness: 0.15, emissive: 0x0d2c3a, emissiveIntensity: 0.6 });
   M.oil = P({ color: 0x8a5a10, metalness: 0, roughness: 0.1, transparent: true, opacity: 0.75 });
   M.coolant = P({ color: 0x2d7ad6, metalness: 0, roughness: 0.15, transparent: true, opacity: 0.65 });

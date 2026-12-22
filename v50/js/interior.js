@@ -1,7 +1,7 @@
 // Interior of the 2004 V50 2.4i (UK right-hand drive, manual): dashboard with the floating centre stack,
 // instruments, steering, pedals, centre console, seats and belts, carpets, headliner, pillar trims and the
 // load area. Car frame: +X forward, +Y up, +Z right (driver side). Floor top about Y 0.25.
-import {
+import { PARTS,
   THREE, V, D2R, lerp, clamp, part, dyn, grp, bake, M, TEX, box, rbox, cyl, sph, torus, lathe, ring, tube,
   shape, circlePts, extrude, mono, addMesh, canvasTex, enamelBar,
 } from './core.js';
@@ -409,6 +409,7 @@ export function buildInterior(ctx) {
   roofTrim(K);
   pillarTrims(K);
   loadArea(K);
+  keepInside(['in_headliner','in_grabhandles','in_visors','in_courtesy','in_pillar_a','in_pillar_b','in_pillar_c','in_pillar_d','in_boot_trims','in_boot_sill','in_loadfloor','in_loadcover','in_belts_rear','in_belt_drv','in_belt_pas','in_mirror']);
   // merge the static meshes inside each moving group
   const A = K.A;
   for (const g of [A.wheel, A.stalks.ind, A.stalks.wipe, A.clutch, A.brake, A.accel, A.gear.lever, A.handbrake, A.key, A.lightKnob]) bake(g);
@@ -1086,10 +1087,37 @@ function bodyW(x, y) {
   for (let i = 0; i < 26; i++) { const m = (a + b) / 2; if (F(x, y, m) < 0) a = m; else b = m; }
   return a;
 }
-const roofY = (x, az) => { const q2 = (az / 0.62) ** 2; return BS.hr0(x) - 0.030 * q2 - 0.012 * q2 * q2 * q2; };
-function wsY(x, az) {
-  const q = (az / 0.78) ** 2, q2 = (az / 0.62) ** 2, xb = 0.955 - 0.075 * q, yb = 0.978 + 0.008 * q, xt = 0.14 - 0.06 * q2, yt = 1.418 - 0.012 * q2;
-  const u = (xb - x) / (xb - xt); return yb + (yt - yb) * u + 0.102 * u * (1 - u);
+// Height of the outer skin above (x, z), solved on the same field, for the roof and the windscreen alike.
+function skinTop(x, az) {
+  const F = SHAPE.F; let a = 0.9, b = 1.6;
+  if (F(x, a, az) >= 0) return a;
+  for (let i = 0; i < 24; i++) { const m = (a + b) / 2; if (F(x, m, az) < 0) a = m; else b = m; }
+  return a;
+}
+const roofY = skinTop, wsY = skinTop;
+// Last pass over trims that sit against the shell: any vertex closer to the skin than `gap` is moved inwards.
+function keepInside(ids, gap = 0.012) {
+  const F = SHAPE.F, v = new THREE.Vector3(), h = 1e-3, inv = new THREE.Matrix4();
+  for (const id of ids) {
+    const p = PARTS.get(id); if (!p) continue;
+    p.updateWorldMatrix(true, true);
+    p.traverse((o) => {
+      if (!o.isMesh || o.isInstancedMesh) return;
+      const pos = o.geometry.getAttribute('position'); let moved = false; inv.copy(o.matrixWorld).invert();
+      for (let i = 0; i < pos.count; i++) {
+        v.fromBufferAttribute(pos, i).applyMatrix4(o.matrixWorld);
+        if (F(v.x, v.y, v.z) <= -gap) continue;
+        for (let k = 0; k < 6; k++) {
+          const f = F(v.x, v.y, v.z); if (f <= -gap + 1e-4) break;
+          const gx = F(v.x + h, v.y, v.z) - F(v.x - h, v.y, v.z), gy = F(v.x, v.y + h, v.z) - F(v.x, v.y - h, v.z), gz = F(v.x, v.y, v.z + h) - F(v.x, v.y, v.z - h);
+          const L = Math.hypot(gx, gy, gz) || 1, step = (f + gap) / Math.max(0.5, L / (2 * h)) / L;
+          v.x -= gx * step; v.y -= gy * step; v.z -= gz * step;
+        }
+        v.applyMatrix4(inv); pos.setXYZ(i, v.x, v.y, v.z); moved = true;
+      }
+      if (moved) { pos.needsUpdate = true; o.geometry.computeVertexNormals(); }
+    });
+  }
 }
 function bisect(f, a, b, n = 30) { let fa = f(a); for (let i = 0; i < n; i++) { const m = (a + b) / 2, fm = f(m); if ((fm > 0) === (fa > 0)) { a = m; fa = fm; } else b = m; } return (a + b) / 2; }
 
@@ -1231,8 +1259,8 @@ function pillarTrims(K) {
   for (const s of [-1, 1]) {
     const rows = [];
     for (let i = 0; i <= 10; i++) {
-      const y = lerp(BS.belt(-1.8) + 0.005, 1.35, i / 10), r = [];
-      const xe = bisect((xx) => bodyW(xx, y) - 0.6, -1.7, -2.3);
+      const y = lerp(BS.belt(-1.8) + 0.005, 1.29, i / 10), r = [];
+      let xe = -1.76; while (xe > -2.2 && bodyW(xe - 0.01, y) > 0.56) xe -= 0.01;
       for (let j = 0; j <= 12; j++) { const x = lerp(-1.76, xe + 0.02, j / 12); r.push([x, y, s * (bodyW(x, y) - 0.03 - 0.012 * Math.sin((Math.PI * j) / 12))]); }
       rows.push(r);
     }
