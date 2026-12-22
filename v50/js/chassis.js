@@ -1635,8 +1635,8 @@ function buildFuel(root) {
   // supply line: over the tank, down the heel board, along the floor, up the bulkhead and round the throttle to the rail
   const line = part('int_feed', 'Fuel supply line', 'intake', 'Plastic pipe that carries petrol at pressure from the pump in the tank, along the floor beside the tunnel and up to the injectors.', root, { explode: V(0, -.19, -.16) });
   const run = (z) => underRun(z).reverse();
-  pipe(line, T.line, [[-.795, .366, .262], [-.720, .372, .200], [-.660, .372, -.060], [-.622, .334, LINE_Z.feed], [-.540, .252, LINE_Z.feed], ...run(LINE_Z.feed), [.985, .540, -.212], [1.000, .640, -.255], [1.130, .668, -.318], [1.400, .664, -.318], [1.520, .676, -.235], [1.566, .712, -.185], [1.568, .762, -.176], [1.568, .764, -.143]], .0048, .030, 8);
-  cyl(line, M.plasticGrey, .0085, .0085, .026, 'z', 1.568, .764, -.150, 12); cyl(line, M.plasticGrey, .0080, .0080, .024, 'x', -.785, .366, .262, 10);
+  pipe(line, T.line, [[-.795, .366, .262], [-.720, .372, .200], [-.660, .372, -.060], [-.622, .334, LINE_Z.feed], [-.540, .252, LINE_Z.feed], ...run(LINE_Z.feed), [.985, .540, -.212], [1.000, .640, -.255], [1.130, .668, -.318], [1.400, .664, -.318], [1.520, .676, -.235], [1.566, .712, -.185], [1.568, .762, -.160], [1.568, .764, -.126]], .0048, .030, 8);
+  cyl(line, M.plasticGrey, .0085, .0085, .026, 'z', 1.568, .764, -.139, 12); cyl(line, M.plasticGrey, .0080, .0080, .024, 'x', -.785, .366, .262, 10);
   // charcoal canister above the rear axle, with its vent and purge lines
   const can = part('int_canister', 'Charcoal canister', 'intake', 'Plastic drum of activated charcoal that soaks up petrol vapour from the tank while the car is parked. When the engine is warm it draws the vapour out through a valve and burns it, so it never reaches the open air.', root, { explode: V(-.05, -.22, -.1) });
   const kx = -1.282, ky = .408, kz = -.165;

@@ -1,7 +1,7 @@
 // Interior of the 2004 V50 2.4i (UK right-hand drive, manual): dashboard with the floating centre stack,
 // instruments, steering, pedals, centre console, seats and belts, carpets, headliner, pillar trims and the
 // load area. Car frame: +X forward, +Y up, +Z right (driver side). Floor top about Y 0.25.
-import { PARTS,
+import {
   THREE, V, D2R, lerp, clamp, part, dyn, grp, bake, M, TEX, box, rbox, cyl, sph, torus, lathe, ring, tube,
   shape, circlePts, extrude, mono, addMesh, canvasTex, enamelBar,
 } from './core.js';
@@ -409,7 +409,6 @@ export function buildInterior(ctx) {
   roofTrim(K);
   pillarTrims(K);
   loadArea(K);
-  keepInside(['in_headliner','in_grabhandles','in_visors','in_courtesy','in_pillar_a','in_pillar_b','in_pillar_c','in_pillar_d','in_boot_trims','in_boot_sill','in_loadfloor','in_loadcover','in_belts_rear','in_belt_drv','in_belt_pas','in_mirror']);
   // merge the static meshes inside each moving group
   const A = K.A;
   for (const g of [A.wheel, A.stalks.ind, A.stalks.wipe, A.clutch, A.brake, A.accel, A.gear.lever, A.handbrake, A.key, A.lightKnob]) bake(g);
@@ -1095,30 +1094,6 @@ function skinTop(x, az) {
   return a;
 }
 const roofY = skinTop, wsY = skinTop;
-// Last pass over trims that sit against the shell: any vertex closer to the skin than `gap` is moved inwards.
-function keepInside(ids, gap = 0.012) {
-  const F = SHAPE.F, v = new THREE.Vector3(), h = 1e-3, inv = new THREE.Matrix4();
-  for (const id of ids) {
-    const p = PARTS.get(id); if (!p) continue;
-    p.updateWorldMatrix(true, true);
-    p.traverse((o) => {
-      if (!o.isMesh || o.isInstancedMesh) return;
-      const pos = o.geometry.getAttribute('position'); let moved = false; inv.copy(o.matrixWorld).invert();
-      for (let i = 0; i < pos.count; i++) {
-        v.fromBufferAttribute(pos, i).applyMatrix4(o.matrixWorld);
-        if (F(v.x, v.y, v.z) <= -gap) continue;
-        for (let k = 0; k < 6; k++) {
-          const f = F(v.x, v.y, v.z); if (f <= -gap + 1e-4) break;
-          const gx = F(v.x + h, v.y, v.z) - F(v.x - h, v.y, v.z), gy = F(v.x, v.y + h, v.z) - F(v.x, v.y - h, v.z), gz = F(v.x, v.y, v.z + h) - F(v.x, v.y, v.z - h);
-          const L = Math.hypot(gx, gy, gz) || 1, step = (f + gap) / Math.max(0.5, L / (2 * h)) / L;
-          v.x -= gx * step; v.y -= gy * step; v.z -= gz * step;
-        }
-        v.applyMatrix4(inv); pos.setXYZ(i, v.x, v.y, v.z); moved = true;
-      }
-      if (moved) { pos.needsUpdate = true; o.geometry.computeVertexNormals(); }
-    });
-  }
-}
 function bisect(f, a, b, n = 30) { let fa = f(a); for (let i = 0; i < n; i++) { const m = (a + b) / 2, fm = f(m); if ((fm > 0) === (fa > 0)) { a = m; fa = fm; } else b = m; } return (a + b) / 2; }
 
 // ================================================================= carpets, mats and sill plates

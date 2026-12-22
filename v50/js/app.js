@@ -223,6 +223,7 @@ async function loadModules() {
   }
   setLoad(0.95, 'Finishing');
   await new Promise((r) => setTimeout(r, 0));
+  if (modules.body && modules.interior && modules.chassis) (await import('./fit.js')).fitToBody();
   const tb = performance.now();
   bakeAll();
   buildTimes.bake = Math.round(performance.now() - tb);

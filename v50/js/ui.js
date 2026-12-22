@@ -323,7 +323,7 @@ export function initUI(APP) {
     ['Spark plugs and coils','engine',['int_manifold','eng_cover','eng_loom','eng_coils','eng_plugs'],[.46,1,.13]],
     ['Oil and filter','under',['ch_undershield','eng_oilfilter','eng_sump'],[.25,-1,.15]],
     ['Air filter','bay',['int_hose','int_maf','int_airboxlid','int_filter','int_airbox'],[.3,1,-.39]],
-    ['Battery','bay',['el_batcables','el_battery','el_battray'],[.36,1,-.27]],
+    ['Battery','bay',['el_batcover','el_batcables','el_battery','el_battray'],[.36,1,-.27]],
     ['Front discs and pads','wheel',['wh_fr','br_caliper_fr','br_pads_fr','br_carrier_fr','br_disc_fr','fs_hub_fr'],[.22,.1,1]],
     ['Clutch and gearbox','drive',['tr_link','tr_mount','tr_case','tr_bell','tr_release','tr_clutch','tr_disc','eng_flywheel'],[.44,.36,-1]]
   ];
