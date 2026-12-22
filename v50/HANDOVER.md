@@ -2,7 +2,7 @@
 
 ## Checkpoint, 22 December 2026: rebuilt from factory drawings
 
-Branch `claude/v50-improvements`, built on top of `claude/stoic-heisenberg-3fk9zo` (PR #4), so it contains everything in PR #4. Not merged to main, so the live page is unchanged until the owner approves. The older sections below describe earlier states of the same files. Where they disagree with this section, this section wins.
+Branch `claude/v50-improvements`, built on top of `claude/stoic-heisenberg-3fk9zo` (PR #4), so it contains everything in PR #4. Merged to main and live on 22 December 2026 at the owner's request. The owner's standing instruction from that date: put finished, tested V50 updates live as soon as they are ready. Notes below that say to leave work unmerged are superseded. The older sections below describe earlier states of the same files. Where they disagree with this section, this section wins.
 
 ### New source
 
@@ -37,7 +37,7 @@ Compare the cabin with the manual's section 8 pages (dashboard, console, seats, 
 
 ## Earlier checkpoint (PR #4)
 
-PR #4 is open on `claude/stoic-heisenberg-3fk9zo`. Leave it unmerged until the owner approves. Read the latest commits first. The gallery renderer, rear details, flange and valve train are complete for this pass. Main and the live Pages site have not been changed.
+PR #4 is open on `claude/stoic-heisenberg-3fk9zo`. (Since merged, 22 December 2026.) Read the latest commits first. The gallery renderer, rear details, flange and valve train are complete for this pass. Main and the live Pages site have not been changed.
 
 The owner moved the interior ahead of the auxiliary drive. Next, export the fallback gallery from this revision and add the extra cabin thumbnails to js/gallery.js alongside the rendered files.
 
