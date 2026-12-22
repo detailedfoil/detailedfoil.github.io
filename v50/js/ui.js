@@ -354,18 +354,20 @@ export function initUI(APP) {
   const stops=[
     ['front34','The V50','Drag to orbit the estate. The front wheels steer and drive the car. The five-cylinder engine sits across the engine bay.'],
     ['side','Dimensions','The wheels sit 2.64 metres apart from front to rear. The long roof extends over the boot behind the back seats.'],
-    ['bay','Under the bonnet','Follow the five black intake runners into the cylinder head. The battery and air box sit above the gearbox.'],
+    ['bay','Under the bonnet','The ribbed black moulding is the inlet manifold. Its five pipes sweep over the engine, so it doubles as the cover. The air box sits right in front of it.'],
     ['section','The five-cylinder cycle','Watch the crank turn and the valves open in slow motion. Each cylinder fires once in two revolutions, in the order 1, 2, 4, 5, 3.'],
-    ['timing','Timing belt','The crank drives the toothed belt. The camshafts turn at half crank speed to time the valves.'],
+    ['timing','Timing belt','The crank drives the toothed belt up to both camshafts and round the water pump. The camshafts turn at half crank speed to time the valves.'],
     ['gearbox','M56 five-speed','Third gear is highlighted in blue. The clutch connects the flywheel to the input shaft. The output shafts feed the differential.'],
     ['drive','Front-wheel drive','The two driveshafts take torque to the front hubs. The rubber boots protect the joints as they turn and steer.'],
     ['under','On the lift','Look between the suspension arms. The exhaust runs from the front pipe along the centre tunnel to the rear silencer.'],
+    ['flow_coolant','See how it works','Open the Flow tab to turn the car to glass and follow the air, coolant, oil, petrol, brakes, drive or electrics.'],
     ['interior','The right-hand-drive cabin','The gear lever sits to the driver’s left. Look for the floating centre console and the separate clutch, brake and accelerator pedals.']
   ];
   function stopAt(n){
     if(n<0||n>=stops.length){reset();return;}
     const [name,title,text]=stops[n];
     closeInfo();neutral();step=n;go(name);
+    if(name.startsWith('flow_'))APP.setFlow(name.slice(5));
     if(n===1)APP.setDims(true);
     if(n>=3&&n<=6){
       Object.assign(state,{running:true,rpm:720,timeScale:.045,gear:n>=5?3:'N'});

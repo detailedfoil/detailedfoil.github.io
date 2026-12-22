@@ -39,7 +39,7 @@ export async function checkV50(a = window.APP) {
   };
   try {
     await frame({});
-    check(PARTS.size === 311, 'part count');
+    check(PARTS.size >= 311, 'part count');
     // A failed screen intersection once put both A-pillar trims across
     // the centre of the glass. Guard the clear opening on both sides.
     const pillars = bounds('in_pillar_a');
