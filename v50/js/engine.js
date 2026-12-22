@@ -202,6 +202,126 @@ function volvo(p, mat, w, depth, x = 0, y = 0, z = 0) {
   return g;
 }
 
+// flanged hex bolt head standing on a surface at (x, y, z), 46 triangles
+const HEX = new Map();
+function hexGeo(r, len) {
+  const key = r + ',' + len; if (HEX.has(key)) return HEX.get(key);
+  const pos = [], nor = [], put = (a, b, c, n) => { for (const q of [a, b, c]) { pos.push(...q); nor.push(...n); } };
+  const drum = (n, rr, y0, y1) => {
+    for (let i = 0; i < n; i++) {
+      const a = (i / n) * Math.PI * 2, b = ((i + 1) / n) * Math.PI * 2, m = (a + b) / 2, N = [Math.sin(m), 0, Math.cos(m)];
+      const A = [Math.sin(a) * rr, y0, Math.cos(a) * rr], B = [Math.sin(b) * rr, y0, Math.cos(b) * rr], C = [B[0], y1, B[2]], D = [A[0], y1, A[2]];
+      put(A, B, C, N); put(A, C, D, N); put([0, y1, 0], D, C, [0, 1, 0]);
+    }
+  };
+  drum(10, r * 1.75, 0, 0.0014); drum(6, r * 1.3, 0.0014, len);
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
+  g.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array(pos.length / 3 * 2), 2));
+  HEX.set(key, g); return g;
+}
+const HEXROT = { y: [0, 0, 0], '-y': [Math.PI, 0, 0], x: [0, 0, -Math.PI / 2], '-x': [0, 0, Math.PI / 2], z: [Math.PI / 2, 0, 0], '-z': [-Math.PI / 2, 0, 0] };
+const hex = (p, mat, r, len, dir, x, y, z) => addMesh(p, hexGeo(r, len), mat, x, y, z, ...HEXROT[dir]);
+// both sides of the engine: the same outline at +x and mirrored at -x
+const mirrored = (pts) => pts.map(([x, y]) => [-x, y]).reverse();
+
+// ---------------------------------------------------------------- cam cover, coil cover, coils, oil filler, loom
+// Outer shape from the factory pictures, drawn in to the model's cam centres.
+function buildTopEnd(PT, notch) {
+  const { CYLZ, MAINZ, BZ0, BZ1, CAMX, CAMY } = E, alu = M.aluCut, SB = M.steelDarkCut, L = BZ1 - BZ0;
+  const cc = part('eng_camcover', 'Camshaft cover', 'engine',
+    'Large aluminium casting over both camshafts. It also forms the top half of every camshaft bearing, so taking it off means undoing dozens of small bolts in the right order. The two round domes catch oil mist from the breather system.', PT,
+    { explode: V(0, 0.40, 0), specs: { Material: 'Cast aluminium', 'Bolts in the factory book': '46' } });
+  // one cam housing as a closed wall: outer arch, valley edge, inner arch
+  const arch = roundPoly([[0.1215, 0.3565], [0.1045, 0.3565], [0.1003, 0.3640, 0.004], [0.0885, 0.3770, 0.006], [0.0765, 0.3815, 0.006], [0.0515, 0.3815, 0.006], [0.0415, 0.3765, 0.006], [0.0362, 0.3660, 0.004], [0.0350, 0.3580]], 2);
+  const inner = [[0.0350, 0.3520], [0.0395, 0.3520], [0.0405, 0.3648], [0.0450, 0.3735], [0.0526, 0.3770], [0.0756, 0.3770], [0.0858, 0.3731], [0.0960, 0.3620], [0.0960, CAMY]];
+  const wallP = [[0.1215, CAMY], ...arch, ...inner];
+  for (const w of [wallP, mirrored(wallP)]) extrude(cc, alu, shape(w), L, 'z', 0, 0, 0);
+  extrude(cc, alu, shape([[-0.0352, -BZ1], [0.0352, -BZ1], [0.0352, -BZ0], [-0.0352, -BZ0]], CYLZ.map((z) => circlePts(0, -z, 0.0158, 18))), 0.006, 'y', 0, 0.355, 0);
+  for (const z of CYLZ) ring(cc, alu, 0.0158, 0.0205, 0.006, 'y', 0, 0.3602, z, 22);
+  // end walls with the round cam seats, and the bearing caps inside
+  const endW = [[-0.1215, CAMY], [-CAMX - 0.0145, CAMY], ...notch(-CAMX, true), [-CAMX + 0.0145, CAMY], [CAMX - 0.0145, CAMY], ...notch(CAMX, true), [CAMX + 0.0145, CAMY], [0.1215, CAMY], ...arch, ...mirrored(arch)];
+  for (const z of [BZ1 - 0.0045, BZ0 + 0.0045]) extrude(cc, alu, shape(endW), 0.0088, 'z', 0, 0, z);
+  for (const cx of [CAMX, -CAMX]) {
+    for (const z of MAINZ) extrude(cc, alu, shape([[cx - 0.0235, 0.3725], [cx - 0.024, CAMY], [cx - 0.0145, CAMY], ...notch(cx, true), [cx + 0.0145, CAMY], [cx + 0.024, CAMY], [cx + 0.0235, 0.3725], [cx + 0.012, 0.3785], [cx - 0.012, 0.3785]]), 0.014, 'z', 0, 0, z);
+    const half = (r0, r1, w, z) => extrude(cc, alu, shape([...circlePts(cx, CAMY, r1, 14, 0, Math.PI), [cx - r1, CAMY], [cx - r0, CAMY], ...circlePts(cx, CAMY, r0, 10, Math.PI, 0).slice(1), [cx + r0, CAMY]]), w, 'z', 0, 0, z);
+    half(0.0146, 0.0335, 0.005, BZ1 + 0.0025); half(0.024, 0.0335, 0.006, BZ0 - 0.003);
+    cyl(cc, M.steelDarkCut, 0.0236, 0.0236, 0.003, 'z', cx, CAMY, BZ0 - 0.0035, 22);
+  }
+  // breather domes over the middle cylinder
+  const DZ = 0.006, DX = 0.080, DR = 0.0395;
+  for (const s of [1, -1]) {
+    lathe(cc, alu, [[0, 0.3785], [DR, 0.3785], [DR, 0.3865], [DR - 0.0015, 0.3885], [DR - 0.005, 0.3893], [DR - 0.0065, 0.3915], [DR - 0.012, 0.3932], [0.004, 0.3950], [0.001, 0.3938], [0, 0.3938]], 'y', s * DX, 0, DZ, 30);
+    const arc = circlePts(DX, 0, DR, 13, -76 * D2R, 76 * D2R).concat([[DX + DR * Math.cos(76 * D2R), DR * Math.sin(76 * D2R)]]);
+    extrude(cc, alu, shape(s > 0 ? arc : mirrored(arc)), 0.0225, 'y', 0, 0.3675, DZ);
+    for (const dz of [-0.026, -0.009, 0.009, 0.026]) box(cc, alu, 0.007, 0.018, 0.003, s * (DX + Math.sqrt(DR * DR - dz * dz) + 0.001), 0.3645, DZ + dz);
+  }
+  // ribs over the housings, fins beside the plug wells
+  const outer = arch.slice(2), lift = (h) => outer.map(([x, y], i) => { const a = outer[Math.max(0, i - 1)], b = outer[Math.min(outer.length - 1, i + 1)], l = Math.hypot(b[0] - a[0], b[1] - a[1]); return [x + ((b[1] - a[1]) / l) * h, y - ((b[0] - a[0]) / l) * h]; });
+  const strap = [...lift(0.0022), ...lift(-0.0015).reverse()];
+  for (let i = 0; i < 17; i++) {
+    const z = 0.243 - i * 0.0304; if (Math.abs(z - DZ) < DR + 0.003) continue;
+    for (const w of [strap, mirrored(strap)]) extrude(cc, alu, shape(w), 0.0032, 'z', 0, 0, z);
+  }
+  const fin = [[0.0355, 0.358], [0.0366, 0.373], [0.0255, 0.358]];
+  for (const z of CYLZ) for (const d of [-0.031, -0.023, 0.023, 0.031]) for (const w of [fin, mirrored(fin)]) extrude(cc, alu, shape(w), 0.0026, 'z', 0, 0, z + d);
+  // bolt bosses: all round the rim, up the slope at the bearings, and down the valley
+  for (const s of [1, -1]) {
+    for (const z of [0.2640, 0.2310, -0.2310, -0.2640]) { cyl(cc, alu, 0.0082, 0.0092, 0.0175, 'y', s * 0.1135, 0.3550, z, 12); hex(cc, SB, 0.0040, 0.0075, 'y', s * 0.1135, 0.36375, z); }
+    for (const z of [0.184, 0.1365, 0.0910, 0.062, -0.052, -0.0910, -0.1365, -0.184]) { const hi = Math.abs(z) === 0.1365 || z === 0.062 || z === -0.052; cyl(cc, alu, 0.0078, 0.0090, hi ? 0.022 : 0.013, 'y', s * 0.1115, hi ? 0.357 : 0.3525, z, 12); hex(cc, SB, 0.0040, 0.0075, 'y', s * 0.1115, hi ? 0.368 : 0.359, z); }
+    for (const z of MAINZ) { cyl(cc, alu, 0.0066, 0.0078, 0.008, 'y', s * 0.0265, 0.3615, z * 0.985, 10); hex(cc, SB, 0.0038, 0.0068, 'y', s * 0.0265, 0.3655, z * 0.985); }
+    // ears for the manifold feet
+    if (s < 0) for (const z of [0.115, -0.115]) { rbox(cc, alu, 0.034, 0.010, 0.020, 0.003, -0.1385, 0.3525, z); cyl(cc, alu, 0.0078, 0.0095, 0.022, 'y', -0.1535, 0.3605, z, 12); }
+  }
+  // seat for the oil filler at the timing end, seats for the cam sensors at the gearbox end
+  const OF = [0.094, 0.212];
+  cyl(cc, alu, 0.0245, 0.0275, 0.030, 'y', OF[0], 0.3630, OF[1], 24);
+  for (const s of [1, -1]) cyl(cc, alu, 0.0125, 0.0145, 0.012, 'y', s * 0.074, 0.3835, -0.2535, 16);
+  cyl(cc, alu, 0.0145, 0.016, 0.014, 'y', 0.012, 0.364, 0.2435, 16);
+
+  // ===== oil filler neck and cap
+  const ocap = part('eng_oilcap', 'Oil filler neck and cap', 'engine',
+    'Twist off this cap to top up the engine oil. The black funnel under it bolts to the camshaft cover at the timing belt end and pokes up beside the inlet manifold so you can reach it.', PT, { explode: V(0.06, 0.62, 0.05) });
+  extrude(ocap, M.plastic, shape(hullOfCircles([[OF[0], -OF[1], 0.0265], [OF[0] + 0.020, -OF[1] - 0.031, 0.0075], [OF[0] - 0.020, -OF[1] + 0.031, 0.0075]], 20)), 0.005, 'y', 0, 0.3805, 0);
+  for (const s of [1, -1]) hex(ocap, M.steelDark, 0.0040, 0.0075, 'y', OF[0] + s * 0.020, 0.383, OF[1] + s * 0.031);
+  lathe(ocap, M.plastic, [[0.0225, 0.382], [0.0225, 0.405], [0.0245, 0.413], [0.0300, 0.4205], [0.0340, 0.4245], [0.0340, 0.4265], [0.0305, 0.4265], [0.0275, 0.423], [0.0270, 0.419], [0, 0.419]], 'y', OF[0], 0, OF[1], 28);
+  lathe(ocap, M.plastic, [[0.0268, 0.4195], [0.0268, 0.4275], [0.0255, 0.4290], [0.0180, 0.4290], [0.0165, 0.4262], [0, 0.4262]], 'y', OF[0], 0, OF[1], 28);
+  const hb = grp(ocap, OF[0], 0.4305, OF[1]); hb.rotation.y = 0.35; rbox(hb, M.plastic, 0.048, 0.0115, 0.0085, 0.003, 0, 0, 0);
+  torus(ocap, M.yellow, 0.0220, 0.0011, 'y', OF[0], 0.4290, OF[1], 28, 6);
+
+  // ===== variable valve timing solenoid, standing up at the timing end
+  const vvs = part('eng_cvvtsol', 'Variable valve timing solenoid', 'engine',
+    'Oil control valve standing at the timing belt end of the camshaft cover. The engine computer uses it to feed oil into the inlet cam pulley, which turns the cam slightly ahead or back.', PT, { explode: V(0, 0.60, 0.04) });
+  cyl(vvs, M.alu, 0.0130, 0.0130, 0.030, 'y', 0.012, 0.386, 0.2435, 20); cyl(vvs, M.steelDark, 0.0136, 0.0136, 0.003, 'y', 0.012, 0.3725, 0.2435, 20);
+  cyl(vvs, M.plastic, 0.0120, 0.0128, 0.006, 'y', 0.012, 0.404, 0.2435, 18); rbox(vvs, M.plastic, 0.021, 0.012, 0.014, 0.003, -0.004, 0.405, 0.2435);
+  box(vvs, M.steelDark, 0.026, 0.0025, 0.012, 0.028, 0.3725, 0.2435); hex(vvs, M.steelDark, 0.0034, 0.006, 'y', 0.036, 0.3737, 0.2435);
+
+  // ===== ignition coils
+  const coils = part('eng_coils', 'Ignition coils', 'electrical',
+    'Five individual coils, one pushed straight onto each spark plug and held by a single screw. The engine computer fires each one in turn to make the spark.', PT, { explode: V(0, 0.54, 0) });
+  for (const z of CYLZ) {
+    const c = grp(coils, 0, 0, z); c.rotation.y = -0.42;
+    cyl(c, M.plastic, 0.0105, 0.0105, 0.085, 'y', 0, 0.3275, 0, 14); cyl(c, M.rubber, 0.0150, 0.0165, 0.006, 'y', 0, 0.3660, 0, 18);
+    rbox(c, M.plastic, 0.050, 0.018, 0.033, 0.004, -0.004, 0.3780, 0); box(c, M.plasticGrey, 0.034, 0.002, 0.024, -0.003, 0.3878, 0);
+    rbox(c, M.plastic, 0.016, 0.012, 0.017, 0.0025, 0.0265, 0.3780, 0.002); rbox(c, M.plasticGrey, 0.010, 0.010, 0.013, 0.002, 0.0375, 0.3780, 0.002);
+    hex(c, M.steelDark, 0.0032, 0.0055, 'y', -0.0235, 0.3870, 0.010);
+  }
+  // ===== coil cover plate between the cams
+  const cover = part('eng_cover', 'Coil cover plate', 'engine',
+    'Narrow plastic plate over the ignition coils, hidden under the inlet manifold. Undo its screws to get at the coils and spark plugs.', PT, { explode: V(0, 0.68, 0) });
+  const hw = (z) => { const d = DR + 0.0025, q = d * d - (z - DZ) ** 2; return q > 0 ? Math.min(0.0465, DX - Math.sqrt(q)) : 0.0465; };
+  const cz = []; for (let z = 0.2275; z > -0.2701; z -= 0.0081) cz.push(z);
+  const edge = cz.map((z) => [hw(z), -z]);
+  extrude(cover, M.plastic, shape([...edge, ...edge.map(([x, y]) => [-x, y]).reverse()]), 0.0028, 'y', 0, 0.3938, 0);
+  for (const s of [1, -1]) for (const [a, b] of [[0.2275, 0.052], [-0.040, -0.2690]]) { box(cover, M.plastic, 0.0025, 0.010, a - b, s * 0.0453, 0.3895, (a + b) / 2); rbox(cover, M.plastic, 0.012, 0.0022, a - b - 0.012, 0.001, s * 0.0305, 0.3960, (a + b) / 2); }
+  for (const z of [0.2275, -0.2690]) box(cover, M.plastic, 0.093, 0.010, 0.0025, 0, 0.3895, z);
+  for (const s of [1, -1]) for (const z of [0.2000, 0.0950, -0.1080, -0.2090]) hex(cover, M.steelDark, 0.0034, 0.0045, 'y', s * 0.0405, 0.3952, z);
+  const tx = plane(cover, [0, 0.3950, -0.004], [0, 0, -1], [-1, 0, 0]);
+  extrude(tx, M.plastic, shape(roundPoly([[-0.118, -0.0125], [0.118, -0.0125], [0.118, 0.0125], [-0.118, 0.0125]], 3, 0.004), [roundPoly([[-0.1155, -0.0105], [0.1155, -0.0105], [0.1155, 0.0105], [-0.1155, 0.0105]], 3, 0.0032)]), 0.0014, 'z', 0, 0, 0.0008);
+  volvo(tx, M.plasticGrey, 0.098, 0.0010, 0, 0, 0.0001);
+  return { OF };
+}
+
 // ---------------------------------------------------------------- inlet side
 // The joint between the two manifold halves, the runner centres, the throttle mouth and the height limit
 // are fixed points shared with bay.js. Shapes follow the factory illustrations; sections are reconstructed.
@@ -332,9 +452,9 @@ function buildInlet(PT) {
   for (const s of [-1, 1]) bolt(im, M.steel, 0.0022, 0.004, 'y', -0.012, 0.4572, -0.229 + s * 0.0185);
   // rear feet and the swelling between them
   for (const z of [0.115, -0.115]) {
-    for (const s of [-1, 1]) extrude(im, P, shape([[-0.118, 0.4215], [-0.1435, 0.4215], [-0.1625, 0.3965], [-0.1625, 0.3915], [-0.118, 0.3915]]), 0.003, 'z', 0, 0, z + s * 0.0115);
-    rbox(im, P, 0.046, 0.0055, 0.026, 0.002, -0.1405, 0.3925, z);
-    bolt(im, M.steel, 0.0042, 0.007, 'y', -0.1535, 0.3995, z);
+    for (const s of [-1, 1]) extrude(im, P, shape([[-0.123, 0.4215], [-0.1440, 0.4215], [-0.1625, 0.3790], [-0.1625, 0.3725], [-0.136, 0.3725]]), 0.003, 'z', 0, 0, z + s * 0.0115);
+    rbox(im, P, 0.030, 0.0055, 0.026, 0.002, -0.1485, 0.3745, z); box(im, P, 0.0035, 0.046, 0.023, -0.1335, 0.3975, z, 0, 0, 0.12);
+    hex(im, M.steel, 0.0042, 0.0075, 'y', -0.1535, 0.3772, z);
   }
   cyl(im, P, 0.004, 0.021, 0.034, 'y', -0.129, 0.404, 0, 16);
   // vacuum take-off for the brake servo on the outside of the neck
@@ -562,7 +682,7 @@ export function buildEngine(PT) {
     extrude(head, alu, shape([[cx - 0.024, HY0 + 0.014], [cx + 0.024, HY0 + 0.014], [cx + 0.024, CAMY], [cx + 0.0145, CAMY], ...notch(cx, false), [cx - 0.0145, CAMY], [cx - 0.024, CAMY]]), 0.014, 'z', 0, 0, z);
   }
   for (const zc of CYLZ) {
-    ring(head, alu, 0.0115, 0.0155, 0.372 - (HY0 + 0.014), 'y', 0, (0.372 + HY0 + 0.014) / 2, zc, 20);
+    ring(head, alu, 0.0115, 0.0155, 0.3625 - (HY0 + 0.014), 'y', 0, (0.3625 + HY0 + 0.014) / 2, zc, 20);
     for (const s of [1, -1]) {
       tube(head, alu, [[VIN, HY0 + 0.016, zc + s * VOFF], [0.068, HY0 + 0.042, zc + s * 0.012], [0.124, HY0 + 0.062, zc + s * 0.007]], 0.0105, 16, 10);
       tube(head, alu, [[VEX, HY0 + 0.016, zc + s * VOFF], [-0.068, HY0 + 0.040, zc + s * 0.011], [-0.124, HY0 + 0.058, zc + s * 0.006]], 0.0095, 16, 10);
@@ -572,28 +692,8 @@ export function buildEngine(PT) {
   // The old unperforated gasket ran across the combustion chambers.
   extrude(head, M.steelDarkCut, shape([[-.123,-BZ1],[.123,-BZ1],[.123,-BZ0],[-.123,-BZ0]],
     deckHoles), .0015, 'y', 0, DECK+.00075, 0);
-  // ===== camshaft cover / bearing ladder
-  const cc = part('eng_camcover', 'Camshaft cover', 'engine',
-    'On this engine the cam cover is a large aluminium casting that also forms the top halves of all the camshaft bearings, so it has to come off to remove the cams. Bolts run all around it and between the spark plug holes.', PT,
-    { explode: V(0, 0.52, 0) });
-  extrude(cc, alu, shape([[-0.12, -BZ1], [0.12, -BZ1], [0.12, -BZ0], [-0.12, -BZ0]], CYLZ.map((zc) => circlePts(0, -zc, 0.0155, 20))), 0.008, 'y', 0, 0.376, 0);
-  const cw = [[0.110, CAMY], [0.121, CAMY], [0.118, 0.372], [0.108, 0.372]];
-  extrude(cc, alu, shape(cw), BZ1 - BZ0, 'z', 0, 0, 0);
-  extrude(cc, alu, shape(cw.map(([x, y]) => [-x, y]).reverse()), BZ1 - BZ0, 'z', 0, 0, 0);
-  const cend = [[-0.12, CAMY], [-CAMX - 0.0145, CAMY], ...notch(-CAMX, true), [-CAMX + 0.0145, CAMY], [CAMX - 0.0145, CAMY], ...notch(CAMX, true), [CAMX + 0.0145, CAMY], [0.12, CAMY], [0.12, 0.372], [-0.12, 0.372]];
-  for (const z of [BZ1 - 0.005, BZ0 + 0.005]) extrude(cc, alu, shape(cend), 0.010, 'z', 0, 0, z);
-  for (const cx of [CAMX, -CAMX]) for (const z of MAINZ) extrude(cc, alu, shape([[cx - 0.024, 0.372], [cx - 0.024, CAMY], [cx - 0.0145, CAMY], ...notch(cx, true), [cx + 0.0145, CAMY], [cx + 0.024, CAMY], [cx + 0.024, 0.372]]), 0.014, 'z', 0, 0, z);
-  for (const s of [1, -1]) {
-    for (let i = 0; i < 12; i++) bolt(cc, M.steelDark, 0.0042, 0.008, 'y', s * 0.104, 0.384, lerp(BZ0 + 0.02, BZ1 - 0.02, i / 11));
-    for (const z of MAINZ) bolt(cc, M.steelDark, 0.0042, 0.008, 'y', s * 0.032, 0.384, z);
-    box(cc, alu, 0.004, 0.006, BZ1 - BZ0 - 0.02, s * 0.06, 0.383, 0);
-  }
-  cyl(cc, alu, 0.026, 0.028, 0.018, 'y', 0.078, 0.388, -0.135, 24);
-  // oil filler cap
-  const ocap = part('eng_oilcap', 'Oil filler cap', 'engine', 'Twist-off cap for topping up engine oil. Volvo marks the things you are meant to check in yellow.', PT, { explode: V(0, 0.58, 0) });
-  cyl(ocap, M.plastic, 0.026, 0.026, 0.014, 'y', 0.078, 0.404, -0.135, 28);
-  torus(ocap, M.yellow, 0.02, 0.003, 'y', 0.078, 0.412, -0.135, 28, 8);
-  box(ocap, M.plastic, 0.034, 0.008, 0.008, 0.078, 0.414, -0.135);
+  // ===== camshaft cover, coils, filler
+  buildTopEnd(PT, notch);
 
   // ===== camshafts (rotate) with lobes, journals and pulleys
   E.ALPHA = alphaI; E.LC = LC;
@@ -674,21 +774,10 @@ export function buildEngine(PT) {
   }
   // ===== spark plugs and coils
   const plugs = part('eng_plugs', 'Spark plugs', 'electrical', 'One plug sits in the middle of each combustion chamber between the four valves, deep in a tube through the head.', PT, { explode: V(0, 0.5, 0) });
-  const coils = part('eng_coils', 'Ignition coils', 'electrical', 'Five individual coils, one pushed straight onto each spark plug. The engine computer fires each one in turn to make the spark.', PT, { explode: V(0, 0.55, 0) });
   for (const zc of CYLZ) {
     lathe(plugs, M.steel, [[0, HY0 + 0.001], [0.004, HY0 + 0.001], [0.006, HY0 + 0.004], [0.007, HY0 + 0.022], [0.0105, HY0 + 0.023], [0.0105, HY0 + 0.034], [0.006, HY0 + 0.036], [0, HY0 + 0.036]], 'y', 0, 0, zc, 6);
     cyl(plugs, M.plasticWhite, 0.0055, 0.0045, 0.05, 'y', 0, HY0 + 0.06, zc, 14);
-    cyl(coils, M.plastic, 0.0105, 0.0105, 0.085, 'y', 0, 0.335, zc, 14);
-    rbox(coils, M.plastic, 0.062, 0.026, 0.03, 0.006, -0.004, 0.393, zc);
-    rbox(coils, M.plasticGrey, 0.018, 0.014, 0.02, 0.003, 0.034, 0.395, zc);
-    bolt(coils, M.steelDark, 0.004, 0.006, 'y', -0.028, 0.408, zc);
   }
-  // ===== engine cover
-  const cover = part('eng_cover', 'Engine cover', 'engine', 'Plastic cover over the ignition coils. It is mostly there for looks and to damp a bit of noise; it just pulls off.', PT, { explode: V(0, 0.76, 0) });
-  rbox(cover, M.plasticGrey, 0.15, 0.022, 0.48, 0.01, 0, 0.418, 0);
-  for (let i = 0; i < 7; i++) rbox(cover, M.plastic, 0.1, 0.006, 0.02, 0.003, 0, 0.431, -0.18 + i * 0.06);
-  rbox(cover, M.plastic, 0.03, 0.01, 0.46, 0.004, 0.058, 0.43, 0);
-  rbox(cover, M.plastic, 0.03, 0.01, 0.46, 0.004, -0.058, 0.43, 0);
 
   // ===== timing belt system
   const TP = {
@@ -802,13 +891,12 @@ export function buildEngine(PT) {
   cyl(sens, M.plastic, 0.01, 0.01, 0.04, 'x', -0.12, -0.11, -0.29, 12);
   rbox(sens, M.plastic, 0.02, 0.025, 0.02, 0.004, -0.15, -0.11, -0.29);
   cyl(sens, M.plastic, 0.01, 0.01, 0.03, 'z', -CAMX, CAMY + 0.03, BZ1 - 0.01, 12);
-  const vvs = part('eng_cvvtsol', 'Variable valve timing solenoid', 'engine', 'Oil control valve that the engine computer opens and closes to set how far the inlet cam is advanced.', PT, { explode: V(0.1, 0.1, 0.1) });
-  cyl(vvs, M.alu, 0.012, 0.012, 0.05, 'x', 0.14, 0.355, 0.24, 14);
-  rbox(vvs, M.plastic, 0.025, 0.022, 0.022, 0.004, 0.17, 0.355, 0.24);
-  const loom = part('eng_loom', 'Engine wiring loom', 'electrical', 'Bundle of wires connecting the injectors, coils and sensors to the engine control module.', PT, { explode: V(0, 0.25, 0) });
-  tube(loom, M.wire, [[0.08, 0.4, -0.33], [0.085, 0.4, -0.2], [0.085, 0.4, 0], [0.085, 0.4, 0.18], [0.09, 0.39, 0.28]], 0.008, 40, 8);
-  for (const zc of CYLZ) tube(loom, M.wire, [[0.085, 0.4, zc + 0.02], [0.055, 0.398, zc + 0.01], [0.042, 0.396, zc]], 0.003, 8, 6);
-  tube(loom, M.wire, [[0.08, 0.4, -0.33], [0.06, 0.41, -0.42], [0.02, 0.415, -0.5]], 0.009, 16, 8);
+  const loom = part('eng_loom', 'Engine wiring loom', 'electrical', 'Bundle of wires that connects the ignition coils, injectors and sensors to the engine computer. One branch runs between the camshafts, another follows the fuel rail.', PT, { explode: V(0, 0.46, 0) });
+  tube(loom, M.wire, [[0.0235, 0.3815, 0.236], [0.0300, 0.3850, 0.200], [0.0265, 0.3850, 0.120], [0.0300, 0.3855, 0.045], [0.0265, 0.3850, -0.040], [0.0300, 0.3850, -0.130], [0.0265, 0.3850, -0.220], [0.0290, 0.3800, -0.268], [0.0300, 0.3500, -0.288], [0.0260, 0.3220, -0.320], [0.0200, 0.3120, -0.390], [0.0190, 0.3450, -0.450], [0.0200, 0.4150, -0.500]], 0.0055, 60, 7);
+  for (const zc of CYLZ) tube(loom, M.wire, [[0.0285, 0.3850, zc + 0.034], [0.0360, 0.3835, zc + 0.026], [0.0375, 0.3790, zc + 0.020]], 0.0028, 6, 5);
+  tube(loom, M.wire, [[0.0170, 0.4050, 0.2435], [0.0240, 0.4000, 0.2400], [0.0260, 0.3850, 0.2300]], 0.0028, 8, 5);
+  tube(loom, M.wire, [[0.1385, 0.3700, 0.212], [0.1370, 0.3740, 0.120], [0.1390, 0.3740, 0.020], [0.1370, 0.3740, -0.080], [0.1390, 0.3730, -0.200], [0.1300, 0.3500, -0.262], [0.0900, 0.3300, -0.290], [0.0400, 0.3200, -0.305], [0.0255, 0.3200, -0.325]], 0.0048, 44, 7);
+  for (const zc of CYLZ) tube(loom, M.wire, [[0.1380, 0.3740, zc + 0.030], [0.1440, 0.3680, zc + 0.014], [0.1465, 0.3560, zc + 0.002]], 0.0027, 7, 5);
   // starter motor
   const st = part('eng_starter', 'Starter motor', 'electrical', 'Electric motor bolted to the bell housing. When you turn the key a solenoid pushes its small pinion into the flywheel ring gear and it spins the engine at about 200 rpm until it fires.', PT, { explode: V(-0.12, -0.05, -0.1) });
   cyl(st, M.steelDark, 0.04, 0.04, 0.13, 'z', -0.125, -0.03, -0.40, 28);
