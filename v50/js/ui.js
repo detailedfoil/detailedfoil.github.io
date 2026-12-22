@@ -63,7 +63,7 @@ export function initUI(APP) {
   $('shot-label').onclick=()=>toggleTab('view');
   $('guide').onclick=()=>tour.start();
   $('home').onclick=()=>reset();
-  const coverIds=['eng_cover','eng_tcover','eng_camcover','int_manifold'];
+  const coverIds=['eng_cover','eng_tcover','eng_tcovertop','eng_camcover','int_manifold'];
   const byId=id=>PARTS.get(id);
   function neutral(){
     clearTimeout(blipT);APP.setFlow(null);
@@ -319,8 +319,8 @@ export function initUI(APP) {
 
   // ------------------------------------------------------------ guided jobs (strip-down sequences)
   const jobs=[
-    ['Timing belt','engine',['eng_cover','eng_mountR','eng_auxbelt','eng_damper','eng_tcover','eng_tbelt','eng_wpump'],[.38,.61,1]],
-    ['Spark plugs and coils','engine',['eng_cover','eng_loom','eng_coils','eng_plugs'],[.46,1,.13]],
+    ['Timing belt','engine',['eng_mountR','eng_auxbelt','eng_damper','eng_tcovertop','eng_tcover','eng_tbelt','eng_wpump'],[.38,.61,1]],
+    ['Spark plugs and coils','engine',['int_manifold','eng_cover','eng_loom','eng_coils','eng_plugs'],[.46,1,.13]],
     ['Oil and filter','under',['ch_undershield','eng_oilfilter','eng_sump'],[.25,-1,.15]],
     ['Air filter','bay',['int_hose','int_maf','int_airboxlid','int_filter','int_airbox'],[.3,1,-.39]],
     ['Battery','bay',['el_batcables','el_battery','el_battray'],[.36,1,-.27]],

@@ -305,10 +305,10 @@ export function setGhost(on) {
 // ---------------------------------------------------------------- cutaway
 // The five cylinder section and open gearbox are separate display modes.
 // Keep the user's hidden systems and removed pieces independent of each mode.
-const cutParts=/^eng_(block|bedplate|sump|head|crank|piston\d|rod\d|camin|camex|valvesin|valvesex|plugs|coils|camcover|tbelt|cvvt|campulex|wpump|tensioner|idler|oilpump|flywheel)$/;
+const cutParts=/^eng_(block|bedplate|sump|head|crank|piston\d|rod\d|camin|camex|valvesin|valvesex|plugs|coils|camcover|tbelt|cvvt|campulex|wpump|tensioner|idler|oilpump|flywheel|tbackplate|oilcooler)$/;
 const transParts=/^tr_(disc|clutch|release|input|upper|output|diff|gear_.+|selector)$/;
-const timingHide=/^eng_(mountR|torquerod|tcover|auxbelt|auxtens|damper|loom|ac|alt|cover|cvvtsol)$/;
-const driveParts=/^(eng_|tr_|int_(rail|throttle|manifold)|exh_(manifold|cat|heatshield|o2))/;
+const timingHide=/^eng_(mountR|torquerod|tcover|tcovertop|auxbelt|auxtens|altbelt|alttens|accbracket|mountbracket|damper|loom|ac|alt|cover)$/;
+const driveParts=/^(eng_|tr_|int_(rail|throttle|manifold|lower)|cool_enginepipes|exh_(manifold|cat|heatshield|o2))/;
 function setMode(mode) {
   if(view.ancestors){
     for(const mesh of view.ancestors)mesh.visible=true;
@@ -503,7 +503,7 @@ function zoomOut(factor){
 const hiddenForExterior=[];
 const closedParts=/^(eng_|tr_|int_|el_|cool_|exh_(manifold|heatshield|cat|o2|frontpipe|flex)|fs_ps|br_(servo|abs|lines))/;
 const underFloor=/^(rs_|fs_(rack|trackrod|ishaft|subframe|arb|droplink|arm|topmount)|br_(hose|wss)|ch_(tank|neck|rear|tools|rail|tower|firewall)|wh_spare|in_(pedal|mats|seatrails|lashing)|exh_(midpipe|centresil|hangers|shields))/;
-const sealed=/^(eng_(piston|rod|valves|camin|camex|crank|bedplate|oilpump|plugs|flywheel)|tr_(disc|clutch|release|input|upper|output|diff|gear_|selector))/;
+const sealed=/^(eng_(piston|rod|valves|camin|camex|crank|oilpump|plugs|flywheel)|tr_(disc|clutch|release|input|upper|output|diff|gear_|selector))/;
 const inCabin=/^(eng_|tr_|int_|el_|cool_|exh_|fs_|rs_|br_|ch_|wh_)/;
 function renderFrame(){
   const pos=camera.position,above=pos.y-root.position.y;
