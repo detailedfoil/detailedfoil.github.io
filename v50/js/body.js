@@ -518,7 +518,7 @@ export function frontPillarEdges(s) {
 // share their edge points. Positions were read off a front photo of a 2005 SE through a solved camera, and off the January 2004 drawings.
 const GF = 0.0021;                                   // half of a shut-line gap
 const FARCH = { x: 1.32, y: 0.285, r: 0.397 };       // front wheel opening
-const archX = (y, d = 0) => FARCH.x + d * Math.sqrt(Math.max(0, FARCH.r ** 2 - (y - FARCH.y) ** 2));
+const archX = (y, d = 1) => FARCH.x + d * Math.sqrt(Math.max(0, FARCH.r ** 2 - (y - FARCH.y) ** 2));
 const onSkin = (x, y, z) => proj(V(x, y, z));
 const onTop = (x, z) => proj(V(x, hTop(x, z), z));
 const pline = (pts) => { const X = pts.map((p) => p[0]), n = X.length; return (x) => { let i = 0; while (i < n - 2 && x > X[i + 1]) i++; const t = clamp((x - X[i]) / (X[i + 1] - X[i]), 0, 1); return lerp(pts[i][1], pts[i + 1][1], t); }; };
