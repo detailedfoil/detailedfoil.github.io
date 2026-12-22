@@ -357,7 +357,7 @@ function makeMats() {
     dialR: S({ color: 0xffffff, map: T.revTex, emissive: 0xffffff, emissiveMap: T.revTex, emissiveIntensity: 0, roughness: 0.55 }),
     info: S({ color: 0xffffff, map: T.infoTex, emissive: 0xffffff, emissiveMap: T.infoTex, emissiveIntensity: 0, roughness: 0.3 }),
     needle: S({ color: 0xdc3226, emissive: 0xff2c14, emissiveIntensity: 0.15, roughness: 0.4 }),
-    stack: S({ color: 0xffffff, map: stackTex(), metalness: 0.35, roughness: 0.42 }),
+    stack: S({ color: 0xb9bdc2, map: stackTex(), metalness: 0.55, roughness: 0.45, envMapIntensity: 0.55 }),
     cushion: upholstery('cushion'), back: upholstery('back'), head: upholstery('head'),
     knobTop: S({ color: 0xffffff, map: knobTex(), roughness: 0.5 }),
     ink: S({ color: 0x050506, roughness: 0.9, side: THREE.DoubleSide }),
