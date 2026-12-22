@@ -760,7 +760,7 @@ function grilleHalf(d = 0) {
   for (let i = 0; i <= 12; i++) { const z = (i / 12) * 0.277; pts.push([z, bot(z)]); }
   const rb = 0.029 + d, rt = 0.027 + d; arcs(side(bot(0.28) + rb) - rb, bot(0.28) + rb, rb, -84, 6);
   arcs(side(top(0.315) - rt) - rt, top(0.315) - rt, rt, 12, 92);
-  for (let i = 12; i >= 0; i--) { const z = (i / 12) * 0.311; pts.push([z, top(z)]); }
+  for (let i = 12; i >= 0; i--) { const z = (i / 12) * 0.298; pts.push([z, top(z)]); }
   return { pts, cb: 13 + 4, ct: 13 + 9 + 4 }; // indices of the two corner middles
 }
 const SLOT = { z: 0.627, y: 0.322, r: 0.0505 };      // round outer end of the lower openings
@@ -780,10 +780,14 @@ function frontPanels({ W, bon, pBumpF, HL, P, GM }) {
     const x = lerp(xf, xr, u); return onTop(x, zAt(x, c) * c[0]);
   }));
   // inner panel depth: 3 cm, but never below the bay clearance heights (strut towers 0.875, inlet manifold 0.872)
-  const clr = (x, z) => Math.max(x > 1.25 && x < 1.35 && Math.abs(z) > 0.50 && Math.abs(z) < 0.62 ? 0.875 : -9, x > 1.15 && x < 1.72 && Math.abs(z - 0.12) < 0.38 ? 0.872 : -9);
-  const depth = (p) => { const c = Math.max(clr(p.x, p.z), clr(p.x + 0.03, p.z), clr(p.x - 0.03, p.z), clr(p.x, p.z + 0.03), clr(p.x, p.z - 0.03)); return clamp((p.y - c - 0.004) / Math.max(0.5, nrm(p).y), 0.006, 0.026); };
+  const lows = [[1.25, 1.35, 0.50, 0.62, 0.875], [1.25, 1.35, -0.62, -0.50, 0.875], [1.15, 1.72, -0.26, 0.50, 0.872]];
+  const depth = (p) => lows.reduce((d, [x0, x1, z0, z1, c]) => { // eases back to full depth over 12 cm round each raised area
+    const far = Math.hypot(Math.max(x0 - p.x, p.x - x1, 0), Math.max(z0 - p.z, p.z - z1, 0)), need = clamp((p.y - c - 0.004) / Math.max(0.5, nrm(p).y), 0.006, 0.026);
+    return Math.min(d, lerp(need, 0.026, sstep((far - 0.03) / 0.12)));
+  }, 0.026);
+  const steel = (p) => depth(p) - 0.0045 * sstep((p.x - 1.25) / 0.05) * sstep((1.825 - p.x) / 0.05) * sstep((S.zC(p.x) - 0.06 - Math.abs(p.z)) / 0.05);   // a little shallower above the liner
   out.depth = depth;
-  out.bonnet = panelGrid(bon.g, P, grid, { roll: '01lr', fl: { 0: 0.026, 1: 0.022, l: 0.022, r: 0.022 }, flMat: GM, dir: V(0, -1, 0), inner: { off: depth, mat: GM } });
+  out.bonnet = panelGrid(bon.g, P, grid, { roll: '01lr', fl: { 0: 0.026, 1: 0.022, l: 0.022, r: 0.022 }, flMat: GM, dir: V(0, -1, 0), inner: { off: steel, mat: GM } });
 
   for (const s of [1, -1]) {
     const mir = (r) => r;
@@ -805,7 +809,7 @@ function frontPanels({ W, bon, pBumpF, HL, P, GM }) {
     panelGrid(W[s], P, main, { roll: '01', fl: { 0: FL, 1: FL }, flMat: GM });
     const strip = XS.map((x, i) => [x, main[i][0]]).filter(([x]) => x >= 0.904).map(([x, a]) => {
       const k = clamp((x - 0.905) / 0.075, 0, 1), xi = lerp(0.934, x, k * (2 - k) > 0.999 ? 1 : k), zi = (xi < 0.958 ? lerp(0.7175, S.zB(0.958) + GF, (xi - 0.934) / 0.024) : S.zB(xi) + GF) * s;   // the rear end follows the foot of the A-pillar
-      const p0 = onTop(xi, zi); return [p0, proj(p0.clone().lerp(a, 0.35)), proj(p0.clone().lerp(a, 0.7)), a];
+      const p0 = onTop(xi, zi); p0.y = Math.min(p0.y, hBonnet(xi, Math.abs(zi))); return [p0, proj(p0.clone().lerp(a, 0.35)), proj(p0.clone().lerp(a, 0.7)), a];
     });
     panelGrid(W[s], P, strip, { roll: 'l01', fl: { l: 0.028, 1: FL }, flMat: GM, dir: V(0, -1, 0) });
     // Lower sheet: from the wheel opening up to the shoulder, closed at the front by the joint with the bumper.
@@ -822,7 +826,7 @@ function frontPanels({ W, bon, pBumpF, HL, P, GM }) {
 
     // ---- bumper cover, right and left halves
     const seg = [[0.37, 0.385], [0.37, 0.405], [0.37, 0.43], [0.37, 0.455], [0.37, 0.48], [0.37, 0.50], [0.37, 0.511], [0.37, 0.52], [0.37, 0.5285], [0.384, 0.5368], [0.400, 0.5462], [0.416, 0.5557], [0.432, 0.5651], [0.447, 0.574]];
-    const inn = lampInner.slice(1), joint = [0.3, 0.65, 1].map((t) => { const z = lerp(0.509, S.zB(1.98) + 0.001, t); return onTop(1.978 + GF, z * s); });
+    const inn = lampInner.slice(1).flatMap((q, i) => { const o = lampInner[i]; return [[lerp(o[0], q[0], 0.5), lerp(o[1], q[1], 0.5)], q]; }), joint = [0.16, 0.33, 0.5, 0.67, 0.84, 1].map((t) => { const z = lerp(0.509, S.zB(1.98) + 0.001, t); return onTop(1.978 + GF, z * s); });
     const Oz = [...seg, ...inn].map(([z, y]) => frontHit(y, z * s)), O = [...Oz, ...joint], g = grilleHalf(0.0005), H2 = g.pts.map(([z, y]) => V(0, y, z));
     const T14 = [0, 0.03, 0.08, 0.14, 0.20, 0.26, 0.32, 0.38, 0.44, 0.50, 0.56, 0.62, 0.68, 0.74, 0.80, 0.86, 0.91, 0.96, 1];
     const lenO = [0]; for (let i = 1; i < O.length; i++) lenO.push(lenO[i - 1] + O[i].distanceTo(O[i - 1])); const fO = lenO.map((l) => l / last(lenO));
@@ -895,7 +899,7 @@ function frontDetails({ grille, pBumpF, HL, P, GM, bright, dark, lamps, beams })
   const backP = [0, 0.25, 0.5, 0.75, 1].map((t) => [-1, -0.75, -0.5, -0.25, 0, 0.25, 0.5, 0.75, 1].map((u) => { const y = lerp(0.532, 0.676, t), z = u * lerp(0.306, 0.337, t); return frontHit(y, z).add(V(-0.040, 0, 0)); }));
   panelGrid(grille, black, backP, { N: (Q) => Q.map((r) => r.map(() => V(1, 0, 0))) });
   for (let k = -12; k < 12; k++) {
-    const z = (k + 0.5) * 0.0275, az = Math.abs(z), clip = az > 0.27 ? (az - 0.27) * 0.55 : 0, yb = botAt(z) + 0.004 + clip * 0.8, yt = topAt(z) - 0.004 - clip;
+    const z = (k + 0.5) * 0.0275, az = Math.abs(z), clip = az > 0.27 ? (az - 0.27) * 0.55 : 0, yb = botAt(z) + 0.004 + clip * 0.8, yt = topAt(z) - 0.004 - Math.max(0, az - 0.29) * 0.2;
     const q = [0, 0.5, 1].map((t) => { const y = lerp(yb, yt, t), p = frontHit(y, z), n = nrm(p); return { p, n }; });
     const zs = Math.min(0.0082, sideAt(yb) - az);                // half width of a vane, trimmed at the ends of the opening
     if (zs < 0.004) continue;
@@ -936,16 +940,16 @@ function frontDetails({ grille, pBumpF, HL, P, GM, bright, dark, lamps, beams })
     panelGrid(pBumpF, rough, ins, { skip: (j, i) => (j === 1 || j === 2) && i >= 5 && i < 7 });
     for (const y of [0.287, 0.303, 0.319, 0.335, 0.351, 0.366]) { const p = [0.392, 0.42, 0.45, 0.48, 0.51, 0.538].map((z) => frontHit(y, z * s)); ribbon(pBumpF, rough, onSkinPath(p), [[-0.0030, -0.012], [-0.0022, -0.0065], [0.0010, -0.0055], [0.0030, -0.012]]); }
     const fc = frontHit(0.3335, 0.602 * s), fx = V(1, 0, 0).lerp(nrm(fc), 0.55).normalize(), fog = grp(pBumpF, fc.x, fc.y, fc.z); fog.quaternion.setFromUnitVectors(V(1, 0, 0), fx);
-    rbox(fog, black, 0.030, 0.074, 0.086, 0.010, -0.031, 0, 0);
+    rbox(fog, black, 0.030, 0.074, 0.086, 0.010, -0.033, 0, 0); rbox(fog, M.satin, 0.005, 0.061, 0.0735, 0.0025, -0.0165, 0, 0);
     lathe(fog, beams.reflector, [[0.030, 0], [0.0285, -0.006], [0.022, -0.017], [0.011, -0.024], [0.0065, -0.024]], 'x', -0.012, 0, 0.008 * s, 28); sph(fog, beams.fog, 0.0085, -0.028, 0, 0.008 * s, 12);
     rbox(fog, beams.lens, 0.006, 0.062, 0.073, 0.0095, -0.0115, 0, 0);
     // painted lip round the lower edge of the opening, and the unpainted section under it
     const lz = [0, 0.08, 0.16, 0.24, 0.32, 0.40, 0.48, 0.55, 0.60, 0.627, 0.645, 0.6585, 0.668, 0.674, 0.677], lipP = [...lz.map((z) => [z, slotLow(z)]), [0.6776, 0.313], [0.6765, 0.329]];
     const lipL = lipP.map(([z, y]) => frontHit(y, z * s)), lf = onSkinPath(lipL, 1); if (lf[0].b.y > 0) for (const q of lf) q.b.negate();
     ribbon(pBumpF, P, lf, [[-0.0015, -0.020], [-0.0012, -0.004], [0.0010, 0.0006], [0.0050, 0.0026], [0.0110, 0.0028], [0.0165, 0.0008], [0.0195, -0.0035], [0.0200, -0.013]]);
-    const vz = [0, 0.08, 0.16, 0.24, 0.32, 0.40, 0.48, 0.55, 0.60, 0.627, 0.645, 0.66, 0.672, 0.682, 0.69], yv = (z) => (z < 0.627 ? lerp(0.2505, 0.261, (z / 0.627) ** 2) : z < 0.686 ? 0.322 - Math.sqrt(Math.max(0, 0.061 ** 2 - (z - 0.627) ** 2)) : SPLIT_Y - 0.0012);
+    const vz = [0, 0.08, 0.16, 0.24, 0.32, 0.40, 0.48, 0.55, 0.60, 0.627, 0.645, 0.66, 0.672, 0.682, 0.69], yv = (z) => (z < 0.627 ? lerp(0.2505, 0.261, (z / 0.627) ** 2) : z < 0.686 ? 0.322 - Math.sqrt(Math.max(0, 0.061 ** 2 - (z - 0.627) ** 2)) : SPLIT_Y + 0.003);
     const vTop = [...vz.map((z) => frontHit(yv(z), z * s))], b0 = bearingF(last(vTop)), b1 = (y) => bearingF(sideHit(archX(y) + 0.001, y, s));
-    for (let i = 1; i <= 9; i++) vTop.push(bumpPt(lerp(b0, b1(SPLIT_Y - 0.0012), i / 9), SPLIT_Y - 0.0012, s));
+    for (let i = 1; i <= 9; i++) vTop.push(bumpPt(lerp(b0, b1(SPLIT_Y + 0.003), i / 9), SPLIT_Y + 0.003, s));
     const low = (p, t) => { const c = Math.abs(p.z), yb = lerp(0.204, 0.212, clamp(c / 0.8, 0, 1)), y = lerp(p.y, yb, t), q = V(p.x, y, p.z); q.x -= 0.0035 + 0.030 * t * t; q.z -= s * 0.004 * t; return q; };
     const val = [0, 0.18, 0.4, 0.65, 0.88, 1].map((t) => vTop.map((p) => low(p, t))); val.push(val[5].map((p) => p.clone().add(V(-0.014, -0.006, -s * 0.004))), val[5].map((p) => V(Math.min(2.045, p.x - 0.075), 0.150 + 0.050 * sstep((Math.abs(p.z) - 0.519) / 0.16), p.z * 0.96)));
     panelGrid(pBumpF, rough, val, { fl: { r: 0.06 }, dir: V(0, 0, -s), N: (Q) => { const n = gridNor(Q, () => V(1, 0, 0)); let k = 0; for (const [j, r] of n.entries()) for (const [i, q] of r.entries()) k += q.dot(V(Q[j][i].x - 1.4, 0, Q[j][i].z)); if (k < 0) for (const r of n) for (const q of r) q.negate(); return n; } });
@@ -985,9 +989,10 @@ function headlamp(A, s, { dark, beams, amber, turn }) {
   const local = (q, o) => q.clone().sub(o.c).applyQuaternion(o.u.quaternion.clone().invert());
   const round = (r) => (a) => [r * Math.sin(a), r * Math.cos(a)], square = (k) => (a) => { const g = (v) => Math.sign(v) * Math.pow(Math.abs(v), 0.42); return [g(Math.sin(a)) * 0.0450 * k, g(Math.cos(a)) * 0.0425 * k * s]; };
   const units = [[ind, round(0.0470), 0.0470, 0.0016], [low, round(0.0530), 0.0530, 0.0030], [high, square(1.03), 0, 0.0008]], deep = row(-0.0195);
-  panelGrid(A, beams.housing, deep, { skip: (j, i) => { const m = deep[j][i].clone().lerp(deep[j + 1][i + 1], 0.5); return units.some(([o, , r]) => { const q = local(m, o); return r ? Math.hypot(q.y, q.z) < r + 0.004 : Math.max(Math.abs(q.y) - 0.0465, Math.abs(q.z) - 0.0438) < 0.004; }); } });
-  for (const [o, rimAt, , x0] of units) {
-    const C = [1.30, 1.15, 1.02].map((k) => Array.from({ length: 41 }, (_, i) => { const [y, z] = rimAt((i / 40) * Math.PI * 2), q = V(-0.004, y * k, z * k).applyQuaternion(o.u.quaternion).add(o.c), p = F(q.x, q.y, q.z) < 0 ? exitHit(q, o.ax, 0.2) || q : q; return p.addScaledVector(nrm(p), -0.0159); }));
+  panelGrid(A, beams.housing, deep, { skip: (j, i) => { const m = full[j][i].clone().lerp(full[j + 1][i + 1], 0.5); return units.some(([o, , r]) => { const q = local(m, o); return r ? Math.hypot(q.y, q.z) < r + 0.0085 : Math.pow(Math.abs(q.y / 0.0464), 4.76) + Math.pow(Math.abs(q.z / 0.0438), 4.76) < 2.29; }); } });
+  for (const [n, [o, rimAt, , x0]] of units.entries()) {
+    const tier = [0.0004, 0.0008, 0][n];                      // neighbouring collars overlap, so they sit at slightly different depths
+    const C = [1.42, 1.2, 1.02].map((k) => Array.from({ length: 41 }, (_, i) => { const [y, z] = rimAt((i / 40) * Math.PI * 2), q = V(-0.004, y * k, z * k).applyQuaternion(o.u.quaternion).add(o.c), p = F(q.x, q.y, q.z) < 0 ? exitHit(q, o.ax, 0.2) || q : q; for (const [w, f] of units) if (w !== o) { const m = local(p, w), [ey, ez] = f(Math.atan2(m.y, m.z)), r = Math.hypot(ey, ez), h = Math.hypot(m.y, m.z); if (h < r * 1.03) { p.addScaledVector(V(0, m.y, m.z).applyQuaternion(w.u.quaternion), (r * 1.03) / h - 1); } } return p.addScaledVector(nrm(p), -0.0159 - tier); }));
     C.push(C[2].map((_, i) => { const [y, z] = rimAt((i / 40) * Math.PI * 2); return V(x0 - 0.002, y, z).applyQuaternion(o.u.quaternion).add(o.c); }));
     panelGrid(A, beams.housing, C.slice(0, 3)); panelGrid(A, beams.housing, C.slice(2), { N: (Q) => { const n = gridNor(Q, () => o.ax, true); for (const [j, r] of n.entries()) for (const [i, q] of r.entries()) if (q.dot(Q[j][i].clone().sub(o.c)) > 0) q.negate(); return n; } });
   }
@@ -1035,7 +1040,7 @@ function frontScreen(pWs, cowl, { P, dark }) {
   ribbon(pWs, dark, onSkinPath(seal), [[-0.0040, -0.002], [-0.0032, 0.0012], [0, 0.0020], [0.0032, 0.0012], [0.0040, -0.002]]);
   // scuttle: moulded black panel from the glass down to a gutter under the back edge of the bonnet
   const zc = [-0.735, -0.712, -0.69, -0.64, -0.58, -0.51, -0.43, -0.34, -0.23, -0.115, 0, 0.115, 0.23, 0.34, 0.43, 0.51, 0.58, 0.64, 0.69, 0.712, 0.735];
-  const rows = zc.map((z) => { const a = Math.abs(z), xg = xbW(a) + 0.002, xr = bonRearX(a), yg = hWs(xg, a), yr = hBonnet(xr, a), w = xr - xg; return [[xg - 0.004, yg - 0.004], [xg + 0.008, yg - 0.0045], [xg + 0.014, yg - 0.010], [lerp(xg, xr, 0.45), lerp(yg, yr, 0.45) - 0.019 - 0.05 * w], [xr - 0.012, yr - 0.025], [xr + 0.012, yr - 0.028], [xr + 0.040, yr - 0.052]].map(([x, y]) => V(x, y, z)); });
+  const rows = zc.map((z) => { const a = Math.abs(z), xg = xbW(a) + 0.002, xr = bonRearX(a), yg = hWs(xg, a), yr = hBonnet(xr, a), w = xr - xg; return [[xg - 0.004, yg - 0.004], [xg + 0.008, yg - 0.0045], [xg + 0.014, yg - 0.010], [lerp(xg, xr, 0.45), lerp(yg, yr, 0.45) - 0.019 - 0.05 * w], [xr - 0.012, yr - 0.025], [xr + 0.012, yr - 0.028], [xr + 0.040, yr - 0.052]].map(([x, y]) => V(x, a > 0.7 ? Math.min(y, onTop(x, z).y - 0.009) : y, z)); });
   const Pc = rows[0].map((_, j) => rows.map((r) => r[j])), up = (Q) => { const q = gridNor(Q, () => V(0, 1, 0)); for (const r of q) for (const m of r) if (m.y < 0) m.negate(); return q; };
   panelGrid(cowl, M.trim, Pc, { N: up });
   for (const [a, b] of [[0.27, 0.62], [-0.62, -0.27]]) for (let i = 0; i <= 20; i++) { // air intake slots
@@ -1056,7 +1061,7 @@ function doorMirror(p, s, { P, dark, signal }) {
   panelGrid(p, P, seg(-27, 128, 17), { N: nor });                                                         // painted cap
   panelGrid(p, dark, seg(128, 333, 20), { N: nor });                                                      // black frame round the glass and the lower half
   const eye = (k) => crv((t) => { const a = t * Math.PI * 2, g = (v) => Math.sign(v) * Math.pow(Math.abs(v), 0.5), w = 0.475 + 0.405 * k * g(Math.cos(a)); return A.clone().addScaledVector(L, w).addScaledVector(out, -lerp(0.034, 0.026, w) - 0.0012).add(V(0, 0.0475 * k * g(Math.sin(a)) + 0.002, 0)); }, 32);
-  panelGrid(p, M.chrome, [eye(0.02), eye(1)], { N: (Q) => Q.map((r) => r.map(() => out.clone().negate())) });
+  panelGrid(p, M.chrome, [eye(0.0005), eye(1)], { N: (Q) => Q.map((r) => r.map(() => out.clone().negate())) });
   const rep = [-38, -24, -8, 8, 22].map((a) => [0.90, 0.95, 0.985, 1].map((w, i) => skin(w, a, 1.05).addScaledVector(ax, i === 3 ? 0.0035 : i === 2 ? 0.003 : 0.0008).addScaledVector(out, 0.0012)));
   panelGrid(p, signal, rep, { N: nor });                                                                  // side indicator
   // foot: from under the shell back to the triangular base in the corner of the window
@@ -1071,8 +1076,8 @@ function doorMirror(p, s, { P, dark, signal }) {
 // Body-colour pull handle over a dished recess. x0 and x1 are its rear and front ends, y its height; dish = [centre x, centre y, half-length,
 // half-height]. The dish is a flat patch whose normals are turned, so the door needs no hole. The same sections serve front and rear doors.
 function doorHandle(parent, mat, s, { x0, x1, y, dish, lock }) {
-  const at = (x, yy) => sideHit(x, yy, s), len = x1 - x0, [cx, cy, rx, ry] = dish, rings = [0, 0.3, 0.55, 0.74, 0.88, 0.96, 1], Nd = [];
-  const Pd = rings.map((k) => { const nr = [], r = crv((t) => { const a = t * Math.PI * 2, p = at(cx + rx * k * Math.cos(a), cy + ry * k * Math.sin(a)), n = nrm(p), q = k * k * k * (1 - Math.max(0, (k - 0.88) / 0.12) ** 2) * 1.15; nr.push(n.clone().add(V(-Math.cos(a) * q, -Math.sin(a) * q, 0)).normalize()); return p.addScaledVector(n, 0.0009); }, 30); Nd.push(nr); return r; });
+  const at = (x, yy) => sideHit(x, yy, s), len = x1 - x0, [cx, cy, rx, ry] = dish, rings = [0, 0.3, 0.55, 0.70, 0.80, 0.88, 0.94, 1], Nd = [];
+  const Pd = rings.map((k) => { const nr = [], r = crv((t) => { const a = t * Math.PI * 2, p = at(cx + rx * k * Math.cos(a), cy + ry * k * Math.sin(a)), n = nrm(p), q = k * k * k * (1 - Math.max(0, (k - 0.88) / 0.12) ** 2) * 1.15; nr.push(n.clone().add(V(-Math.cos(a) * q, -Math.sin(a) * q, 0)).normalize()); return p.addScaledVector(n, 0.0009); }, 52); Nd.push(nr); return r; });
   panelGrid(parent, mat, Pd, { N: () => Nd });
   const f = [0, 0.0094, 0.0609, 0.2178, 0.2272, 0.2365, 0.3888, 0.5995, 0.8103, 0.9274, 0.9836, 1], lift = [0.006, 0.012, 0.021, 0.027, 0.0245, 0.027, 0.0305, 0.0325, 0.0315, 0.027, 0.020, 0.010], hh = [0.0135, 0.0172, 0.0188, 0.0186, 0.0180, 0.0186, 0.0180, 0.0165, 0.0150, 0.0138, 0.0122, 0.0080], tk = [0.006, 0.010, 0.0125, 0.013, 0.0115, 0.013, 0.0125, 0.012, 0.012, 0.012, 0.011, 0.007];
   const n = 14, pw = (v) => Math.sign(v) * Math.pow(Math.abs(v), 0.72), mid = f.map((t, i) => { const x = x0 + t * len; return V(x, y + t * len * 0.004, at(x, y).z + s * lift[i]); });
@@ -1599,7 +1604,11 @@ export function buildBody(ctx) {
     const dloRun = ends(SV(dloPts(0.30, B_TOP), s, true).map((p) => sideP(p.x, p.y + (p.x > B_TOP + .02 ? 0 : G * (1 - (p.x - B_TOP) / .02)), s)), g.AT, null);
     const inner = cat(resample(g.WSE, kA + 1), resample(chA, kR + 1).slice(1));
     const outer = cat(resample(g.frontEdge.filter((p) => p.y > 0.9414), kA + 1), resample(dloRun, kR + 1).slice(1));
-    const ar = quad(SD[s], P, crv((t) => (t < 0.5 ? onTop(lerp(0.930, 0.905, t * 2), lerp(0.7145, 0.7585, t * 2) * s) : sideHit(lerp(0.905, 0.8225, t * 2 - 1), 0.9415, s)), 12), outer, sline(last(chA), last(dloRun), 6), inner, { exactLR: true, nu: 6, gap: [G, G, 0, 0], fl: [FLD, FLD, 0, 0], flMat: GM, tag: 'apil' });
+    const ar = quad(SD[s], P, crv((t) => (t < 0.5 ? onTop(lerp(0.930, 0.905, t * 2), lerp(0.7145, 0.7585, t * 2) * s) : sideHit(lerp(0.905, 0.8225, t * 2 - 1), 0.9415, s)), 12), outer, sline(last(chA), last(dloRun), 6), inner, { exactLR: true, nu: 6, gap: [0, G, 0, 0], fl: [FLD, FLD, 0, 0], flMat: GM, tag: 'apil' });
+    { // tuck panel under the joint between the pillar foot and the wing, so nothing shows through it
+      const line = crv((t) => [lerp(0.930, 0.895, t), lerp(0.7145, 0.776, t)], 6), lay = (dx, dz, d) => line.map(([x, z]) => { const q = onTop(x + dx, (z + dz) * s); return q.addScaledVector(nrm(q), -d); });
+      panelGrid(SD[s], P, [lay(-0.010, -0.004, 0.0045), lay(0.004, 0.002, 0.0035), lay(0.022, 0.010, 0.0050)]);
+    }
     // roof channel
     quad(pRoof, M.trim, sline(g.chIn[0], g.WT, 3), g.chOut, sline(last(g.chIn), last(g.chOut), 3), g.chIn, { off: 0.0016, res: 0.03, tag: 'chan' });
   }
@@ -1796,7 +1805,7 @@ export function buildBody(ctx) {
   const linerX=[1.225,1.235,1.27,1.33,1.40,1.47,1.54,1.61,1.68,1.75,1.80,1.835,1.845],linerU=[-1,-.98,-.92,-.80,-.66,-.55,-.50,-.45,-.30,-.15,0,.15,.30,.45,.50,.55,.66,.80,.92,.98,1];
   const liner=linerX.map((x,j)=>linerU.map((u,i)=>{
     const q=onTop(x,u*(S.zC(x)-.045)),edge=j===0||j===linerX.length-1||i===0||i===linerU.length-1,channel=Math.abs(Math.abs(u)-.5)<.01&&j>1&&j<11;
-    return q.addScaledVector(nrm(q),-Math.min(...[[0,0],[.03,0],[-.03,0],[0,.03],[0,-.03]].map(([a,b])=>front.depth(onTop(q.x+a,q.z+b))))-(edge?-.001:channel?.0020:.0045));
+    return q.addScaledVector(nrm(q),-front.depth(q)-(edge?-.001:channel?.0015:.0045));
   }));
   panelGrid(bon.g,M.plasticGrey,liner,{N:Q=>{const n=gridNor(Q,()=>V(0,-1,0));for(const r of n)for(const q of r)if(q.y>0)q.negate();return n}});
   for(const s of [-1,1]){
