@@ -3,9 +3,9 @@
 // +z towards the timing belt (car's right). Cylinder 1 is at the timing belt end.
 import {
   THREE, V, D2R, lerp, clamp, CLIP, CUT_ON, part, dyn, grp, box, rbox, cyl, sph, torus, lathe, ring, tube, shape, circlePts,
-  extrude, coilGeo, bolt, gearGeo, M, TEX, bake, addMesh,
+  extrude, coilGeo, bolt, gearGeo, M, bake, addMesh, canvasTex,
 } from './core.js';
-import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { mergeGeometries, toCreasedNormals } from 'three/addons/utils/BufferGeometryUtils.js';
 
 export const E = {
   BORE: 0.083, STROKE: 0.090, CR: 0.045, ROD: 0.147, PITCH: 0.091, COMPH: 0.031,
@@ -98,25 +98,6 @@ export function hullOfCircles(circles, seg = 48) {
   hi.pop(); lo.pop();
   return lo.concat(hi);
 }
-// toothed pulley with optional lightening holes
-function pulley(p, mat, r, width, teeth, x, y, z, { holes = 0, hub = 0.016, flange = true, matHub = null } = {}) {
-  const g = grp(p, x, y, z);
-  const pts = [];
-  for (let i = 0; i < teeth; i++) {
-    const a = (i / teeth) * Math.PI * 2, da = (Math.PI * 2) / teeth, th = 0.0022;
-    for (const [f, rr] of [[0, r - th], [0.25, r - th], [0.35, r], [0.75, r], [0.85, r - th]]) pts.push([Math.cos(a + f * da) * rr, Math.sin(a + f * da) * rr]);
-  }
-  const hl = [];
-  for (let i = 0; i < holes; i++) { const a = (i / holes) * Math.PI * 2; hl.push(circlePts(Math.cos(a) * r * 0.55, Math.sin(a) * r * 0.55, r * 0.2, 16)); }
-  if (holes) {
-    extrude(g, mat, shape(pts, [circlePts(0, 0, r * 0.8, 40)]), width, 'z', 0, 0, 0);
-    extrude(g, mat, shape(circlePts(0, 0, r * 0.82, 40), hl), width * 0.35, 'z', 0, 0, 0);
-  } else extrude(g, mat, shape(pts), width, 'z', 0, 0, 0);
-  if (flange) { cyl(g, mat, r + 0.003, r + 0.003, 0.0015, 'z', 0, 0, width / 2 + 0.0007, 40); cyl(g, mat, r + 0.003, r + 0.003, 0.0015, 'z', 0, 0, -width / 2 - 0.0007, 40); }
-  cyl(g, matHub || mat, hub, hub, width * 1.4, 'z', 0, 0, 0, 20);
-  bolt(g, M.steelDark, hub * 0.45, 0.008, 'z', 0, 0, width * 0.7 + 0.004);
-  return g;
-}
 const rotZ = (pts, a) => pts.map(([x, y]) => [x * Math.cos(a) - y * Math.sin(a), x * Math.sin(a) + y * Math.cos(a)]);
 
 // ---------------------------------------------------------------- casting and moulding helpers
@@ -202,6 +183,8 @@ function volvo(p, mat, w, depth, x = 0, y = 0, z = 0) {
   return g;
 }
 
+// extrusion with its gentle corners smoothed, for castings and mouldings with curved outlines
+const cast = (...a) => { const m = extrude(...a); m.geometry = toCreasedNormals(m.geometry, 42 * D2R); return m; };
 // flanged hex bolt head standing on a surface at (x, y, z), 46 triangles
 const HEX = new Map();
 function hexGeo(r, len) {
@@ -236,7 +219,7 @@ function buildTopEnd(PT, notch) {
   const arch = roundPoly([[0.1215, 0.3565], [0.1045, 0.3565], [0.1003, 0.3640, 0.004], [0.0885, 0.3770, 0.006], [0.0765, 0.3815, 0.006], [0.0515, 0.3815, 0.006], [0.0415, 0.3765, 0.006], [0.0362, 0.3660, 0.004], [0.0350, 0.3580]], 2);
   const inner = [[0.0350, 0.3520], [0.0395, 0.3520], [0.0405, 0.3648], [0.0450, 0.3735], [0.0526, 0.3770], [0.0756, 0.3770], [0.0858, 0.3731], [0.0960, 0.3620], [0.0960, CAMY]];
   const wallP = [[0.1215, CAMY], ...arch, ...inner];
-  for (const w of [wallP, mirrored(wallP)]) extrude(cc, alu, shape(w), L, 'z', 0, 0, 0);
+  for (const w of [wallP, mirrored(wallP)]) cast(cc, alu, shape(w), L, 'z', 0, 0, 0);
   extrude(cc, alu, shape([[-0.0352, -BZ1], [0.0352, -BZ1], [0.0352, -BZ0], [-0.0352, -BZ0]], CYLZ.map((z) => circlePts(0, -z, 0.0158, 18))), 0.006, 'y', 0, 0.355, 0);
   for (const z of CYLZ) ring(cc, alu, 0.0158, 0.0205, 0.006, 'y', 0, 0.3602, z, 22);
   // end walls with the round cam seats, and the bearing caps inside
@@ -282,7 +265,7 @@ function buildTopEnd(PT, notch) {
   // ===== oil filler neck and cap
   const ocap = part('eng_oilcap', 'Oil filler neck and cap', 'engine',
     'Twist off this cap to top up the engine oil. The black funnel under it bolts to the camshaft cover at the timing belt end and pokes up beside the inlet manifold so you can reach it.', PT, { explode: V(0.06, 0.62, 0.05) });
-  extrude(ocap, M.plastic, shape(hullOfCircles([[OF[0], -OF[1], 0.0265], [OF[0] + 0.020, -OF[1] - 0.031, 0.0075], [OF[0] - 0.020, -OF[1] + 0.031, 0.0075]], 20)), 0.005, 'y', 0, 0.3805, 0);
+  cast(ocap, M.plastic, shape(hullOfCircles([[OF[0], -OF[1], 0.0265], [OF[0] + 0.020, -OF[1] - 0.031, 0.0075], [OF[0] - 0.020, -OF[1] + 0.031, 0.0075]], 20)), 0.005, 'y', 0, 0.3805, 0);
   for (const s of [1, -1]) hex(ocap, M.steelDark, 0.0040, 0.0075, 'y', OF[0] + s * 0.020, 0.383, OF[1] + s * 0.031);
   lathe(ocap, M.plastic, [[0.0225, 0.382], [0.0225, 0.405], [0.0245, 0.413], [0.0300, 0.4205], [0.0340, 0.4245], [0.0340, 0.4265], [0.0305, 0.4265], [0.0275, 0.423], [0.0270, 0.419], [0, 0.419]], 'y', OF[0], 0, OF[1], 28);
   lathe(ocap, M.plastic, [[0.0268, 0.4195], [0.0268, 0.4275], [0.0255, 0.4290], [0.0180, 0.4290], [0.0165, 0.4262], [0, 0.4262]], 'y', OF[0], 0, OF[1], 28);
@@ -322,6 +305,294 @@ function buildTopEnd(PT, notch) {
   return { OF };
 }
 
+// ---------------------------------------------------------------- belt drives
+// Exact arcs and straights round a row of pulleys, taken anticlockwise. Same pulley convention as beltPath.
+// at(s) gives [x, y, nx, ny]: a point on the inner face of the belt and the normal towards its back.
+function beltTrack(pulleys, thick) {
+  const n = pulleys.length, R = (p) => (p.s > 0 ? p.r : -(p.r + thick)), tang = [], segs = [], arcs = [];
+  for (let i = 0; i < n; i++) {
+    const A = pulleys[i], B = pulleys[(i + 1) % n], R1 = R(A), R2 = R(B), dx = B.x - A.x, dy = B.y - A.y, D = Math.hypot(dx, dy);
+    const ux = dx / D, uy = dy / D, a = (R1 - R2) / D, b = -Math.sqrt(Math.max(0, 1 - a * a)), nx = a * ux - b * uy, ny = a * uy + b * ux;
+    tang.push([A.x + R1 * nx, A.y + R1 * ny, B.x + R2 * nx, B.y + R2 * ny]);
+  }
+  let L = 0;
+  for (let i = 0; i < n; i++) {
+    const P = pulleys[i], rr = Math.abs(R(P)), tin = tang[(i + n - 1) % n], t = tang[i];
+    const a0 = Math.atan2(tin[3] - P.y, tin[2] - P.x); let a1 = Math.atan2(t[1] - P.y, t[0] - P.x);
+    if (P.s > 0) while (a1 < a0) a1 += Math.PI * 2; else while (a1 > a0) a1 -= Math.PI * 2;
+    segs.push({ s: L, len: Math.abs(a1 - a0) * rr, P, rr, a0, a1 }); arcs.push({ s: L, a0, rr }); L += Math.abs(a1 - a0) * rr;
+    const dx = t[2] - t[0], dy = t[3] - t[1], len = Math.hypot(dx, dy);
+    segs.push({ s: L, len, x: t[0], y: t[1], dx: dx / len, dy: dy / len }); L += len;
+  }
+  const at = (s) => {
+    s = ((s % L) + L) % L; let i = segs.length - 1; while (i > 0 && segs[i].s > s) i--;
+    const g = segs[i], d = s - g.s;
+    if (!g.P) return [g.x + g.dx * d, g.y + g.dy * d, g.dy, -g.dx];
+    const k = g.P.s, a = g.a0 + (k * d) / g.rr, c = Math.cos(a), q = Math.sin(a);
+    return [g.P.x + c * g.rr, g.P.y + q * g.rr, k * c, k * q];
+  };
+  // sample points: fine round the pulleys, ends only on the straights
+  const pts = [];
+  for (const g of segs) { const m = g.P ? Math.max(3, Math.ceil(Math.abs(g.a1 - g.a0) / 0.17)) : 1; for (let j = 0; j < m; j++) { const q = at(g.s + (g.len * j) / m); pts.push([q[0], q[1]]); } }
+  return { L, at, arcs, pts };
+}
+// sprocket: toothed ring whose first tooth gap is centred on `phase`
+function sprocket(p, mat, N, r, width, phase, z, bore) {
+  const pts = [], w = (Math.PI * 2) / N, prof = [[-0.30, -0.00015], [-0.20, -0.0021], [0, -0.0037], [0.20, -0.0021], [0.30, -0.00015]];
+  for (let i = 0; i < N; i++) for (const [f, d] of prof) { const a = phase + (i + f) * w; pts.push([Math.cos(a) * (r + d), Math.sin(a) * (r + d)]); }
+  return extrude(p, mat, shape(pts, [circlePts(0, 0, bore, Math.min(36, N * 2))]), width, 'z', 0, 0, z);
+}
+// belt back: plain rubber with a printed line, so you can see it move
+function beltMat(kind) {
+  const map = canvasTex(1024, 64, (g, w, h) => {
+    g.fillStyle = '#141414'; g.fillRect(0, 0, w, h);
+    if (kind === 'rib') { g.fillStyle = '#232323'; for (let y = 3; y < h; y += 11) g.fillRect(0, y, w, 4); }
+    else { g.fillStyle = '#1b1b1b'; for (let x = 0; x < w; x += 8) g.fillRect(x, 0, 3, h); }
+    g.fillStyle = '#85857f'; g.font = 'bold 24px Arial'; g.textBaseline = 'middle'; g.fillText('VOLVO', 60, h / 2 + 1); g.fillRect(190, h / 2 - 3, 70, 6); g.fillRect(560, h / 2 - 3, 70, 6);
+  });
+  return new THREE.MeshStandardMaterial({ color: 0xffffff, map, metalness: 0, roughness: 0.82 });
+}
+
+const TZ = E.TZ, BELT_T = 0.004;
+// Pulley centres scaled from the factory belt diagram (crank to cam height matched to the model). The cams keep the model's own centres.
+export const TP = {
+  crank: { x: 0, y: 0, n: 20, s: 1 }, idl: { x: 0.0798, y: 0.1924, r: 0.0235, s: -1 },
+  cin: { x: E.CAMX, y: E.CAMY, n: 40, s: 1 }, cex: { x: -E.CAMX, y: E.CAMY, n: 40, s: 1 },
+  wp: { x: -0.1015, y: 0.1480, n: 19, s: 1 }, tens: { x: -0.0256, y: 0.1357, r: 0.0245, s: -1 },
+};
+function buildTiming(PT, crank, anim) {
+  const { CAMX, CAMY, BZ1 } = E, S = M.steelDark, order = [TP.crank, TP.idl, TP.cin, TP.cex, TP.wp, TP.tens];
+  // tooth pitch: a whole number of teeth has to fit the loop
+  let pitch = 0.0090, count = 0, tr;
+  for (let i = 0; i < 14; i++) { for (const p of order) if (p.n) p.r = (p.n * pitch) / (Math.PI * 2); tr = beltTrack(order, BELT_T); if (!count) count = Math.round(tr.L / pitch); pitch = tr.L / count; }
+  const phase = (i) => { const a = tr.arcs[i]; return a.a0 + (Math.ceil(a.s / pitch) * pitch - a.s) / a.rr; };
+  const rc = TP.crank.r, rCam = TP.cin.r;
+  // ===== back plate behind the belt
+  const pumpOut = (g) => hullOfCircles([[0, 0, 0.0415 + g], ...[[-0.0165, 0.0506], [0.0187, 0.0528], [0.0358, 0.0215], [0.0358, -0.030], [-0.006, -0.048], [-0.042, -0.0237], [-0.046, 0.0187]].map(([x, y]) => [x, y, 0.0072 + g])], 16).map(([x, y]) => [x + TP.wp.x, y + TP.wp.y]);
+  const bp = part('eng_tbackplate', 'Timing belt back plate', 'engine',
+    'Fixed plate behind the timing belt. Its raised edge keeps the belt area closed off from road dirt, and the plastic front covers fit against it.', PT, { explode: V(0, 0, 0.09) });
+  const bpOut = roundPoly([[-0.1545, 0.112], [-0.124, 0.0815], [-0.050, 0.0815], [-0.040, 0.092], [0.034, 0.098], [0.034, 0.178], [0.026, 0.198], [-0.040, 0.203], [-0.051, 0.236], [-0.040, 0.296], [-0.029, 0.316], [-0.026, 0.3725], [-0.1445, 0.3725], [-0.1445, 0.300], [-0.1545, 0.250]], 3, 0.010);
+  cast(bp, M.aluDarkCut, shape(bpOut, [pumpOut(0.0012), circlePts(-CAMX, CAMY, 0.0345, 24)]), 0.003, 'z', 0, 0, BZ1 + 0.0021);
+  const rim = [[-0.1445, 0.3725], [-0.1445, 0.300], [-0.1545, 0.250], [-0.1545, 0.118], [-0.1475, 0.1052], [-0.1295, 0.0868], [-0.1175, 0.0815], [-0.050, 0.0815]];
+  cast(bp, M.aluDarkCut, shape([...rim, ...rim.map(([x, y], i) => [x + (i < 4 ? 0.003 : i < 6 ? 0.0021 : 0), y + (i < 4 ? 0 : i < 6 ? 0.0021 : 0.003)]).reverse()]), 0.041, 'z', 0, 0, BZ1 + 0.024);
+  for (const [x, y] of [[-0.135, 0.280], [-0.143, 0.200], [-0.134, 0.104], [-0.066, 0.092], [0.020, 0.186]]) hex(bp, S, 0.0032, 0.0055, 'z', x, y, BZ1 + 0.0036);
+  // ===== belt: smooth back, separate round teeth that run along the path
+  const tbP = part('eng_tbelt', 'Timing belt', 'engine',
+    'Toothed rubber belt that keeps both camshafts exactly in step with the crankshaft. It runs up past the idler, over the two cam pulleys, down round the water pump and back past the tensioner. If it breaks, the valves can hit the pistons, so it is changed on schedule.', PT,
+    { explode: V(0, 0, 0.18), specs: { Drives: 'Both camshafts and the water pump', 'Cam speed': 'Half crankshaft speed' } });
+  const tMat = beltMat('tooth'), rep = Math.round(tr.L / 0.26);
+  dyn(addMesh(tbP, beltGeo(tr.pts, 0.023, BELT_T, TZ, tr.L / rep), tMat)); anim.belts.push({ mat: tMat, r: rc, pitch: tr.L / rep });
+  const half = [[-0.0026, 0.0002], [-0.0021, -0.0021], [0, -0.0032], [0.0021, -0.0021], [0.0026, 0.0002]];
+  const tooth = new THREE.ExtrudeGeometry(shape(half), { depth: 0.0229, bevelEnabled: false }); tooth.translate(0, 0, -0.01145);
+  const teeth = new THREE.InstancedMesh(tooth, M.rubber, count); teeth.frustumCulled = false; tbP.add(teeth);
+  anim.tracks.push({ at: tr.at, mesh: teeth, n: count, pitch, v: rc, z: TZ });
+  // ===== crankshaft sprocket with its bolted flange (turns with the crank)
+  sprocket(crank, M.steel, 20, rc, 0.0265, phase(0), TZ, 0.0205);
+  const nose = [];
+  for (let i = 0; i < 48; i++) { const a = (i / 48) * Math.PI * 2, k = Math.pow(Math.abs(Math.cos(2 * a)), 3); nose.push([Math.cos(a) * (0.0365 + 0.0055 * k), Math.sin(a) * (0.0365 + 0.0055 * k)]); }
+  extrude(crank, S, shape(nose, [circlePts(0, 0, 0.0205, 20)]), 0.0085, 'z', 0, 0, TZ + 0.0178);
+  for (let i = 0; i < 4; i++) { const a = (i / 4) * Math.PI * 2; cyl(crank, M.iron, 0.0040, 0.0040, 0.0006, 'z', Math.cos(a) * 0.0335, Math.sin(a) * 0.0335, TZ + 0.0221, 10); }
+  // ===== inlet cam sprocket with the variable timing unit
+  const cinP = part('eng_cvvt', 'Inlet cam pulley and VVT unit', 'engine', 'Toothed pulley on the inlet camshaft with the variable valve timing unit built into it. Oil pressure inside the unit turns the camshaft slightly ahead of the pulley or back again.', PT, { explode: V(0.05, 0.30, 0.22), specs: { Teeth: '40 (model)', Speed: 'Half crankshaft speed' } });
+  const cin = dyn(grp(cinP, CAMX, CAMY, 0)), web = circlePts(0, 0, rCam - 0.0088, 40);
+  sprocket(cin, S, 40, rCam, 0.0265, phase(2), TZ, rCam - 0.0092);
+  const slots = Array.from({ length: 5 }, (_, i) => { const a = 0.35 + (i / 5) * Math.PI * 2; return [...circlePts(0, 0, rCam - 0.0125, 7, a, a + 0.72), ...circlePts(0, 0, rCam - 0.0165, 7, a + 0.62, a - 0.10)]; });
+  extrude(cin, S, shape(web, slots), 0.0050, 'z', 0, 0, TZ + 0.0098);
+  cyl(cin, M.aluDark, 0.0430, 0.0430, 0.0260, 'z', 0, 0, TZ - 0.0060, 28);
+  lathe(cin, M.steel, [[0, 0.0128], [0.0045, 0.0128], [0.0045, 0.0165], [0.0140, 0.0165], [0.0150, 0.0150], [0.0150, 0.0118], [0, 0.0118]], 'z', 0, 0, TZ, 22);
+  for (let i = 0; i < 6; i++) { const a = 0.2 + (i / 6) * Math.PI * 2; cyl(cin, M.steel, 0.0022, 0.0022, 0.0010, 'z', Math.cos(a) * 0.0290, Math.sin(a) * 0.0290, TZ + 0.0126, 8); }
+  // ===== exhaust cam sprocket
+  const cexP = part('eng_campulex', 'Exhaust cam pulley', 'engine', 'Toothed pulley on the end of the exhaust camshaft, held by three bolts. It has twice as many teeth as the crankshaft pulley, so the camshaft turns at half speed.', PT, { explode: V(-0.05, 0.30, 0.22), specs: { Teeth: '40 (model)', Speed: 'Half crankshaft speed' } });
+  const cex = dyn(grp(cexP, -CAMX, CAMY, 0));
+  sprocket(cex, S, 40, rCam, 0.0265, phase(3), TZ, rCam - 0.0092);
+  extrude(cex, S, shape(web, [...Array.from({ length: 7 }, (_, i) => circlePts(Math.cos(0.25 + (i / 7) * Math.PI * 2) * 0.0355, Math.sin(0.25 + (i / 7) * Math.PI * 2) * 0.0355, 0.0080, 12)), circlePts(0, 0, 0.0062, 12)]), 0.0050, 'z', 0, 0, TZ + 0.0088);
+  ring(cex, S, 0.0062, 0.0200, 0.0185, 'z', 0, 0, TZ - 0.0030, 24);
+  for (let i = 0; i < 3; i++) { const a = 1.1 + (i / 3) * Math.PI * 2; hex(cex, M.steel, 0.0040, 0.0062, 'z', Math.cos(a) * 0.0128, Math.sin(a) * 0.0128, TZ + 0.0113); }
+  // paint marks that line up with the marks on the cover when cylinder 1 is at the top
+  for (const c of [cin, cex]) box(c, M.yellow, 0.0016, 0.0075, 0.0006, 0, rCam - 0.0068, TZ + 0.0136);
+  box(crank, M.yellow, 0.0016, 0.0070, 0.0006, 0.0052, 0.0385, TZ + 0.0222);
+  // ===== tensioner: roller on an eccentric, pointer and fork
+  const tn = TP.tens, tnP = part('eng_tensioner', 'Timing belt tensioner', 'engine', 'Spring-loaded roller pressing on the smooth back of the belt. When a new belt is fitted, the mechanic turns the eccentric with an Allen key until the pointer sits between the two prongs.', PT, { explode: V(-0.03, -0.02, 0.24), specs: { 'Setting tool': '6 mm Allen key' } });
+  const tnR = dyn(grp(tnP, tn.x, tn.y, 0));
+  lathe(tnR, M.steel, [[0.0170, TZ - 0.0130], [tn.r, TZ - 0.0130], [tn.r, TZ + 0.0125], [tn.r - 0.0010, TZ + 0.0135], [0.0215, TZ + 0.0135], [0.0208, TZ + 0.0120], [0.0165, TZ + 0.0120], [0.0165, TZ + 0.0095], [0.0100, TZ + 0.0095]].map(([a, b]) => [a, b]), 'z', 0, 0, 0, 32);
+  for (let i = 0; i < 9; i++) { const a = (i / 9) * Math.PI * 2; cyl(tnR, S, 0.0016, 0.0016, 0.0010, 'z', Math.cos(a) * 0.0188, Math.sin(a) * 0.0188, TZ + 0.0121, 8); }
+  cast(tnP, M.alu, shape(hullOfCircles([[0, 0, 0.0128], [-0.0115, -0.0045, 0.0052]], 18), [circlePts(-0.0112, -0.0042, 0.0026, 6)]), 0.0045, 'z', tn.x, tn.y, TZ + 0.0120);
+  hex(tnP, M.steel, 0.0060, 0.0085, 'z', tn.x + 0.0012, tn.y + 0.0004, TZ + 0.0142);
+  cyl(tnP, S, 0.0105, 0.0105, 0.0290, 'z', tn.x, tn.y, TZ - 0.0065, 16);
+  cast(tnP, M.alu, shape(hullOfCircles([[0, 0, 0.0195], [0.0265, 0.0245, 0.0062], [-0.012, 0.040, 0.004], [0.013, 0.040, 0.004]], 14)), 0.0035, 'z', tn.x, tn.y, BZ1 + 0.0058);
+  for (const [x, h] of [[-0.0105, 0.0135], [0.0035, 0.0135], [0.0125, 0.0070]]) box(tnP, M.steel, 0.0036, h, 0.0040, tn.x + x, tn.y + 0.0405 + h / 2, BZ1 + 0.0075);
+  box(tnP, M.steel, 0.0270, 0.0060, 0.0040, tn.x + 0.0005, tn.y + 0.0400, BZ1 + 0.0075);
+  box(tnP, M.yellow, 0.0046, 0.0150, 0.0024, tn.x - 0.0035, tn.y + 0.0430, BZ1 + 0.0105, 0, 0, 0.05);
+  hex(tnP, S, 0.0034, 0.0060, 'z', tn.x + 0.0265, tn.y + 0.0245, BZ1 + 0.0075);
+  // ===== idler on its three-bolt bracket
+  const id = TP.idl, idP = part('eng_idler', 'Timing belt idler pulley', 'engine', 'Smooth roller that turns the belt in towards the crankshaft on the front side. It carries no load of its own but its bearing wears, so it is renewed with the belt.', PT, { explode: V(0.05, -0.02, 0.24) });
+  cast(idP, M.aluCut, shape(hullOfCircles([[id.x, id.y, 0.0150], [id.x - 0.0470, id.y + 0.0130, 0.0085], [id.x - 0.0060, id.y - 0.0380, 0.0085], [id.x + 0.0140, id.y + 0.0060, 0.0120]], 16)), 0.0060, 'z', 0, 0, BZ1 + 0.0045);
+  for (const [x, y] of [[-0.0470, 0.0130], [-0.0060, -0.0380]]) hex(idP, S, 0.0042, 0.0070, 'z', id.x + x, id.y + y, BZ1 + 0.0075);
+  const idR = dyn(grp(idP, id.x, id.y, 0));
+  lathe(idR, M.steel, [[0.0060, TZ - 0.0130], [id.r, TZ - 0.0130], [id.r, TZ + 0.0125], [id.r - 0.0010, TZ + 0.0135], [0.0175, TZ + 0.0135], [0.0160, TZ + 0.0090], [0.0095, TZ + 0.0090], [0.0095, TZ + 0.0060]], 'z', 0, 0, 0, 32);
+  hex(idP, M.steel, 0.0058, 0.0080, 'z', id.x, id.y, TZ + 0.0060); cyl(idP, S, 0.0088, 0.0088, 0.0240, 'z', id.x, id.y, TZ - 0.0060, 14);
+  // ===== water pump: ribbed housing, seven bolts, toothed drive
+  const wp = TP.wp, wpP = part('eng_wpump', 'Water pump', 'cooling', 'Driven by the teeth of the timing belt, it pushes coolant round the block, cylinder head, heater and radiator. It is usually renewed at the same time as the belt because you have to take the belt off to reach it.', PT, { explode: V(-0.08, 0, 0.16), specs: { Fixings: 'Seven bolts', Drive: 'Timing belt' } });
+  cast(wpP, M.aluCut, shape(pumpOut(0)), 0.0060, 'z', 0, 0, BZ1 + 0.0031);
+  ring(wpP, M.aluCut, 0.0385, 0.0415, 0.0030, 'z', wp.x, wp.y, BZ1 + 0.0075, 30); cyl(wpP, M.aluCut, 0.0175, 0.0215, 0.0060, 'z', wp.x, wp.y, BZ1 + 0.0085, 24);
+  for (const [x, y] of [[-0.0165, 0.0506], [0.0187, 0.0528], [0.0358, 0.0215], [0.0358, -0.030], [-0.006, -0.048], [-0.042, -0.0237], [-0.046, 0.0187]]) {
+    const a = Math.atan2(y, x), R = Math.hypot(x, y); cyl(wpP, M.aluCut, 0.0070, 0.0072, 0.0030, 'z', wp.x + x, wp.y + y, BZ1 + 0.0075, 12); hex(wpP, S, 0.0034, 0.0060, 'z', wp.x + x, wp.y + y, BZ1 + 0.0090);
+    box(wpP, M.aluCut, R - 0.022, 0.0030, 0.0034, wp.x + Math.cos(a) * (R + 0.016) / 2, wp.y + Math.sin(a) * (R + 0.016) / 2, BZ1 + 0.0074, 0, 0, a);
+  }
+  const wpR = dyn(grp(wpP, wp.x, wp.y, 0));
+  sprocket(wpR, S, 19, wp.r, 0.0255, phase(4), TZ, wp.r - 0.0065); cyl(wpR, S, wp.r - 0.0060, wp.r - 0.0060, 0.0030, 'z', 0, 0, TZ + 0.0112, 24);
+  cyl(wpR, M.steel, 0.0082, 0.0082, 0.0290, 'z', 0, 0, TZ - 0.0008, 16); cyl(wpR, S, wp.r + 0.0022, wp.r + 0.0022, 0.0012, 'z', 0, 0, TZ - 0.0134, 26);
+  // turns per crank turn; rollers on the back of the belt go the other way
+  anim.pulleys.push({ m: cin, k: -0.5 }, { m: cex, k: -0.5 }, { m: wpR, k: -20 / 19 }, { m: tnR, k: rc / (tn.r + BELT_T) }, { m: idR, k: rc / (id.r + BELT_T) });
+  for (const g of [cin, cex, wpR, tnR, idR]) bake(g);
+  return { rCam, rc };
+}
+
+// front and upper covers over the timing belt
+function buildTimingCovers(PT) {
+  const { CAMX, CAMY } = E, P = M.plasticCut, S = M.steelDark, ZF = 0.3230, R = 0.0735;
+  const deg = (cx, cy, r, a, b, n) => Array.from({ length: n + 1 }, (_, i) => { const t = (a + ((b - a) * i) / n) * D2R; return [cx + Math.cos(t) * r, cy + Math.sin(t) * r]; });
+  const tcP = part('eng_tcover', 'Timing belt cover', 'engine',
+    'Plastic front cover that keeps dirt, oil and water off the timing belt. The hole in the middle lets the engine mount bracket through. It comes off after the mount and the upper cover.', PT,
+    { explode: V(0, 0, 0.34), specs: { Material: 'Moulded plastic' } });
+  const right = [[0.0640, 0.0590], [0.0640, 0.1470], ...deg(TP.idl.x, TP.idl.y, 0.0345, -100, 48, 8), [0.1010, 0.2420], [0.1380, 0.2960], [0.1435, 0.3140]];
+  const lobes = [...deg(CAMX, CAMY, R, 0, 90, 8), ...deg(-CAMX, CAMY, R, 90, 180, 8)];
+  const left = [[-0.1435, 0.3000], [-0.1550, 0.2500], [-0.1550, 0.1140], [-0.1240, 0.0790], [-0.0600, 0.0790]];
+  const outline = [...deg(0, 0, 0.0765, 128, 50, 10), ...right, ...lobes, ...left];
+  const hole = (g) => hullOfCircles([[0, 0.3000, 0.0140 + g], [-0.0310, 0.2210, 0.0140 + g], [0.0330, 0.2210, 0.0150 + g], [0.0440, 0.2520, 0.0110 + g]], 20);
+  cast(tcP, P, shape(outline, [hole(0)]), 0.0028, 'z', 0, 0, ZF);
+  // raised rim round the mount opening, raised panel over the two cam pulleys
+  cast(tcP, P, shape(hole(0.0030), [hole(0.0004)]), 0.0130, 'z', 0, 0, ZF - 0.0030);
+  const r2 = R - 0.0085, panel = [...deg(CAMX, CAMY, r2, -128, 90, 14), ...deg(-CAMX, CAMY, r2, 90, 308, 14), [-0.0200, 0.3080], [-0.0120, 0.3200], [0.0120, 0.3200], [0.0200, 0.3080]];
+  cast(tcP, P, shape(panel), 0.0030, 'z', 0, 0, ZF + 0.0024, 0.0008);
+  // bulges for the pump, tensioner and idler
+  lathe(tcP, P, [[0, 0.0040], [0.0215, 0.0040], [0.0235, 0.0052], [0.0275, 0.0052], [0.0300, 0.0036], [0.0315, 0.0010]], 'z', TP.wp.x, TP.wp.y, ZF, 28);
+  lathe(tcP, P, [[0, 0.0050], [0.0120, 0.0046], [0.0140, 0.0030], [0.0155, 0.0010]], 'z', TP.tens.x, TP.tens.y, ZF, 22);
+  cast(tcP, P, shape(circlePts(TP.idl.x, TP.idl.y, 0.0280, 26)), 0.0024, 'z', 0, 0, ZF + 0.0024);
+  // stepped edge that follows the belt down the left side
+  const step = [[-0.1290, 0.2960], [-0.1390, 0.2400], [-0.1385, 0.1300], [-0.1160, 0.0985], [-0.0720, 0.0985], [-0.0580, 0.0860]];
+  cast(tcP, P, shape([...step, ...step.map(([x, y]) => [x + 0.0042, y + 0.0030]).reverse()]), 0.0020, 'z', 0, 0, ZF + 0.0022);
+  // side wall back to the engine on the front side
+  const wall = [...right, ...deg(CAMX, CAMY, R, 0, 24, 2)], inw = wall.map(([x, y], i) => { const a = wall[Math.max(0, i - 1)], b = wall[Math.min(wall.length - 1, i + 1)], l = Math.hypot(b[0] - a[0], b[1] - a[1]); return [x - ((b[1] - a[1]) / l) * 0.0026, y + ((b[0] - a[0]) / l) * 0.0026]; });
+  cast(tcP, P, shape([...wall, ...inw.reverse()]), 0.0400, 'z', 0, 0, ZF - 0.0210);
+  for (const [x, y] of [[0.0010, 0.2045], [-0.1480, 0.2280], [-0.1400, 0.1020], [0.1060, 0.1780]]) { cyl(tcP, P, 0.0062, 0.0062, 0.0040, 'z', x, y, ZF + 0.0010, 12); hex(tcP, S, 0.0030, 0.0052, 'z', x, y, ZF + 0.0030); }
+
+  // ===== upper cover
+  const up = part('eng_tcovertop', 'Upper timing belt cover', 'engine',
+    'Black plastic cap over the top of the timing belt, with a collar round the oil filler. Two screws hold it, and lifting it off shows the cam pulleys and their timing marks.', PT, { explode: V(0, 0.40, 0.22) });
+  const RU = R + 0.0030, arch = (g) => [[-CAMX - RU - 0.0030 + g, 0.3340], ...deg(-CAMX, CAMY, RU - g, 178, 90, 9), [-0.0370, CAMY + RU - g], [-0.0345, CAMY + RU + 0.0040 - g], [0.0345, CAMY + RU + 0.0040 - g], [0.0370, CAMY + RU - g], ...deg(CAMX, CAMY, RU - g, 90, 2, 9), [CAMX + RU + 0.0030 - g, 0.3340]];
+  cast(up, P, shape([...arch(0), ...arch(0.0026).reverse()]), 0.0700, 'z', 0, 0, 0.2855);
+  // the part that reaches back over the cam cover, up to the filler collar
+  const cut = (pts) => { const o = pts.filter(([x]) => x < 0.0500), y = pts.filter(([x]) => x < 0.0660).pop()[1]; return [...o, [0.0530, y]]; };
+  cast(up, P, shape([...cut(arch(0)), ...cut(arch(0.0026)).reverse()]), 0.0430, 'z', 0, 0, 0.2300);
+  // front lip that overlaps the front cover
+  const lip = arch(-0.0014), lin = arch(0.0004); cast(up, P, shape([...lip, ...lin.reverse()]), 0.0070, 'z', 0, 0, 0.3190);
+  // collar round the oil filler
+  const FX = 0.094, FZ = 0.212, seg = 26, a0 = 0.35, span = 4.35, col = [];
+  for (const [r, y] of [[0.0350, 0.3920], [0.0350, 0.4235], [0.0362, 0.4245], [0.0385, 0.4245], [0.0400, 0.4230], [0.0405, 0.3920]]) col.push([r, y]);
+  const rings = Array.from({ length: seg + 1 }, (_, i) => { const a = a0 + (span * i) / seg; return col.map(([r, y]) => [FX + Math.sin(a - 1.10) * r, y, FZ + Math.cos(a - 1.10) * r]); });
+  skin(up, P, rings, { crease: [0, 1, 2, 3, 4, 5] });
+  const fillet = (sx) => { const pts = []; for (let i = 0; i <= 8; i++) { const a = (sx > 0 ? lerp(0, 90, i / 8) : lerp(180, 90, i / 8)) * D2R; pts.push([FX + Math.cos(a) * 0.0390, -(FZ + Math.sin(a) * 0.0390)]); } pts.push([FX + sx * 0.0390, -(FZ + 0.0410)]); return pts; };
+  cast(up, P, shape(fillet(-1)), 0.0026, 'y', 0, 0.4205, 0);
+  cast(up, P, shape(fillet(1)), 0.0026, 'y', 0, 0.4015, 0);
+  for (const [x, z] of [[-0.1000, 0.2190], [0.0420, 0.2190]]) { cyl(up, P, 0.0075, 0.0085, 0.0060, 'y', x, x < 0 ? 0.4135 : 0.4235, z, 14); hex(up, S, 0.0032, 0.0050, 'y', x, x < 0 ? 0.4163 : 0.4263, z); }
+}
+
+// ---------------------------------------------------------------- accessory drive
+// Two belts: crankshaft to compressor, then compressor to alternator, each with its own tensioner, as in the
+// factory belt pictures and the two part numbers in research/Part-numbers.csv. Centres are fitted to the bay.
+export const AP = {
+  AZ1: E.AZ, AZ2: 0.3260, crank: { x: 0, y: 0, r: 0.0705, s: 1 }, ac: { x: 0.1680, y: -0.0700, r: 0.0550, s: 1 }, t1: { x: 0.1062, y: 0.0060, r: 0.0280, s: -1 },
+  alt: { x: 0.2000, y: 0.2200, r: 0.0280, s: 1 }, t2: { x: 0.1120, y: 0.0980, r: 0.0280, s: -1 }, p1: [0.1600, 0.0210], p2: [0.1240, 0.0600],
+};
+function buildAccessories(PT, anim) {
+  const { AZ1, AZ2, crank: CR0, ac, t1, alt, t2, p1, p2 } = AP, S = M.steelDark, T = 0.0045;
+  const vees = (r, z, n = 5) => Array.from({ length: 2 * n + 1 }, (_, i) => [i % 2 ? r - 0.0022 : r, z - 0.0089 + (i * 0.0178) / (2 * n)]);
+  // ===== vibration damper
+  const dmP = part('eng_damper', 'Crankshaft pulley and vibration damper', 'engine',
+    'Drives the front accessory belt. A layer of rubber between the hub and the heavy outer ring soaks up twisting vibration from the crankshaft. Four bolts hold it to the crankshaft pulley hub.', PT, { explode: V(0, 0, 0.42), specs: { Fixings: 'Four bolts and a centre nut behind' } });
+  const dm = dyn(grp(dmP));
+  lathe(dm, M.iron, [[0.0585, AZ1 - 0.0125], [0.0690, AZ1 - 0.0125], [0.0705, AZ1 - 0.0110], ...vees(CR0.r, AZ1), [0.0705, AZ1 + 0.0110], [0.0692, AZ1 + 0.0125], [0.0640, AZ1 + 0.0130], [0.0625, AZ1 + 0.0118], [0.0605, AZ1 + 0.0118], [0.0590, AZ1 + 0.0130], [0.0525, AZ1 + 0.0130], [0.0508, AZ1 + 0.0115], [0.0508, AZ1 - 0.0230]], 'z', 0, 0, 0, 40);
+  lathe(dm, S, [[0.0190, AZ1 - 0.0292], [0.0515, AZ1 - 0.0292], [0.0515, AZ1 - 0.0225], [0.0480, AZ1 - 0.0232], [0.0240, AZ1 - 0.0232], [0.0215, AZ1 - 0.0212], [0.0190, AZ1 - 0.0212], [0.0190, AZ1 - 0.0292]], 'z', 0, 0, 0, 36);
+  for (let i = 0; i < 4; i++) { const a = (i / 4) * Math.PI * 2; hex(dm, M.steel, 0.0046, 0.0075, 'z', Math.cos(a) * 0.0335, Math.sin(a) * 0.0335, AZ1 - 0.0232); }
+  cyl(dm, M.iron, 0.0195, 0.0195, 0.0010, 'z', 0, 0, AZ1 - 0.0278, 24); hex(dm, S, 0.0134, 0.0120, 'z', 0, 0, AZ1 - 0.0282); cyl(dm, M.steel, 0.0108, 0.0108, 0.0210, 'z', 0, 0, AZ1 - 0.0180, 16);
+  cyl(dm, M.rubber, 0.0032, 0.0032, 0.0006, 'z', 0.0265, 0.0235, AZ1 - 0.0230, 10);
+  // ===== belts
+  const bMat = beltMat('rib');
+  const run = (id, nm, desc, order, z, ex) => {
+    const p = part(id, nm, 'engine', desc, PT, { explode: ex }), tr = beltTrack(order, T), rep = Math.max(2, Math.round(tr.L / 0.24)), mat = bMat.clone(); mat.map = bMat.map.clone(); mat.map.needsUpdate = true;
+    dyn(addMesh(p, beltGeo(tr.pts, 0.0205, T, z, tr.L / rep), mat)); anim.belts.push({ mat, r: CR0.r, pitch: tr.L / rep });
+    return tr;
+  };
+  run('eng_auxbelt', 'Air conditioning drive belt', 'Ribbed belt from the crankshaft pulley to the front half of the double pulley on the air conditioning compressor. The power steering pump on this car is electric, so no belt goes to it.', [CR0, ac, t1], AZ1, V(0.06, -0.02, 0.52));
+  run('eng_altbelt', 'Alternator drive belt', 'Second ribbed belt. It takes its drive from the back half of the compressor pulley and spins the alternator, so if the front belt breaks the battery stops charging too.', [ac, alt, t2], AZ2, V(0.12, 0.06, 0.34));
+  // ===== tensioners: roller on a sprung arm
+  const arm = (p, a, b, ra, rb, w, z, mat) => cast(p, mat, shape(hullOfCircles([[...a, ra], [...b, rb]], 20)), w, 'z', 0, 0, z, 0.0008);
+  const at1 = part('eng_auxtens', 'Air conditioning belt tensioner', 'engine', 'Sprung arm with a smooth roller that presses on the back of the front belt and keeps it tight by itself.', PT, { explode: V(0.14, 0.05, 0.40) });
+  const r1 = dyn(grp(at1, t1.x, t1.y, 0));
+  lathe(r1, M.plastic, [[0.0080, AZ1 - 0.0112], [0.0265, AZ1 - 0.0112], [t1.r, AZ1 - 0.0100], [t1.r, AZ1 + 0.0100], [0.0268, AZ1 + 0.0112], [0.0240, AZ1 + 0.0112], [0.0228, AZ1 + 0.0085], [0.0100, AZ1 + 0.0085]], 'z', 0, 0, 0, 32);
+  for (let i = 0; i < 6; i++) { const a = (i / 6) * Math.PI * 2; cyl(r1, M.plasticGrey, 0.0026, 0.0026, 0.0008, 'z', Math.cos(a) * 0.0165, Math.sin(a) * 0.0165, AZ1 + 0.0088, 8); }
+  arm(at1, [t1.x, t1.y], p1, 0.0110, 0.0195, 0.0070, AZ1 + 0.0160, M.alu);
+  cyl(at1, M.alu, 0.0205, 0.0215, 0.0420, 'z', p1[0], p1[1], AZ1 - 0.0080, 26); ring(at1, M.alu, 0.0130, 0.0195, 0.0050, 'z', p1[0], p1[1], AZ1 + 0.0215, 24);
+  hex(at1, M.steel, 0.0062, 0.0100, 'z', p1[0], p1[1], AZ1 + 0.0195); hex(at1, M.steel, 0.0044, 0.0060, 'z', t1.x, t1.y, AZ1 + 0.0200); cyl(at1, S, 0.0080, 0.0080, 0.0180, 'z', t1.x, t1.y, AZ1 + 0.0040, 12);
+  cyl(at1, M.alu, 0.0065, 0.0065, 0.0070, 'z', p1[0] - 0.0060, p1[1] + 0.0230, AZ1 + 0.0160, 10); hex(at1, S, 0.0030, 0.0040, 'z', p1[0] - 0.0060, p1[1] + 0.0230, AZ1 + 0.0195);
+  const at2 = part('eng_alttens', 'Alternator belt tensioner', 'engine', 'Second sprung tensioner, tucked behind the first one. Its ribbed roller presses on the back of the alternator belt.', PT, { explode: V(0.02, 0.10, 0.26) });
+  const r2 = dyn(grp(at2, t2.x, t2.y, 0));
+  lathe(r2, M.plastic, [[0.0060, AZ2 - 0.0112], [0.0265, AZ2 - 0.0112], [t2.r, AZ2 - 0.0100], [t2.r, AZ2 + 0.0100], [0.0268, AZ2 + 0.0112], [0.0252, AZ2 + 0.0112], [0.0245, AZ2 + 0.0092], [0.0180, AZ2 + 0.0092], [0.0165, AZ2 + 0.0112], [0.0040, AZ2 + 0.0122], [0, AZ2 + 0.0122]], 'z', 0, 0, 0, 32);
+  for (let i = 0; i < 20; i++) { const a = (i / 20) * Math.PI * 2; box(r2, M.plastic, 0.0075, 0.0014, 0.0022, Math.cos(a) * 0.0212, Math.sin(a) * 0.0212, AZ2 + 0.0103, 0, 0, a); }
+  arm(at2, [t2.x, t2.y], p2, 0.0100, 0.0180, 0.0065, AZ2 - 0.0165, M.alu);
+  cyl(at2, M.alu, 0.0190, 0.0205, 0.0320, 'z', p2[0], p2[1], AZ2 - 0.0290, 24); ring(at2, M.alu, 0.0110, 0.0180, 0.0030, 'z', p2[0], p2[1], AZ2 - 0.0122, 22);
+  hex(at2, M.steel, 0.0058, 0.0080, 'z', p2[0], p2[1], AZ2 - 0.0140); cyl(at2, M.alu, 0.0065, 0.0065, 0.0060, 'z', p2[0] - 0.0215, p2[1] + 0.0080, AZ2 - 0.0165, 10); hex(at2, S, 0.0030, 0.0040, 'z', p2[0] - 0.0215, p2[1] + 0.0080, AZ2 - 0.0135);
+  // ===== alternator
+  const altP = part('eng_alt', 'Alternator', 'electrical', 'Belt-driven generator that charges the battery and powers everything electrical while the engine runs, at about 14 volts. The slots let its built-in fans blow cooling air through.', PT, { explode: V(0.30, 0.05, 0.08) });
+  const ax = alt.x, ay = alt.y, z0 = 0.150, z1 = 0.303;
+  lathe(altP, M.alu, [[0, z0 + 0.012], [0.040, z0 + 0.012], [0.052, z0 + 0.015], [0.0605, z0 + 0.024], [0.0625, z0 + 0.030], [0.0625, z0 + 0.062]], 'z', ax, ay, 0, 36);
+  ring(altP, S, 0.050, 0.0605, 0.020, 'z', ax, ay, z0 + 0.0715, 36);
+  lathe(altP, M.alu, [[0.0625, z0 + 0.081], [0.0625, z1 - 0.026], [0.0605, z1 - 0.019], [0.0560, z1 - 0.014], [0.0480, z1 - 0.012], [0.0300, z1 - 0.010], [0.0270, z1 - 0.004], [0.0180, z1 - 0.003], [0.0180, z1 + 0.003], [0, z1 + 0.003]], 'z', ax, ay, 0, 36);
+  for (let i = 0; i < 18; i++) { // cooling slots round both housings and in the front face
+    const a = ((i + 0.5) / 18) * Math.PI * 2, c = Math.cos(a), s = Math.sin(a);
+    box(altP, M.plastic, 0.0012, 0.0060, 0.0230, ax + c * 0.0622, ay + s * 0.0622, z0 + 0.0440, 0, 0, a); box(altP, M.plastic, 0.0012, 0.0060, 0.0280, ax + c * 0.0622, ay + s * 0.0622, z1 - 0.0460, 0, 0, a);
+    box(altP, M.plastic, 0.0170, 0.0060, 0.0012, ax + c * 0.0415, ay + s * 0.0415, z1 - 0.0112, 0, 0, a);
+  }
+  lathe(altP, M.plastic, [[0, z0 - 0.010], [0.042, z0 - 0.010], [0.048, z0 - 0.004], [0.049, z0 + 0.014]], 'z', ax, ay, 0, 30);
+  rbox(altP, M.plastic, 0.026, 0.024, 0.020, 0.004, ax + 0.010, ay + 0.040, z0 - 0.006); cyl(altP, M.steel, 0.0035, 0.0035, 0.016, 'z', ax - 0.026, ay + 0.028, z0 - 0.016, 10); hex(altP, M.steel, 0.0046, 0.006, '-z', ax - 0.026, ay + 0.028, z0 - 0.012);
+  for (const [dx, dy] of [[-0.052, 0.047], [-0.044, -0.055]]) for (const z of [z0 + 0.040, z1 - 0.030]) { extrude(altP, M.alu, shape(hullOfCircles([[ax + dx, ay + dy, 0.0105], [ax + dx * 0.62, ay + dy * 0.62, 0.0170]], 14)), 0.016, 'z', 0, 0, z); }
+  for (const [dx, dy] of [[-0.052, 0.047], [-0.044, -0.055]]) { cyl(altP, S, 0.0050, 0.0050, 0.110, 'z', ax + dx, ay + dy, (z0 + z1) / 2 + 0.004, 10); hex(altP, S, 0.0055, 0.0080, 'z', ax + dx, ay + dy, z1 - 0.022); }
+  const altPul = dyn(grp(altP, ax, ay, 0));
+  lathe(altPul, S, [[0, AZ2 - 0.0110], [0.0295, AZ2 - 0.0110], [0.0295, AZ2 - 0.0095], ...vees(alt.r, AZ2), [0.0295, AZ2 + 0.0095], [0.0295, AZ2 + 0.0110], [0.0230, AZ2 + 0.0110], [0.0215, AZ2 + 0.0070], [0.0100, AZ2 + 0.0070], [0, AZ2 + 0.0070]], 'z', 0, 0, 0, 28);
+  hex(altPul, M.steel, 0.0075, 0.0100, 'z', 0, 0, AZ2 + 0.0070);
+  // ===== air conditioning compressor
+  const acP = part('eng_ac', 'Air conditioning compressor', 'cooling', 'Pumps refrigerant round the air conditioning system. Its double pulley always turns with the crankshaft; a magnetic clutch on the front only locks the pump to it when the A/C is switched on.', PT, { explode: V(0.30, -0.08, 0.08) });
+  const cx = ac.x, cy = ac.y;
+  lathe(acP, M.alu, [[0, 0.128], [0.036, 0.128], [0.048, 0.132], [0.0520, 0.137], [0.0520, 0.163], [0.0545, 0.164], [0.0545, 0.172], [0.0520, 0.173], [0.0520, 0.214], [0.0545, 0.215], [0.0545, 0.223], [0.0520, 0.224], [0.0520, 0.268], [0.0545, 0.269], [0.0545, 0.277], [0.0500, 0.281], [0.0420, 0.300], [0.0420, 0.311], [0, 0.311]], 'z', cx, cy, 0, 34);
+  for (let i = 0; i < 6; i++) { const a = (i / 6) * Math.PI * 2 + 0.3; hex(acP, S, 0.0034, 0.0055, '-z', cx + Math.cos(a) * 0.0400, cy + Math.sin(a) * 0.0400, 0.1290); }
+  for (const [dy, z] of [[0.0480, 0.2460], [0.0480, 0.1850], [-0.0500, 0.2400]]) { cyl(acP, M.alu, 0.0100, 0.0100, 0.062, 'x', cx - 0.026, cy + dy, z, 14); hex(acP, S, 0.0056, 0.0085, 'x', cx + 0.005, cy + dy, z); }
+  rbox(acP, M.alu, 0.090, 0.022, 0.034, 0.004, cx + 0.032, cy + 0.0570, 0.2520); for (const x of [0.170, 0.230]) cyl(acP, M.alu, 0.0120, 0.0130, 0.0200, 'y', x, 0.0050, 0.2520, 16);
+  rbox(acP, M.plastic, 0.020, 0.016, 0.022, 0.003, cx + 0.040, cy - 0.040, 0.268);
+  const acPul = dyn(grp(acP, cx, cy, 0));
+  lathe(acPul, M.iron, [[0.0430, AZ2 - 0.0110], [0.0550, AZ2 - 0.0110], ...vees(ac.r, AZ2), [0.0565, AZ2 + 0.0100], [0.0565, AZ1 - 0.0100], ...vees(ac.r, AZ1), [0.0550, AZ1 + 0.0105], [0.0500, AZ1 + 0.0115], [0.0485, AZ1 + 0.0090], [0.0430, AZ1 + 0.0090]], 'z', 0, 0, 0, 36);
+  lathe(acPul, S, [[0.0470, AZ1 + 0.0095], [0.0470, AZ1 + 0.0135], [0.0450, AZ1 + 0.0145], [0.0200, AZ1 + 0.0145], [0.0190, AZ1 + 0.0165], [0.0090, AZ1 + 0.0165], [0.0090, AZ1 + 0.0130], [0, AZ1 + 0.0130]], 'z', 0, 0, 0, 32);
+  for (let i = 0; i < 3; i++) { const a = (i / 3) * Math.PI * 2; extrude(acPul, M.iron, shape([...circlePts(0, 0, 0.0400, 8, a, a + 1.25), ...circlePts(0, 0, 0.0250, 8, a + 1.25, a)]), 0.0014, 'z', 0, 0, AZ1 + 0.0148); cyl(acPul, M.steel, 0.0036, 0.0036, 0.0022, 'z', Math.cos(a + 0.15) * 0.0325, Math.sin(a + 0.15) * 0.0325, AZ1 + 0.0160, 8); cyl(acPul, M.steel, 0.0036, 0.0036, 0.0022, 'z', Math.cos(a + 1.0) * 0.0325, Math.sin(a + 1.0) * 0.0325, AZ1 + 0.0160, 8); }
+  hex(acPul, M.steel, 0.0050, 0.0050, 'z', 0, 0, AZ1 + 0.0130);
+  // ===== bracket on the front of the block that carries all of this
+  const br = part('eng_accbracket', 'Accessory bracket', 'engine', 'Ribbed aluminium bracket bolted to the front of the block. It carries the alternator at the top, the air conditioning compressor at the bottom and both belt tensioners.', PT, { explode: V(0.18, 0, 0.05), specs: { Fixings: 'Nine bolts in the factory picture' } });
+  const plate = (pts, w, x, h = []) => extrude(br, M.aluCut, shape(pts.map(([z, y]) => [-z, y]), h), w, 'x', x, 0, 0); // seen from the front: z to the left
+  plate(roundPoly([[0.262, 0.262], [0.130, 0.262], [0.150, 0.150], [0.175, 0.118], [0.216, 0.118], [0.240, 0.150]], 3, 0.014), 0.010, 0.0900);
+  plate([[0.216, 0.135], [0.175, 0.135], [0.175, 0.050], [0.216, 0.050]], 0.012, 0.0960);
+  plate(roundPoly([[0.280, 0.060], [0.112, 0.060], [0.088, -0.045], [0.088, -0.100], [0.280, -0.128]], 3, 0.010), 0.009, 0.1080);
+  for (const z of [0.270, 0.196, 0.110]) box(br, M.aluCut, 0.022, 0.130, 0.006, 0.121, -0.028, z); for (const y of [0.050, -0.022, -0.088]) box(br, M.aluCut, 0.018, 0.006, 0.176, 0.119, y, 0.186);
+  box(br, M.aluCut, 0.022, 0.006, 0.200, 0.119, -0.030, 0.186, 0.62, 0, 0); box(br, M.aluCut, 0.022, 0.006, 0.200, 0.119, -0.030, 0.186, -0.62, 0, 0);
+  for (const [y, z] of [[0.267, 0.196], [0.165, 0.196]]) for (const dz of [0.040, -0.040]) { rbox(br, M.aluCut, 0.062, 0.022, 0.014, 0.003, 0.122, y, z + 0.028 + dz * 0.62); }
+  for (const [z, y] of [[0.248, 0.246], [0.146, 0.246], [0.196, 0.134]]) { cyl(br, M.aluCut, 0.0105, 0.0120, 0.010, 'x', 0.0970, y, z, 14); hex(br, S, 0.0052, 0.0080, 'x', 0.1018, y, z); }
+  for (const [z, y] of [[0.266, 0.044], [0.124, 0.044], [0.266, -0.106], [0.104, -0.080]]) { cyl(br, M.aluCut, 0.0100, 0.0110, 0.012, 'x', 0.1170, y, z, 14); hex(br, S, 0.0052, 0.0080, 'x', 0.1228, y, z); }
+  // stubs from the bracket to the two tensioner pivots
+  cyl(br, M.aluCut, 0.0130, 0.0170, 0.060, 'z', p1[0], p1[1], 0.2930, 16); rbox(br, M.aluCut, 0.060, 0.026, 0.022, 0.004, 0.1360, p1[1], 0.2660);
+  cyl(br, M.aluCut, 0.0130, 0.0160, 0.020, 'z', p2[0], p2[1], 0.2730, 16); rbox(br, M.aluCut, 0.036, 0.030, 0.020, 0.004, 0.1100, p2[1], 0.2580);
+  const g1 = CR0.r / ac.r;
+  anim.pulleys.push({ m: dm, k: -1 }, { m: acPul, k: -g1 }, { m: altPul, k: -CR0.r / alt.r }, { m: r1, k: CR0.r / (t1.r + T) }, { m: r2, k: CR0.r / (t2.r + T) });
+  for (const g of [dm, acPul, altPul, r1, r2]) bake(g);
+}
+
 // ---------------------------------------------------------------- inlet side
 // The joint between the two manifold halves, the runner centres, the throttle mouth and the height limit
 // are fixed points shared with bay.js. Shapes follow the factory illustrations; sections are reconstructed.
@@ -353,7 +624,7 @@ function buildInlet(PT) {
   const slope = [-ny, nx, 0], left = [0, 0, -1];
   const lf = plane(low, [F[0], F[1], 0], left, slope);
   const ports = CYLZ.map((z) => circlePts(-z, 0, 1, 20).map(([a, b]) => [-z + (a + z) * 0.029, b * 0.0195]));
-  extrude(lf, M.aluCut, shape(outline(0), [...ports, ...jBolts.map(([x, y]) => circlePts(x, y, 0.0033, 6))]), 0.009, 'z', 0, 0, -0.0045);
+  cast(lf, M.aluCut, shape(outline(0), [...ports, ...jBolts.map(([x, y]) => circlePts(x, y, 0.0033, 6))]), 0.009, 'z', 0, 0, -0.0045);
   const A0 = [0.124, 0.288], A2 = [F[0] - 0.007 * nx, F[1] - 0.007 * ny], A1 = [0.1853, 0.2722];
   const duct = (z, a0, b0, a1, b1, n, t0, t1, st) => Array.from({ length: st + 1 }, (_, i) => {
     const t = lerp(t0, t1, i / st), u = 1 - t;
@@ -382,8 +653,8 @@ function buildInlet(PT) {
     'One large black plastic moulding that doubles as the engine cover. Air enters at the gearbox end, fills the ribbed chamber along the back and splits into five long runners that sweep over the engine to the ports at the front. Long runners help the 2.4 pull well at low revs.', PT,
     { explode: V(0.14, 0.62, 0), specs: { Material: 'Moulded plastic', Runners: 'Five', Fixings: 'Six bolts at the front, two feet at the back' } });
   const jf = plane(im, [F[0], F[1], 0], left, slope);
-  extrude(jf, P, shape(outline(-0.0006)), 0.0065, 'z', 0, 0, 0.0034);
-  for (const z of CYLZ) extrude(jf, M.rubber, shape(circlePts(0, 0, 1, 18).map(([a, b]) => [a * 0.031, b * 0.0215]), [circlePts(0, 0, 1, 18).map(([a, b]) => [a * 0.029, b * 0.0195])]), 0.001, 'z', -z, 0, 0.0002);
+  cast(jf, P, shape(outline(-0.0006)), 0.0065, 'z', 0, 0, 0.0034);
+  for (const z of CYLZ) cast(jf, M.rubber, shape(circlePts(0, 0, 1, 18).map(([a, b]) => [a * 0.031, b * 0.0215]), [circlePts(0, 0, 1, 18).map(([a, b]) => [a * 0.029, b * 0.0195])]), 0.001, 'z', -z, 0, 0.0002);
   for (const [x, y] of jBolts) { cyl(jf, P, 0.0072, 0.0082, 0.014, 'z', x, y, 0.011, 12); bolt(jf, M.steel, 0.0036, 0.006, 'z', x, y, 0.021); }
   // runners
   const RR = 0.0824, sx = F[0] + 0.006 * nx, sy = F[1] + 0.006 * ny, arc = RR * (Math.PI - ANG), xe = sx - RR * Math.sin(ANG), LEN = arc + xe + 0.036;
@@ -461,7 +732,7 @@ function buildInlet(PT) {
   cyl(im, P, 0.0085, 0.0085, 0.05, 'z', -0.087, 0.4145, -0.375, 14); cyl(im, M.plasticGrey, 0.0115, 0.0115, 0.022, 'z', -0.087, 0.4145, -0.402, 14);
   // square flange that carries the throttle body
   const tf = plane(im, end, [0, 0, -1], [axY * -1, axX, 0]);
-  extrude(tf, P, shape(roundPoly([[-0.049, -0.047], [0.049, -0.047], [0.049, 0.047], [-0.049, 0.047]], 3, 0.012)), 0.011, 'z', 0, 0, 0.0015, 0.001);
+  cast(tf, P, shape(roundPoly([[-0.049, -0.047], [0.049, -0.047], [0.049, 0.047], [-0.049, 0.047]], 3, 0.012)), 0.011, 'z', 0, 0, 0.0015, 0.001);
 
   // ===== throttle body: local x runs down the bore, out of the mouth
   const tb = part('int_throttle', 'Electronic throttle body', 'intake',
@@ -469,11 +740,11 @@ function buildInlet(PT) {
     { explode: V(0.30, 0.52, -0.12), specs: { Bore: '70 mm (model)', Control: 'Electric motor, no cable' } });
   const tg = grp(tb, ...MOUTH); tg.rotation.z = -TILT;
   lathe(tg, M.alu, [[0.035, 0], [0.0385, 0], [0.042, -0.002], [0.042, -0.0065], [0.0402, -0.009], [0.0402, -0.026], [0.043, -0.031], [0.043, -0.0735], [0.035, -0.0735], [0.035, 0]], 'x', 0, 0, 0, 36);
-  extrude(tg, M.alu, shape(roundPoly([[-0.045, -0.043], [0.045, -0.043], [0.045, 0.043], [-0.045, 0.043]], 3, 0.011), [circlePts(0, 0, 0.0352, 28)]), 0.009, 'x', -0.0765, 0, 0);
+  cast(tg, M.alu, shape(roundPoly([[-0.045, -0.043], [0.045, -0.043], [0.045, 0.043], [-0.045, 0.043]], 3, 0.011), [circlePts(0, 0, 0.0352, 28)]), 0.009, 'x', -0.0765, 0, 0);
   for (const y of [-0.034, 0.034]) for (const z of [-0.036, 0.036]) { cyl(tg, M.alu, 0.0078, 0.0088, 0.045, 'x', -0.052, y, z, 12); bolt(tg, M.steel, 0.0036, 0.006, 'x', -0.026, y, z); }
   // motor and gear housing on the car's left, spindle end on the right
   rbox(tg, M.alu, 0.058, 0.092, 0.026, 0.006, -0.046, -0.004, -0.053);
-  extrude(tg, M.plastic, shape(roundPoly([[-0.079, -0.054], [-0.012, -0.054], [-0.010, 0.012], [-0.028, 0.046], [-0.079, 0.046]], 3, 0.012)), 0.013, 'z', 0, 0, -0.0725, 0.0015);
+  cast(tg, M.plastic, shape(roundPoly([[-0.079, -0.054], [-0.012, -0.054], [-0.010, 0.012], [-0.028, 0.046], [-0.079, 0.046]], 3, 0.012)), 0.013, 'z', 0, 0, -0.0725, 0.0015);
   cyl(tg, M.plastic, 0.021, 0.021, 0.006, 'z', -0.046, 0.012, -0.0825, 22);
   for (const [x, y] of [[-0.073, -0.047], [-0.018, -0.047], [-0.016, 0.008], [-0.073, 0.039], [-0.033, 0.037]]) bolt(tg, M.steel, 0.002, 0.003, 'z', x, y, -0.0815);
   rbox(tg, M.plastic, 0.030, 0.018, 0.022, 0.003, -0.012, -0.050, -0.067); rbox(tg, M.plasticGrey, 0.010, 0.013, 0.017, 0.002, 0.006, -0.050, -0.067);
@@ -505,9 +776,9 @@ function buildInlet(PT) {
 
 // ---------------------------------------------------------------- build
 export function buildEngine(PT) {
-  const { DECK, HY0, CYLZ, MAINZ, BZ0, BZ1, CR, ROD, CAMX, CAMY, TZ, AZ } = E;
+  const { DECK, HY0, CYLZ, MAINZ, BZ0, BZ1, CR, ROD, CAMX, CAMY } = E;
   const D8 = DECK - 0.008;
-  const anim = { pistons: [], rods: [], pulleys: [], belts: [] };
+  const anim = { pistons: [], rods: [], pulleys: [], belts: [], tracks: [] };
   const alu = M.aluCut, aluD = M.aluDarkCut;
   const specs = (o) => Object.entries(o);
 
@@ -586,10 +857,9 @@ export function buildEngine(PT) {
       m.rotation.z = a;
     }
   });
-  cyl(crank, M.steel, 0.021, 0.021, 0.12, 'z', 0, 0, 0.29, 24);
+  cyl(crank, M.steel, 0.021, 0.021, 0.092, 'z', 0, 0, 0.276, 24);
+  cyl(crank, M.steel, 0.0105, 0.0105, 0.022, 'z', 0, 0, 0.333, 16); hex(crank, M.steelDark, 0.0130, 0.0125, 'z', 0, 0, 0.3222); // threaded end and centre nut
   cyl(crank, M.steel, flangeR, flangeR, 0.04, 'z', 0, 0, -0.258, 28);
-  // crank timing gear
-  const ctg = addMesh(crank, gearGeo(0.031, 0.024, 21, 0.003), M.steel, 0, 0, TZ);
   // ===== flywheel
   const fwP = part('eng_flywheel', 'Dual-mass flywheel', 'trans',
     'Bolted to the back of the crank. Two masses joined by springs soak up the five-cylinder\'s pulses before they reach the gearbox, and the ring gear around the edge is what the starter turns.', PT,
@@ -779,79 +1049,10 @@ export function buildEngine(PT) {
     cyl(plugs, M.plasticWhite, 0.0055, 0.0045, 0.05, 'y', 0, HY0 + 0.06, zc, 14);
   }
 
-  // ===== timing belt system
-  const TP = {
-    crank: { x: 0, y: 0, r: 0.031, s: 1 }, tens: { x: 0.098, y: 0.065, r: 0.026, s: -1 }, wp: { x: 0.082, y: 0.175, r: 0.032, s: 1 },
-    cin: { x: CAMX, y: CAMY, r: 0.058, s: 1 }, cex: { x: -CAMX, y: CAMY, r: 0.058, s: 1 }, idl: { x: -0.090, y: 0.165, r: 0.028, s: 1 },
-  };
-  const tbP = part('eng_tbelt', 'Timing belt', 'engine',
-    'Toothed rubber belt that keeps the camshafts exactly in step with the crankshaft and also drives the water pump. Each cam makes one turn for every two turns of the crank.', PT,
-    { explode: V(0, 0, 0.18), specs: specs({ Teeth: 'Round profile', Drives: 'Both cams and the water pump' }) });
-  const tbPath = beltPath([TP.crank, TP.tens, TP.wp, TP.cin, TP.cex, TP.idl], 0.004);
-  const tbMat = M.belt.clone(); tbMat.map = TEX.belt.clone(); tbMat.map.needsUpdate = true;
-  const tbMesh = addMesh(tbP, beltGeo(tbPath, 0.024, 0.004, TZ, 0.0095), tbMat); dyn(tbMesh);
-  anim.belts.push({ mat: tbMat, r: TP.crank.r, pitch: 0.0095 });
-  const cinP = part('eng_cvvt', 'Inlet cam pulley and VVT unit', 'engine', 'The inlet camshaft pulley houses the continuously variable valve timing (CVVT) unit. A solenoid on the head sends oil pressure into it to turn the cam slightly relative to the pulley.', PT, { explode: V(0.04, 0.42, 0.22) });
-  const cin = dyn(grp(cinP, CAMX, CAMY, 0));
-  pulley(cin, M.steelDark, 0.058, 0.026, 42, 0, 0, TZ, { holes: 0, hub: 0.02 });
-  cyl(cin, M.alu, 0.044, 0.044, 0.018, 'z', 0, 0, TZ + 0.022, 36);
-  for (let i = 0; i < 4; i++) { const a = (i / 4) * Math.PI * 2 + 0.4; bolt(cin, M.steelDark, 0.004, 0.006, 'z', Math.cos(a) * 0.032, Math.sin(a) * 0.032, TZ + 0.033); }
-  const cexP = part('eng_campulex', 'Exhaust cam pulley', 'engine', 'Toothed pulley on the end of the exhaust camshaft, driven by the timing belt.', PT, { explode: V(-0.04, 0.42, 0.22) });
-  const cex = dyn(grp(cexP, -CAMX, CAMY, 0));
-  pulley(cex, M.steelDark, 0.058, 0.026, 42, 0, 0, TZ, { holes: 5, hub: 0.02 });
-  const tnP = part('eng_tensioner', 'Timing belt tensioner', 'engine', 'Spring-loaded pulley pressing on the back of the belt to keep it at the right tension as it warms up and stretches.', PT, { explode: V(0.06, -0.02, 0.2) });
-  const tn = dyn(grp(tnP, TP.tens.x, TP.tens.y, 0));
-  cyl(tn, M.steel, TP.tens.r, TP.tens.r, 0.026, 'z', 0, 0, TZ, 32); cyl(tn, M.steelDark, 0.01, 0.01, 0.03, 'z', 0, 0, TZ, 12);
-  box(tnP, M.aluDarkCut, 0.05, 0.016, 0.012, TP.tens.x + 0.01, TP.tens.y - 0.02, TZ - 0.022, 0, 0, 0.6);
-  const idP = part('eng_idler', 'Timing belt idler pulley', 'engine', 'Guides the belt around the exhaust side of the engine. Idlers and the tensioner are normally replaced with the belt.', PT, { explode: V(-0.06, -0.02, 0.2) });
-  const idl = dyn(grp(idP, TP.idl.x, TP.idl.y, 0));
-  cyl(idl, M.steel, TP.idl.r, TP.idl.r, 0.026, 'z', 0, 0, TZ, 32); cyl(idl, M.steelDark, 0.01, 0.01, 0.03, 'z', 0, 0, TZ, 12);
-  const wpP = part('eng_wpump', 'Water pump', 'cooling', 'Driven by the toothed side of the timing belt, it pushes coolant around the block, head and radiator. It is usually renewed at the same time as the belt.', PT, { explode: V(0.05, 0, 0.18) });
-  const wp = dyn(grp(wpP, TP.wp.x, TP.wp.y, 0));
-  pulley(wp, M.steelDark, TP.wp.r, 0.024, 24, 0, 0, TZ, { hub: 0.012 });
-  cyl(wpP, M.aluCut, 0.04, 0.04, 0.014, 'z', TP.wp.x, TP.wp.y, BZ1 + 0.006, 28);
-  anim.pulleys.push({ m: cin, r: 0.058, s: 1, cam: true }, { m: cex, r: 0.058, s: 1, cam: true }, { m: tn, r: TP.tens.r, s: -1 }, { m: idl, r: TP.idl.r, s: 1 }, { m: wp, r: TP.wp.r, s: 1 });
-  // timing belt cover
-  const tcP = part('eng_tcover', 'Timing belt cover', 'engine', 'Plastic cover that keeps dirt and water off the timing belt. It has to come off, along with the engine mount, to change the belt.', PT, { explode: V(0, 0, 0.3) });
-  const hullPts = hullOfCircles([[0, 0, 0.045], [TP.tens.x, TP.tens.y, 0.04], [TP.wp.x, TP.wp.y, 0.046], [CAMX, CAMY, 0.071], [-CAMX, CAMY, 0.071], [TP.idl.x, TP.idl.y, 0.042]]);
-  const hullIn = hullOfCircles([[0, 0, 0.041], [TP.tens.x, TP.tens.y, 0.036], [TP.wp.x, TP.wp.y, 0.042], [CAMX, CAMY, 0.067], [-CAMX, CAMY, 0.067], [TP.idl.x, TP.idl.y, 0.038]]);
-  extrude(tcP, M.plasticCut, shape(hullPts, [circlePts(0, 0, 0.024, 20)]), 0.004, 'z', 0, 0, 0.333);
-  extrude(tcP, M.plasticCut, shape(hullPts, [hullIn]), 0.056, 'z', 0, 0, 0.305);
-  for (let i = 0; i < 5; i++) box(tcP, M.plasticCut, 0.15, 0.004, 0.003, 0, 0.23 + i * 0.03, 0.3365);
-  for (const [x, y] of [[0.1, 0.3], [-0.1, 0.3], [0.09, 0.1], [-0.07, 0.05]]) bolt(tcP, M.steelDark, 0.0035, 0.005, 'z', x, y, 0.338);
-
-  // ===== auxiliary belt, damper, alternator, AC
-  const AP = { crank: { x: 0, y: 0, r: 0.072, s: 1 }, ac: { x: 0.20, y: -0.075, r: 0.055, s: 1 }, alt: { x: 0.21, y: 0.20, r: 0.028, s: 1 }, tens: { x: 0.085, y: 0.168, r: 0.032, s: -1 } };
-  const dmP = part('eng_damper', 'Crankshaft pulley and vibration damper', 'engine', 'Drives the auxiliary belt. A rubber layer between the hub and the outer ring damps the crankshaft\'s twisting vibrations.', PT, { explode: V(0, 0, 0.36) });
-  const dm = dyn(grp(dmP));
-  lathe(dm, M.steelDark, [[0.022, AZ - 0.016], [0.072, AZ - 0.016], [0.072, AZ + 0.012], [0.062, AZ + 0.012], [0.062, AZ - 0.004], [0.03, AZ + 0.004], [0.03, AZ + 0.016], [0.022, AZ + 0.016]], 'z', 0, 0, 0, 48);
-  for (let i = 0; i < 6; i++) { const a = (i / 6) * Math.PI * 2; cyl(dm, M.rubber, 0.004, 0.004, 0.004, 'z', Math.cos(a) * 0.072, Math.sin(a) * 0.072, AZ, 6); }
-  bolt(dm, M.steel, 0.009, 0.012, 'z', 0, 0, AZ + 0.02);
-  const abP = part('eng_auxbelt', 'Auxiliary drive belt', 'engine', 'Ribbed belt from the crank pulley to the alternator and air conditioning compressor. The power steering pump on this car is electric, so it is not on the belt.', PT, { explode: V(0.05, 0, 0.4) });
-  const abPath = beltPath([AP.crank, AP.ac, AP.alt, AP.tens], 0.005);
-  const abMat = M.ribbed.clone(); abMat.map = TEX.ribbed.clone(); abMat.map.needsUpdate = true;
-  dyn(addMesh(abP, beltGeo(abPath, 0.02, 0.005, AZ, 0.02), abMat));
-  anim.belts.push({ mat: abMat, r: AP.crank.r, pitch: 0.02 });
-  const altP = part('eng_alt', 'Alternator', 'electrical', 'Belt-driven generator that charges the battery and powers everything electrical while the engine runs, at about 14 volts.', PT, { explode: V(0.3, 0.05, 0.08) });
-  cyl(altP, M.alu, 0.06, 0.06, 0.1, 'z', AP.alt.x, AP.alt.y, AZ - 0.07, 32);
-  for (let i = 0; i < 16; i++) { const a = (i / 16) * Math.PI * 2; box(altP, M.aluDark, 0.004, 0.008, 0.09, AP.alt.x + Math.cos(a) * 0.06, AP.alt.y + Math.sin(a) * 0.06, AZ - 0.07, 0, 0, a); }
-  cyl(altP, M.plastic, 0.05, 0.05, 0.03, 'z', AP.alt.x, AP.alt.y, AZ - 0.134, 28);
-  rbox(altP, M.plastic, 0.03, 0.02, 0.02, 0.004, AP.alt.x - 0.06, AP.alt.y + 0.03, AZ - 0.13);
-  box(altP, M.aluCut, 0.03, 0.08, 0.02, AP.alt.x - 0.07, AP.alt.y - 0.03, AZ - 0.1, 0, 0, 0.5);
-  const altPul = dyn(grp(altP, AP.alt.x, AP.alt.y, 0));
-  pulley(altPul, M.steelDark, AP.alt.r, 0.02, 14, 0, 0, AZ, { hub: 0.01 });
-  cyl(altPul, M.aluDark, 0.045, 0.045, 0.012, 'z', 0, 0, AZ - 0.016, 7);
-  const acP = part('eng_ac', 'Air conditioning compressor', 'cooling', 'Pumps refrigerant round the air conditioning system. An electromagnetic clutch in the pulley engages it only when the A/C is switched on.', PT, { explode: V(0.3, -0.08, 0.08) });
-  cyl(acP, M.alu, 0.058, 0.058, 0.13, 'z', AP.ac.x, AP.ac.y, AZ - 0.08, 32);
-  cyl(acP, M.aluDark, 0.05, 0.05, 0.02, 'z', AP.ac.x, AP.ac.y, AZ - 0.155, 28);
-  for (const s of [1, -1]) cyl(acP, M.alu, 0.012, 0.012, 0.04, 'y', AP.ac.x + s * 0.03, AP.ac.y + 0.07, AZ - 0.1, 12);
-  const acPul = dyn(grp(acP, AP.ac.x, AP.ac.y, 0));
-  pulley(acPul, M.steelDark, AP.ac.r, 0.02, 30, 0, 0, AZ, { hub: 0.02, holes: 3 });
-  const atP = part('eng_auxtens', 'Auxiliary belt tensioner', 'engine', 'Automatic spring tensioner for the auxiliary belt.', PT, { explode: V(0.1, 0.1, 0.3) });
-  const atn = dyn(grp(atP, AP.tens.x, AP.tens.y, 0));
-  cyl(atn, M.steel, AP.tens.r, AP.tens.r, 0.022, 'z', 0, 0, AZ, 28); cyl(atn, M.steelDark, 0.009, 0.009, 0.026, 'z', 0, 0, AZ, 10);
-  box(atP, M.aluDark, 0.05, 0.018, 0.016, AP.tens.x - 0.02, AP.tens.y - 0.012, AZ - 0.02, 0, 0, -0.5);
-  anim.pulleys.push({ m: dm, r: 1, s: 0, crank: true }, { m: altPul, r: AP.alt.r, s: 1, aux: true }, { m: acPul, r: AP.ac.r, s: 1, aux: true }, { m: atn, r: AP.tens.r, s: -1, aux: true });
+  // ===== belt drives
+  buildTiming(PT, crank, anim);
+  buildTimingCovers(PT);
+  buildAccessories(PT, anim);
 
   // ===== engine mounts and torque rod
   const mt = part('eng_mountR', 'Right engine mount', 'engine', 'Hydraulic rubber mount that carries the timing-belt end of the engine from the inner wing. It soaks up vibration and has to be supported out of the way for a belt change.', PT, { explode: V(0, 0.2, 0.15) });
@@ -973,12 +1174,12 @@ export function buildEngine(PT) {
   }
 
   // bake static parts later (app calls bakeAll); bake the moving assemblies now
-  for (const g of [crank, fw, cin, cex, tn, idl, wp, dm, altPul, acPul, atn, ...cams.map(c=>c.shaft), ...anim.pistons.map((p) => p.m), ...anim.rods.map((p) => p.m)]) bake(g);
+  for (const g of [crank, fw, ...cams.map(c=>c.shaft), ...anim.pistons.map((p) => p.m), ...anim.rods.map((p) => p.m)]) bake(g);
 
   // ---------------------------------------------------------------- animation
   const tmpM = new THREE.Matrix4(), tmpQ = new THREE.Quaternion(), tmpS = V(), tmpP = V(), zAxis = V(0, 0, 1), yv = V();
   function update(theta, vvtDeg = 0) {
-    crank.rotation.z = -theta; fw.rotation.z = -theta; dm.rotation.z = -theta;
+    crank.rotation.z = -theta; fw.rotation.z = -theta;
     for (const { m, zc, k } of anim.pistons) {
       const a = theta - (E.FIRE[k] % 360) * D2R;
       m.position.set(0, CR * Math.cos(a) + Math.sqrt(ROD * ROD - CR * CR * Math.sin(a) ** 2), zc);
@@ -990,12 +1191,15 @@ export function buildEngine(PT) {
     }
     cams[0].shaft.rotation.z = -(theta + vvtDeg * D2R) / 2;
     cams[1].shaft.rotation.z = -theta / 2;
-    for (const p of anim.pulleys) {
-      if (p.crank) continue;
-      if (p.cam) p.m.rotation.z = -theta / 2;
-      else p.m.rotation.z = (p.s > 0 ? -1 : 1) * theta * ((p.aux ? 0.072 : 0.031) / p.r);
+    for (const p of anim.pulleys) p.m.rotation.z = p.k * theta;
+    for (const b of anim.belts) b.mat.map.offset.x = ((theta * b.r) / b.pitch) % 1;
+    for (const t of anim.tracks) { // belt teeth, each at its own place along the path
+      for (let i = 0; i < t.n; i++) {
+        const [x, y, nx, ny] = t.at(i * t.pitch - theta * t.v);
+        tmpM.set(-ny, nx, 0, x, nx, ny, 0, y, 0, 0, 1, t.z, 0, 0, 0, 1); t.mesh.setMatrixAt(i, tmpM);
+      }
+      t.mesh.instanceMatrix.needsUpdate = true;
     }
-    for (const b of anim.belts) b.mat.map.offset.x = (theta * b.r) / b.pitch;
     for (const set of valves) {
       const {cam} = set;
       tmpQ.setFromAxisAngle(zAxis, set.tilt);
