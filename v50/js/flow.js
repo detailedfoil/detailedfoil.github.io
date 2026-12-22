@@ -177,6 +177,16 @@ export const FLOWS = {
       [[1.40, .88, .12], 'Ignition coils', 'One per cylinder. They turn 12 volts into the spark.', 0],
     ],
   },
+  wiring: {
+    name: 'Wiring', color: '#ff9f45', wires: 1,
+    text: 'The black sleeving comes off so you can see each wire in the engine bay. Tap one to light it up from end to end.',
+    parts: /^(el_|eng_(alt|starter|coils|sensors|knock|thermo|cvvtsol)$|int_(rail|throttle|maf)$|exh_o2$)/,
+    solid: /^(eng_loom|el_harness|el_batcables|el_ecm)$/, soft: .55,
+    view: { pos: [2.62, 1.62, -.72], target: [1.53, .65, -.03], fit: 1.25, phoneFit: .98 },
+    modes: ['All', 'Ignition', 'Fuel', 'Air', 'Sensors', 'Computer', 'Power', 'Lights'],
+    modeText: ['', 'Each coil has a battery feed, an earth, a trigger wire of its own and one shared wire.', 'All five injectors share one feed. The computer opens each one by earthing its other wire.', 'The throttle needs six wires because it has a motor and position sensors inside.', 'These wires carry tiny signals from the sensors back to the engine computer.', 'These wires link the engine computer to the rest of the car.', 'Feeds from the fuse box, the main earth and the thick alternator cable.', 'The branch along the front panel feeds the headlamps, horns and cooling fan.'],
+    pipes: [], steps: [],
+  },
 };
 
 const VERT = 'varying vec2 vU; varying vec3 vN; varying vec3 vP; void main(){ vU=uv; vec4 p=modelViewMatrix*vec4(position,1.); vP=-p.xyz; vN=normalMatrix*normal; gl_Position=projectionMatrix*p; }';

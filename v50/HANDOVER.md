@@ -1,5 +1,15 @@
 # Current V50 handover
 
+## Checkpoint, 22 December 2026 (later): engine bay wiring
+
+- **js/wiring.js (new)** builds both looms (`eng_loom`, `el_harness`) after the modules load and before `fitToBody()` and `bakeAll()`. Looms are trees of nodes and branches (`N`/`ENGINE`, `B`/`BODY`), devices are in `D`, and `W` lists 138 wires with pins, colours and purpose. Each wire is routed through the tree, sleeve thickness comes from the wires inside, and plugs show their real wire colours.
+- **Flow tab, Wiring mode.** Sleeving comes off, individual wire meshes are built on first use (finer on desktop), and `APP.pick` returns `{wire}`. The info card gives colour, both ends and pins. Eight filters.
+- **Sources.** Pins, colours and splices: Volvo wiring diagram TP 3990202 (S40/V50 2006), engine management five cylinder without turbo, pages 46 and 47. Branch layout: loom drawings on pages 184 and 186. Fuse list: the 2004 edition, TP 3974202. The car is a 2004, so colours could differ. Read for reference only, no page or drawing is in the repository.
+- **Not confirmed.** 15 wires (starter trigger, fan feed, headlamp and horn feeds) are real circuits with no colour read yet. They are drawn black and say so. Pages to read next: 57 cooling fan, 62 power supply, 64 starting, 65 headlamps. The alternator cable route and the alternator end of its data wire are judgements. Bends, clips and lengths are reconstructed.
+- **Corrected.** One knock sensor, not two. The oil pressure switch moved to the front of the block. Added: fuel rail sensor, inlet pressure sensor, vapour valve, oxygen sensor plugs, 41-way connector, earth points.
+- **Checked.** `checkV50()` passes with 336 parts. Full interface test at 390 x 844 passes with no errors. Loom branches were ray tested against every other part; the remaining contacts are plugs meeting their own sensors, the bulkhead seal, the coil branch brushing the cam cover, and the front panel branch touching its cover.
+- **Next.** Dash and door looms, then the run to the back of the car, then the cabin comparison with manual section 8.
+
 ## Checkpoint, 22 December 2026: rebuilt from factory drawings
 
 Branch `claude/v50-improvements`, built on top of `claude/stoic-heisenberg-3fk9zo` (PR #4), so it contains everything in PR #4. Merged to main and live on 22 December 2026 at the owner's request. The owner's standing instruction from that date: put finished, tested V50 updates live as soon as they are ready. Notes below that say to leave work unmerged are superseded. The older sections below describe earlier states of the same files. Where they disagree with this section, this section wins.

@@ -241,6 +241,15 @@ export function initUI(APP) {
     b.append(r);
     if(f.modes)b.append(row(...f.modes.map((m,i)=>btn(m,()=>{flowMode=i;APP.setFlow(view.flow,i);PANELS.flow(b);},flowMode===i?'on':''))));
     b.append(el('p',{class:'lead',text:f.text+(f.modeText?' '+f.modeText[flowMode]:'')}));
+    if(f.wires){
+      b.append(row(btn('Back to the car',()=>{toggleTab(null);go('front34');})));
+      const list=el('div',{class:'wires'});
+      for(const x of APP.wiring.list(flowMode)){
+        const d=el('button',{class:'wire'},[el('i',{style:'background:'+x.css}),el('span',{text:x.label}),el('small',{text:x.colour})]);
+        d.addEventListener('click',()=>{select(APP.wiring.wirePart(x.wire));APP.focusPart(selected);});list.append(d);
+      }
+      b.append(lbl('Every wire'),list,el('p',{class:'note',text:'Pins and colours come from Volvo’s 2006 wiring diagram for this engine, so a 2004 car may differ in places. Bends and lengths are my reconstruction.'}));return;
+    }
     const ol=el('ol',{class:'steps',style:'--c:'+f.color});
     f.steps.forEach(([,name,what,only],i)=>{if(only===undefined||only===flowMode)ol.append(el('li',{value:String(i+1)},[el('b',{text:name}),el('span',{text:what})]));});
     b.append(ol,row(btn('Back to the car',()=>{toggleTab(null);go('front34');})));
@@ -381,7 +390,7 @@ export function initUI(APP) {
   const tour={start:()=>{toggleTab(null);stopAt(0);}};
   $('tour-back').onclick=()=>stopAt(step-1);$('tour-next').onclick=()=>stopAt(step+1);$('tour-end').onclick=reset;
   APP.jobs=jobs;
-  function closeInfo() { $('info').classList.remove('open'); if (selected) APP.setHighlight(selected, false); selected=view.selected=null;labelView(); }
+  function closeInfo() { $('info').classList.remove('open'); if (selected) APP.setHighlight(selected, false); APP.wiring.clear(); selected=view.selected=null;labelView(); }
   $('i-x').addEventListener('click', closeInfo);
   const OPEN = (id) => {
     const m = id.match(/(?:door|window|handle|card)_?(fl|fr|rl|rr)|door(FL|FR|RL|RR)/i);
@@ -393,8 +402,9 @@ export function initUI(APP) {
   };
   function select(p,silent=false) {
     if (selected) APP.setHighlight(selected, false);
+    if(!p.userData.wire)APP.wiring.clear();
     selected=view.selected=p;
-    APP.setHighlight(p, true);
+    if(!p.userData.wire)APP.setHighlight(p, true);
     if(silent)return;
     const u = p.userData;
     $('i-name').textContent = u.name;
@@ -405,6 +415,10 @@ export function initUI(APP) {
     if (u.specs) for (const [k, v] of Object.entries(u.specs)) t.appendChild(el('tr', {}, [el('td', { text: k }), el('td', { text: v })]));
     const a = $('i-acts'); a.innerHTML = '';
     a.appendChild(btn('Zoom to it', () => APP.focusPart(p)));
+    if(u.wire){
+      a.appendChild(btn('Show all wires',()=>{closeInfo();APP.setView('flow_wiring');}));
+      $('info').classList.add('open');if(openTab)toggleTab(null);labelView();return;
+    }
     const ok = OPEN(u.id);
     if (ok) a.appendChild(btn(state.doorTarget[ok] > 0.5 ? 'Close' : 'Open', (e) => { state.doorTarget[ok] = state.doorTarget[ok] > 0.5 ? 0 : 1; e.target.textContent = state.doorTarget[ok] > 0.5 ? 'Close' : 'Open'; }));
     a.appendChild(btn(u.removed ? 'Refit' : 'Remove', (e) => { APP.removePart(p, !u.removed); e.target.textContent = u.removed ? 'Refit' : 'Remove'; if (u.removed) toast(u.name + ' removed. Tap Refit or use Parts to put it back.'); }));
@@ -425,7 +439,8 @@ export function initUI(APP) {
     down = null;
     if (moved > 7 || dt > 600) return;
     const h = APP.pick(e.clientX, e.clientY);
-    if (h) { select(h.part); if (lastTap && performance.now() - lastTap.t < 350 && lastTap.p === h.part) APP.focusPart(h.part); lastTap = { t: performance.now(), p: h.part }; }
+    if (h?.wire) select(APP.wiring.wirePart(h.wire));
+    else if (h) { select(h.part); if (lastTap && performance.now() - lastTap.t < 350 && lastTap.p === h.part) APP.focusPart(h.part); lastTap = { t: performance.now(), p: h.part }; }
     else closeInfo();
   });
   let lastTap = null;
@@ -435,7 +450,7 @@ export function initUI(APP) {
     clearTimeout(hoverT);
     hoverT = setTimeout(() => {
       const h = APP.pick(e.clientX, e.clientY);
-      if (h) { tip.textContent = h.part.userData.name; tip.style.display = 'block'; tip.style.left = e.clientX + 14 + 'px'; tip.style.top = e.clientY + 12 + 'px'; canvas.style.cursor = 'pointer'; }
+      if (h) { tip.textContent = h.wire ? APP.wiring.label(h.wire) : h.part.userData.name; tip.style.display = 'block'; tip.style.left = e.clientX + 14 + 'px'; tip.style.top = e.clientY + 12 + 'px'; canvas.style.cursor = 'pointer'; }
       else { tip.style.display = 'none'; canvas.style.cursor = 'grab'; }
     }, 60);
   });

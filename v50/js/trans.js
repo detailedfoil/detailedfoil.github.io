@@ -222,7 +222,7 @@ export function buildTrans({root, PT, E}) {
   hexAt(shifter,M.steelDark,[1.2720,.5640,-.3980],V(0,1,0),.0100,.0100,.004); // breather plug
   // reversing light switch with its plug and lead
   cyl(shifter,al,.0125,.0135,.010,'x',1.3300,.5420,-.3860,14);nut(shifter,M.steel,.0115,.012,'x',1.3400,.5420,-.3860);cyl(shifter,M.plastic,.0085,.0085,.018,'x',1.3540,.5420,-.3860,14);rbx(shifter,M.plastic,.022,.015,.017,.003,1.3720,.5420,-.3860);
-  tube(shifter,M.wire,[[1.3820,.5420,-.3860],[1.3980,.5380,-.3820],[1.4020,.5260,-.3500],[1.3980,.5260,-.3100],[1.3700,.5400,-.2700]],.0026,16,5);
+  tube(shifter,M.wire,[[1.3820,.5420,-.3860],[1.3980,.5425,-.3865],[1.4120,.5490,-.3890],[1.4240,.5555,-.3910]],.0026,10,5); // joins the engine loom
   // gear engaging lever: shaft, weight and arm with the cable pin
   const arm=dyn(grp(shifter,sx,.578,sz));
   cyl(arm,M.steel,.0070,.0070,.030,'y',0,-.012,0,14);lathe(arm,M.steelDark,[[.0005,-.0040],[.0190,-.0040],[.0205,-.0020],[.0205,.0170],[.0190,.0190],[.0110,.0190],[.0100,.0165],[.0005,.0165]],'y',0,0,0,26);
