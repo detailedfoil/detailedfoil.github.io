@@ -98,7 +98,6 @@ export function hullOfCircles(circles, seg = 48) {
   hi.pop(); lo.pop();
   return lo.concat(hi);
 }
-const rotZ = (pts, a) => pts.map(([x, y]) => [x * Math.cos(a) - y * Math.sin(a), x * Math.sin(a) + y * Math.cos(a)]);
 
 // ---------------------------------------------------------------- casting and moulding helpers
 const v3sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
@@ -710,8 +709,7 @@ function buildOutside(PT) {
     const x = MX + s * 0.0760; cast(mt, al, shape(hullOfCircles([[x, -(MZ + 0.0300), 0.0140], [MX + s * 0.0320, -(MZ + 0.0080), 0.0230]], 18)), 0.0100, 'y', 0, 0.2560, 0); hex(mt, M.steel, 0.0068, 0.0110, 'y', x, 0.2640, MZ + 0.0300);
   }
   const strap = [[-0.0880, 0.2612], [-0.0640, 0.2612], [-0.0600, 0.2660], [-0.0540, 0.3220], [-0.0460, 0.3300], [0.0460, 0.3300], [0.0540, 0.3220], [0.0600, 0.2660], [0.0640, 0.2612], [0.0880, 0.2612]];
-  const st0 = cast(mt, S, shape([...strap, ...strap.map(([x, y]) => [x * 0.955, y + (Math.abs(x) > 0.062 ? 0.0032 : 0.0038)]).reverse()]), 0.0300, 'z', MX, 0, MZ + 0.0290);
-  void st0;
+  cast(mt, S, shape([...strap, ...strap.map(([x, y]) => [x * 0.955, y + (Math.abs(x) > 0.062 ? 0.0032 : 0.0038)]).reverse()]), 0.0300, 'z', MX, 0, MZ + 0.0290);
   // ===== lower torque rod
   const tr = part('eng_torquerod', 'Lower torque rod', 'engine', 'Stops the engine rocking backwards and forwards under acceleration and braking. It links the bottom of the engine to the front subframe.', PT, { explode: V(-0.15, -0.05, 0) });
   tube(tr, S, [[-0.09, -0.04, 0.0], [-0.14, -0.08, -0.02], [-0.22, -0.14, -0.04]], 0.012, 10, 8);
