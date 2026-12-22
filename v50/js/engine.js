@@ -579,18 +579,215 @@ function buildAccessories(PT, anim) {
   const plate = (pts, w, x, h = []) => extrude(br, M.aluCut, shape(pts.map(([z, y]) => [-z, y]), h), w, 'x', x, 0, 0); // seen from the front: z to the left
   plate(roundPoly([[0.262, 0.262], [0.130, 0.262], [0.150, 0.150], [0.175, 0.118], [0.216, 0.118], [0.240, 0.150]], 3, 0.014), 0.010, 0.0900);
   plate([[0.216, 0.135], [0.175, 0.135], [0.175, 0.050], [0.216, 0.050]], 0.012, 0.0960);
-  plate(roundPoly([[0.280, 0.060], [0.112, 0.060], [0.088, -0.045], [0.088, -0.100], [0.280, -0.128]], 3, 0.010), 0.009, 0.1080);
-  for (const z of [0.270, 0.196, 0.110]) box(br, M.aluCut, 0.022, 0.130, 0.006, 0.121, -0.028, z); for (const y of [0.050, -0.022, -0.088]) box(br, M.aluCut, 0.018, 0.006, 0.176, 0.119, y, 0.186);
-  box(br, M.aluCut, 0.022, 0.006, 0.200, 0.119, -0.030, 0.186, 0.62, 0, 0); box(br, M.aluCut, 0.022, 0.006, 0.200, 0.119, -0.030, 0.186, -0.62, 0, 0);
+  plate(roundPoly([[0.280, 0.026], [0.214, 0.026], [0.202, 0.060], [0.112, 0.060], [0.088, -0.045], [0.088, -0.100], [0.280, -0.128]], 3, 0.010), 0.009, 0.1080);
+  for (const z of [0.270, 0.196, 0.110]) box(br, M.aluCut, 0.022, 0.110, 0.006, 0.121, -0.036, z); box(br, M.aluCut, 0.018, 0.006, 0.090, 0.119, 0.050, 0.152); for (const y of [-0.022, -0.088]) box(br, M.aluCut, 0.018, 0.006, 0.176, 0.119, y, 0.186);
+  box(br, M.aluCut, 0.022, 0.006, 0.200, 0.119, -0.042, 0.186, 0.46, 0, 0); box(br, M.aluCut, 0.022, 0.006, 0.200, 0.119, -0.042, 0.186, -0.46, 0, 0);
   for (const [y, z] of [[0.267, 0.196], [0.165, 0.196]]) for (const dz of [0.040, -0.040]) { rbox(br, M.aluCut, 0.062, 0.022, 0.014, 0.003, 0.122, y, z + 0.028 + dz * 0.62); }
   for (const [z, y] of [[0.248, 0.246], [0.146, 0.246], [0.196, 0.134]]) { cyl(br, M.aluCut, 0.0105, 0.0120, 0.010, 'x', 0.0970, y, z, 14); hex(br, S, 0.0052, 0.0080, 'x', 0.1018, y, z); }
-  for (const [z, y] of [[0.266, 0.044], [0.124, 0.044], [0.266, -0.106], [0.104, -0.080]]) { cyl(br, M.aluCut, 0.0100, 0.0110, 0.012, 'x', 0.1170, y, z, 14); hex(br, S, 0.0052, 0.0080, 'x', 0.1228, y, z); }
+  for (const [z, y] of [[0.266, 0.008], [0.124, 0.044], [0.266, -0.106], [0.104, -0.080]]) { cyl(br, M.aluCut, 0.0100, 0.0110, 0.012, 'x', 0.1170, y, z, 14); hex(br, S, 0.0052, 0.0080, 'x', 0.1228, y, z); }
   // stubs from the bracket to the two tensioner pivots
   cyl(br, M.aluCut, 0.0130, 0.0170, 0.060, 'z', p1[0], p1[1], 0.2930, 16); rbox(br, M.aluCut, 0.060, 0.026, 0.022, 0.004, 0.1360, p1[1], 0.2660);
   cyl(br, M.aluCut, 0.0130, 0.0160, 0.020, 'z', p2[0], p2[1], 0.2730, 16); rbox(br, M.aluCut, 0.036, 0.030, 0.020, 0.004, 0.1100, p2[1], 0.2580);
   const g1 = CR0.r / ac.r;
   anim.pulleys.push({ m: dm, k: -1 }, { m: acPul, k: -g1 }, { m: altPul, k: -CR0.r / alt.r }, { m: r1, k: CR0.r / (t1.r + T) }, { m: r2, k: CR0.r / (t2.r + T) });
   for (const g of [dm, acPul, altPul, r1, r2]) bake(g);
+}
+
+// ---------------------------------------------------------------- outside of the castings
+// Rib and boss layout follows the factory pictures; sizes are reconstructed around the model's internals.
+const STATIONS = Array.from({ length: 11 }, (_, i) => 0.2275 - i * 0.0455); // at and midway between the main bearings
+function dressBlock(blk) {
+  const { CYLZ, BZ0, BZ1, DECK } = E, alu = M.aluCut, SB = M.steelDarkCut, L = BZ1 - BZ0;
+  // inner wall of the water jacket round the joined cylinders, and the jacket floor
+  const chain = (r) => { const h = Math.acos(0.0455 / r), out = []; for (const s of [1, -1]) for (let k = 0; k < 5; k++) { const c = s > 0 ? CYLZ[4 - k] : CYLZ[k], a0 = k === 0 ? -Math.PI / 2 : -Math.PI / 2 + h, a1 = k === 4 ? Math.PI / 2 : Math.PI / 2 - h; for (let i = 0; i <= 7; i++) { const a = lerp(a0, a1, i / 7); out.push([s * Math.cos(a) * r, -(c + s * Math.sin(a) * r)]); } } return out; };
+  extrude(blk, alu, shape(chain(0.0522), [chain(0.0477)]), 0.110, 'y', 0, 0.162, 0);
+  extrude(blk, alu, shape([[-0.066, -0.265], [0.066, -0.265], [0.066, 0.265], [-0.066, 0.265]], [chain(0.0478)]), 0.006, 'y', 0, 0.107, 0);
+  const web = [[0.068, 0.2145], [0.0800, 0.2145], [0.0800, 0.108], [0.1035, 0.036], [0.1035, 0.004], [0.094, 0.004], [0.094, 0.030], [0.068, 0.100]];
+  for (const s of [1, -1]) {
+    STATIONS.forEach((z, i) => extrude(blk, alu, shape(s > 0 ? web : mirrored(web)), i % 2 ? 0.0040 : 0.0075, 'z', 0, 0, z));
+    for (const [x, y, h, w] of [[0.0755, 0.2185, 0.0125, 0.012], [0.0750, 0.166, 0.0045, 0.009], [0.0750, 0.128, 0.0045, 0.009]]) box(blk, alu, w, h, L - 0.004, s * x, y, 0);
+    box(blk, alu, 0.0140, 0.0100, L - 0.004, s * 0.0985, 0.0060, 0); box(blk, alu, 0.006, 0.012, L - 0.004, s * 0.0865, 0.068, 0, 0, 0, s * 0.35);
+    // head bolt columns and bosses
+    for (const z of [0.1365, 0.0455, -0.0455, -0.1365]) cyl(blk, alu, 0.0085, 0.0085, 0.108, 'y', s * 0.0735, 0.160, z, 8);
+    for (const [y, z] of [[0.146, 0.0230], [0.146, -0.0680], [0.186, -0.1600], [0.050, -0.0230], [0.050, 0.0680], [0.090, -0.2080]]) { const x = y > 0.1 ? 0.079 : y > 0.06 ? 0.080 : 0.097; ring(blk, alu, 0.0038, 0.0088, 0.016, 'x', s * x, y, z, 10); }
+    // core plugs pressed into the water jacket
+    for (const z of s > 0 ? [-0.1130] : [0.1130, 0.0230, -0.1130]) { ring(blk, alu, 0.0145, 0.0185, 0.008, 'x', s * 0.0750, 0.188 - (s > 0 ? 0.040 : 0), z, 18); cyl(blk, SB, 0.0146, 0.0146, 0.004, 'x', s * 0.0745, 0.188 - (s > 0 ? 0.040 : 0), z, 18); }
+  }
+  // timing face: rib grid on the open front half
+  for (const x of [0.042, 0.066]) box(blk, alu, 0.0045, 0.140, 0.0050, x, 0.145, BZ1 + 0.0027);
+  for (const y of [0.080, 0.112, 0.146, 0.212]) box(blk, alu, 0.0340, 0.0045, 0.0050, 0.055, y, BZ1 + 0.0027);
+  // coolant inlet for the lower radiator hose (stub end shared with bay.js)
+  lathe(blk, alu, [[0.0150, 0.120], [0.0182, 0.120], [0.0190, 0.1175], [0.0190, 0.1150], [0.0178, 0.1130], [0.0178, 0.0980], [0.0270, 0.0970], [0.0270, 0.0800], [0.0150, 0.0800], [0.0150, 0.1200]], 'x', 0, 0.060, 0.240, 22);
+  // water pump volute cast on the rear corner
+  const VX = TP.wp.x, VY = TP.wp.y;
+  cast(blk, alu, shape(hullOfCircles([[VX, VY, 0.0465], [VX + 0.034, VY + 0.034, 0.012], [VX + 0.034, VY - 0.040, 0.012]], 26)), 0.046, 'z', 0, 0, BZ1 - 0.0235);
+  cyl(blk, alu, 0.028, 0.040, 0.018, 'z', VX, VY, BZ1 - 0.0550, 22, false, Math.PI, 0, 0);
+  // flared flange for the gearbox, with its bolt lugs and webs
+  const fl = [...circlePts(0, 0, 0.1640, 25, 0, Math.PI), [-0.1640, 0], [-0.0960, 0], ...circlePts(0, 0, 0.0960, 13, Math.PI, 0).slice(1), [0.0960, 0]];
+  cast(blk, alu, shape(fl), 0.0110, 'z', 0, 0, BZ0 + 0.0075);
+  for (const a of [12, 40, 66, 114, 140, 168]) { const c = Math.cos(a * D2R), q = Math.sin(a * D2R); cyl(blk, alu, 0.0110, 0.0100, 0.022, 'z', c * 0.1650, q * 0.1650, BZ0 + 0.0125, 12); hex(blk, SB, 0.0055, 0.0085, 'z', c * 0.1650, q * 0.1650, BZ0 + 0.0235); }
+  for (const s of [1, -1]) for (const [y, x0, x1, len] of [[0.020, 0.098, 0.155, 0.075], [0.075, 0.080, 0.140, 0.085], [0.120, 0.074, 0.105, 0.060]]) {
+    const g = extrude(blk, alu, shape([[s * x0, 0], [s * x1, 0], [s * x0, len]].map(([a, b]) => [a, -b])), 0.005, 'y', 0, y, BZ0 + 0.012); g.updateMatrix();
+  }
+}
+function dressBedplate(bed) {
+  const { BZ0, BZ1 } = E, alu = M.aluCut, L = BZ1 - BZ0, web = [[0.093, -0.004], [0.1045, -0.004], [0.1035, -0.060], [0.090, -0.060]];
+  for (const s of [1, -1]) {
+    STATIONS.forEach((z, i) => extrude(bed, alu, shape(s > 0 ? web : mirrored(web)), i % 2 ? 0.0040 : 0.0070, 'z', 0, 0, z));
+    box(bed, alu, 0.0140, 0.0085, L - 0.004, s * 0.0985, -0.0046, 0); box(bed, alu, 0.0150, 0.0080, L - 0.004, s * 0.0985, -0.0608, 0); box(bed, alu, 0.0080, 0.0040, L - 0.004, s * 0.0985, -0.0320, 0);
+    for (let i = 0; i < 6; i++) { const z = 0.2050 - i * 0.0820; cyl(bed, alu, 0.0075, 0.0085, 0.046, 'y', s * 0.1005, -0.0310, z, 8); }
+    for (const [y, z] of [[-0.032, 0.1600], [-0.032, -0.0880]]) { rbox(bed, alu, 0.0120, 0.0300, 0.0420, 0.004, s * 0.1015, y, z); for (const d of [-0.011, 0.011]) cyl(bed, M.steelDarkCut, 0.0036, 0.0036, 0.0010, 'x', s * 0.1078, y, z + d, 8); }
+    // lower part of the gearbox flange
+    const fl = [[0.0960, 0], [0.1640, 0], [0.1610, -0.0300], [0.1510, -0.0640], [0.0960, -0.0640]];
+    extrude(bed, alu, shape(s > 0 ? fl.reverse() : mirrored(fl)), 0.0110, 'z', 0, 0, BZ0 + 0.0075);
+  }
+}
+function buildSump(PT) {
+  const { BZ0, BZ1 } = E, alu = M.aluCut, SB = M.steelDarkCut, L = BZ1 - BZ0;
+  const sump = part('eng_sump', 'Oil sump', 'engine',
+    'Ribbed aluminium pan that closes the bottom of the engine and holds the oil. The deep middle section keeps the pickup covered when you corner, and the drain plug is on the back face.', PT,
+    { explode: V(0, -0.26, 0), specs: { 'Oil capacity': 'about 5.5 to 5.8 litres with filter', Grade: '5W-30', 'Bolts in the factory picture': '29' } });
+  const out = [[0.0975, -0.0650], [0.0970, -0.1120], [0.0940, -0.1230], [0.0850, -0.1290], [0.0820, -0.1760], [0.0720, -0.1900]], inn = [[0.0665, -0.1840], [0.0768, -0.1740], [0.0798, -0.1245], [0.0895, -0.1180], [0.0915, -0.1100], [0.0915, -0.0650]];
+  extrude(sump, alu, shape([...out, ...mirrored(out), ...mirrored(inn), ...inn]), L - 0.010, 'z', 0, 0, 0);
+  for (const z of [BZ1 - 0.0040, BZ0 + 0.0040]) extrude(sump, alu, shape([...out, ...mirrored(out)]), 0.0078, 'z', 0, 0, z);
+  extrude(sump, alu, shape([[-0.107, -BZ1], [0.107, -BZ1], [0.107, -BZ0], [-0.107, -BZ0]], [[[-0.0915, -0.268], [0.0915, -0.268], [0.0915, 0.268], [-0.0915, 0.268]]]), 0.0085, 'y', 0, -0.0698, 0);
+  for (const s of [1, -1]) {
+    for (let i = 0; i < 11; i++) { const z = 0.255 - i * 0.051; cyl(sump, alu, 0.0082, 0.0082, 0.0140, 'y', s * 0.1030, -0.0715, z, 10); hex(sump, SB, 0.0036, 0.0065, '-y', s * 0.1030, -0.0785, z); }
+    // flutes down the sides and cooling ribs below the step
+    for (let i = 0; i < 9; i++) { const z = 0.224 - i * 0.056; if (s < 0 && z > 0.05 && z < 0.21) continue; cyl(sump, alu, 0.0105, 0.0125, 0.0500, 'y', s * 0.0925, -0.0990, z, 10); }
+    for (let i = 0; i < 12; i++) box(sump, alu, 0.0100, 0.0500, 0.0040, s * 0.0845, -0.1520, 0.242 - i * 0.044);
+  }
+  for (let i = 0; i < 7; i++) box(sump, alu, 0.0040, 0.0070, L - 0.040, -0.0600 + i * 0.0200, -0.1930, 0);
+  for (const z of [0.180, 0.060, -0.060, -0.180]) box(sump, alu, 0.1360, 0.0060, 0.0040, 0, -0.1925, z);
+  // drain plug on the rear face
+  cyl(sump, alu, 0.0160, 0.0180, 0.012, 'x', -0.1000, -0.1050, -0.0560, 18, false, 0, 0, Math.PI); hex(sump, M.brass, 0.0088, 0.0110, '-x', -0.1060, -0.1050, -0.0560);
+  addMesh(sump, new THREE.BoxGeometry(0.150, 0.046, 0.53), M.oil, 0, -0.157, 0);
+  // pickup: along the back, then across to the strainer over the deepest point
+  tube(sump, SB, [[-0.050, -0.0745, 0.262], [-0.0640, -0.0765, 0.215], [-0.0660, -0.0790, 0.110], [-0.0520, -0.0950, 0.060], [-0.0180, -0.1350, 0.020], [0, -0.1480, 0.0100]], 0.0085, 26, 9);
+  lathe(sump, SB, [[0.0085, -0.1420], [0.0110, -0.1520], [0.0300, -0.1620], [0.0320, -0.1690], [0.0300, -0.1690], [0.0280, -0.1640], [0, -0.1640]], 'y', 0, 0, 0.0100, 22);
+  box(sump, SB, 0.0040, 0.0140, 0.0220, -0.0760, -0.0760, 0.150);
+
+  const oc = part('eng_oilcooler', 'Engine oil cooler', 'engine', 'Stack of thin aluminium plates bolted to the back of the sump. Engine oil flows through one set of passages and coolant through the other, which steadies the oil temperature.', PT, { explode: V(-0.22, -0.18, 0.05), specs: { Fixings: 'Four bolts' } });
+  const face = (g) => roundPoly([[-0.190 - g, -0.123 - g], [-0.072 + g, -0.123 - g], [-0.072 + g, -0.052 + g], [-0.190 - g, -0.052 + g]], 3, 0.013); // z, y seen from the front
+  cast(oc, M.alu, shape(face(0)), 0.0230, 'x', -0.1155, 0, 0);
+  for (let i = 0; i < 4; i++) cast(oc, M.alu, shape(face(0.0025)), 0.0026, 'x', -0.1065 - i * 0.0056, 0, 0);
+  for (const [y, z] of [[-0.123, 0.192], [-0.123, 0.070], [-0.082, 0.197], [-0.082, 0.065]]) { cyl(oc, M.alu, 0.0085, 0.0085, 0.0100, 'x', -0.1030, y, z, 12); hex(oc, M.steelDark, 0.0040, 0.0065, '-x', -0.1080, y, z); }
+  for (const z of [0.172, 0.090]) { cyl(oc, M.alu, 0.0110, 0.0130, 0.0040, 'x', -0.1290, -0.0680, z, 16); cyl(oc, M.alu, 0.0085, 0.0085, 0.0100, 'x', -0.1340, -0.0680, z, 14); }
+  return sump;
+}
+function dressHead(head) {
+  const { CYLZ, BZ0, BZ1, HY0, CAMY } = E, alu = M.aluCut, SB = M.steelDarkCut, L = BZ1 - BZ0;
+  for (const s of [1, -1]) {
+    box(head, alu, 0.0080, 0.0100, L - 0.002, s * 0.1230, 0.3408, 0); box(head, alu, 0.0060, 0.0090, L - 0.002, s * 0.1215, HY0 + 0.0046, 0);
+    for (let i = 0; i < 11; i++) box(head, alu, 0.0060, 0.0300, 0.0045, s * 0.1215, 0.3240, STATIONS[i]);
+    for (const z of [0.2560, 0.1365, 0.0455, -0.0455, -0.1365, -0.2560]) cyl(head, alu, 0.0078, 0.0060, 0.0380, 'y', s * 0.1195, 0.3270, z, 8);
+    if (s < 0) for (const z of CYLZ) { const q = circlePts(-z, 0, 1, 16).map(([a, b]) => [-z + (a + z) * 0.0270, 0.2850 + b * 0.0190]); extrude(head, alu, shape(q, [q.map(([a, b]) => [-z + (a + z) * 0.80, 0.2850 + (b - 0.2850) * 0.76])]), 0.0040, 'x', -0.1235, 0, 0); }
+  }
+  for (const [x, y] of [[-0.040, 0.300], [0.042, 0.280]]) { ring(head, alu, 0.0160, 0.0195, 0.0040, 'z', x, y, BZ0 - 0.0018, 20); cyl(head, SB, 0.0160, 0.0160, 0.0020, 'z', x, y, BZ0 - 0.0010, 20); }
+}
+
+// ---------------------------------------------------------------- engine mount, filter, thermostat, starter, pipes, exhaust
+function buildOutside(PT) {
+  const { BZ0, BZ1 } = E, S = M.steelDark, al = M.aluCut;
+  // ===== bracket on the timing end that the mount bolts to
+  const mb = part('eng_mountbracket', 'Engine mount bracket', 'engine', 'Strong aluminium casting bolted to the timing belt end of the engine. The belt runs past it, and it pokes out through the belt cover so the engine mount can bolt on.', PT, { explode: V(0, 0.02, 0.30), specs: { Fixings: 'Three bolts to the engine' } });
+  cast(mb, al, shape(hullOfCircles([[0, 0.3020, 0.0110], [-0.0300, 0.2220, 0.0110], [0.0310, 0.2220, 0.0110]], 16)), 0.0100, 'z', 0, 0, BZ1 + 0.0055);
+  cast(mb, al, shape(roundPoly([[0.0050, 0.2900], [0.0300, 0.2300], [0.0600, 0.2560], [0.0900, 0.2860], [0.1500, 0.2870], [0.1500, 0.3080], [0.0950, 0.3130], [0.0420, 0.2820]], 3, 0.008)), 0.0085, 'z', 0, 0, BZ1 + 0.0048);
+  cast(mb, al, shape(roundPoly([[-0.0200, 0.2360], [0.0220, 0.2360], [0.0170, 0.2850], [-0.0150, 0.2850]], 3, 0.005)), 0.0690, 'z', 0, 0, BZ1 + 0.0390);
+  rbox(mb, al, 0.0370, 0.0145, 0.0740, 0.004, 0.1620, 0.2930, BZ1 + 0.0380);
+  for (const [x, y] of [[0, 0.3020], [-0.0300, 0.2220], [0.0310, 0.2220]]) { cyl(mb, al, 0.0095, 0.0110, 0.0040, 'z', x, y, BZ1 + 0.0120, 14); hex(mb, S, 0.0060, 0.0090, 'z', x, y, BZ1 + 0.0140); }
+  // lifting eye at the front corner
+  cast(mb, S, shape(hullOfCircles([[0.1780, 0.3560, 0.0130], [0.1730, 0.2990, 0.0090]], 18), [circlePts(0.1780, 0.3560, 0.0065, 14)]), 0.0050, 'z', 0, 0, BZ1 + 0.0010);
+  // ===== the mount itself: fluid-filled rubber in an aluminium body with a pressed strap over it
+  const mt = part('eng_mountR', 'Right engine mount', 'engine', 'Fluid-filled rubber mount that carries the timing belt end of the engine from the inner wing. It soaks up vibration, and the engine has to be held up another way before you undo it for a belt change.', PT, { explode: V(0, 0.12, 0.52), specs: { Fixings: 'Two bolts to the engine, two to the body' } });
+  const MX = 0.0780, MZ = 0.4200;
+  lathe(mt, al, [[0, 0.2420], [0.0400, 0.2420], [0.0460, 0.2480], [0.0470, 0.2960], [0.0440, 0.3020], [0.0380, 0.3030]], 'y', MX, 0, MZ, 32);
+  lathe(mt, M.rubber, [[0.0385, 0.3020], [0.0360, 0.3055], [0.0250, 0.3060], [0.0210, 0.3150], [0.0130, 0.3220], [0, 0.3245]], 'y', MX, 0, MZ, 28);
+  for (const [x, y] of [[0.0010, 0.2895], [0.1620, 0.3045]]) { // arms to the engine bracket
+    cast(mt, al, shape(hullOfCircles([[x, -0.3340, 0.0125], [MX + Math.sign(x - MX) * 0.0300, -(MZ - 0.0220), 0.0200]], 18)), 0.0080, 'y', 0, y + 0.0004, 0); hex(mt, M.steel, 0.0068, 0.0110, 'y', x, y + 0.0044, 0.3340);
+  }
+  for (const s of [1, -1]) { // ears to the body
+    const x = MX + s * 0.0760; cast(mt, al, shape(hullOfCircles([[x, -(MZ + 0.0300), 0.0140], [MX + s * 0.0320, -(MZ + 0.0080), 0.0230]], 18)), 0.0100, 'y', 0, 0.2560, 0); hex(mt, M.steel, 0.0068, 0.0110, 'y', x, 0.2640, MZ + 0.0300);
+  }
+  const strap = [[-0.0880, 0.2612], [-0.0640, 0.2612], [-0.0600, 0.2660], [-0.0540, 0.3220], [-0.0460, 0.3300], [0.0460, 0.3300], [0.0540, 0.3220], [0.0600, 0.2660], [0.0640, 0.2612], [0.0880, 0.2612]];
+  const st0 = cast(mt, S, shape([...strap, ...strap.map(([x, y]) => [x * 0.955, y + (Math.abs(x) > 0.062 ? 0.0032 : 0.0038)]).reverse()]), 0.0300, 'z', MX, 0, MZ + 0.0290);
+  void st0;
+  // ===== lower torque rod
+  const tr = part('eng_torquerod', 'Lower torque rod', 'engine', 'Stops the engine rocking backwards and forwards under acceleration and braking. It links the bottom of the engine to the front subframe.', PT, { explode: V(-0.15, -0.05, 0) });
+  tube(tr, S, [[-0.09, -0.04, 0.0], [-0.14, -0.08, -0.02], [-0.22, -0.14, -0.04]], 0.012, 10, 8);
+  ring(tr, M.rubber, 0.006, 0.022, 0.03, 'z', -0.235, -0.15, -0.04, 18); ring(tr, M.rubber, 0.006, 0.018, 0.03, 'z', -0.112, -0.050, 0.0, 16); box(tr, al, 0.024, 0.040, 0.050, -0.110, -0.036, 0);
+
+  // ===== oil filter housing and oil trap
+  const of = part('eng_oilfilter', 'Oil filter housing', 'engine', 'Upright aluminium housing on the front of the engine. Unscrew the black cap from above to change the paper filter element inside, so there is no throwaway can. It is renewed at every oil service.', PT, { explode: V(0.24, 0.02, 0), specs: { Element: 'Replaceable paper cartridge' } });
+  const FX = 0.170, FZ = 0.050;
+  lathe(of, M.alu, [[0, 0.058], [0.0240, 0.060], [0.0290, 0.072], [0.0300, 0.112], [0.0340, 0.120], [0.0350, 0.158], [0.0385, 0.162], [0.0385, 0.186], [0.0300, 0.186]], 'y', FX, 0, FZ, 30);
+  lathe(of, M.plastic, [[0.0395, 0.1865], [0.0410, 0.1880], [0.0410, 0.1930], [0.0390, 0.1960], [0.0375, 0.2080], [0.0310, 0.2170], [0.0190, 0.2210], [0, 0.2210]], 'y', FX, 0, FZ, 30);
+  addMesh(of, hexGeo(0.0125, 0.0175), M.plastic, FX, 0.2195, FZ);
+  for (let i = 0; i < 12; i++) { const a = (i / 12) * Math.PI * 2; box(of, M.plastic, 0.0030, 0.0100, 0.0030, FX + Math.cos(a) * 0.0385, 0.2020, FZ + Math.sin(a) * 0.0385, 0, -a, 0); }
+  extrude(of, M.alu, shape(roundPoly([[-0.092, 0.150], [-0.016, 0.150], [-0.004, 0.066], [0.004, 0.004], [-0.092, 0.004]], 3, 0.010)), 0.010, 'x', 0.1140, 0, 0);
+  for (const [y, z, h] of [[0.140, 0.050, 0.030], [0.085, 0.050, 0.050], [0.030, 0.050, 0.036]]) rbox(of, M.alu, 0.042, h, 0.022, 0.004, 0.1330, y, z);
+  cyl(of, M.alu, 0.0110, 0.0130, 0.075, 'y', 0.1380, 0.040, 0.012, 14); cyl(of, M.alu, 0.0080, 0.0080, 0.026, 'x', 0.2080, 0.142, 0.050, 12);
+  for (const [y, z] of [[0.013, 0.082], [0.013, 0.006], [0.138, 0.084], [0.138, 0.026]]) hex(of, S, 0.0045, 0.0075, 'x', 0.1190, y, z);
+  const ot = part('eng_oiltrap', 'Crankcase breather oil trap', 'engine', 'Plastic box beside the oil filter that separates oil mist from the gases leaking past the piston rings. The oil drains back to the sump and the gases go into the inlet manifold. If it clogs, pressure builds up and pushes oil past the seals.', PT, { explode: V(0.20, 0.02, -0.12) });
+  const tb = [[0.052, 0.60, 0.0165, 0.0130], [0.058, 0.85, 0.0200, 0.0160], [0.120, 1, 0.0225, 0.0190], [0.176, 1, 0.0260, 0.0215], [0.182, 1, 0.0285, 0.0240], [0.189, 1, 0.0285, 0.0240], [0.193, 0.94, 0.0260, 0.0215]];
+  skin(ot, M.plastic, tb.map(([y, k, a, b]) => sup(a * k, b * k, 5, 20).map(([u, v]) => [0.1420 + (y - 0.05) * 0.06 + u, y, -0.0260 + v])), { caps: 3 });
+  for (let i = 0; i < 3; i++) box(ot, M.plastic, 0.0020, 0.060, 0.0030, 0.1700, 0.140, -0.036 + i * 0.010);
+  cyl(ot, M.plastic, 0.0130, 0.0140, 0.020, 'y', 0.1480, 0.202, -0.0290, 16);
+  tube(ot, M.hose, [[0.1480, 0.206, -0.0290], [0.1480, 0.228, -0.0320], [0.1500, 0.252, -0.0430], [0.1520, 0.286, -0.0460]], 0.0125, 14, 10); torus(ot, S, 0.0134, 0.0018, 'y', 0.1480, 0.2100, -0.0290, 16, 5);
+  tube(ot, M.hose, [[0.1440, 0.056, -0.0260], [0.1430, 0.030, -0.0280], [0.1240, 0.012, -0.0300], [0.1040, 0.008, -0.0300]], 0.0080, 10, 8);
+
+  // ===== dipstick: from the crankcase, round the front of the filter, up beside the first runner
+  const ds = part('eng_dipstick', 'Dipstick and tube', 'engine', 'Pull it out, wipe it, push it back and pull it again to read the oil level between the min and max marks. The yellow handle sits in front of the inlet manifold.', PT, { explode: V(0.22, 0.20, 0.02) });
+  tube(ds, S, [[0.104, -0.050, -0.062], [0.118, -0.012, -0.060], [0.178, 0.030, -0.034], [0.219, 0.078, 0.018], [0.222, 0.128, 0.070], [0.226, 0.190, 0.106], [0.243, 0.270, 0.119], [0.2620, 0.345, 0.122]], 0.0048, 44, 7);
+  cyl(ds, M.yellow, 0.0068, 0.0060, 0.020, 'y', 0.2640, 0.354, 0.122, 12, false, 0, 0, -0.22); torus(ds, M.yellow, 0.0125, 0.0034, 'x', 0.2690, 0.3765, 0.122, 20, 7); cyl(ds, S, 0.0085, 0.0085, 0.010, 'y', 0.1050, -0.048, -0.062, 10);
+
+  // ===== thermostat housing: local y runs out along the hose stub
+  const th = part('eng_thermo', 'Thermostat housing', 'cooling', 'The thermostat inside stays shut while the engine warms up, then opens at about 90 degrees C to let coolant out to the radiator. The big stub takes the top radiator hose.', PT, { explode: V(0.20, 0.03, -0.12) });
+  const d = v3nrm([0.68, -0.18, -0.71]), tg = plane(th, [0.180, 0.200, -0.190], [d[2], 0, -d[0]], d), P = M.plastic;
+  lathe(tg, P, [[0.0150, 0], [0.0180, 0], [0.0190, -0.0020], [0.0190, -0.0050], [0.0175, -0.0070], [0.0175, -0.0240], [0.0230, -0.0300], [0.0300, -0.0360], [0.0300, -0.0480], [0.0275, -0.0500], [0.0250, -0.0700], [0.0150, -0.0820], [0, -0.0830]], 'y', 0, 0, 0, 26);
+  lathe(tg, M.iron, [[0.0150, 0], [0.0150, -0.0200], [0, -0.0200]], 'y', 0, 0, 0, 18);
+  cast(tg, P, shape(hullOfCircles([[0, 0, 0.0305], ...[90, 210, 330].map((a) => [Math.cos(a * D2R) * 0.0345, Math.sin(a * D2R) * 0.0345, 0.0070])], 20)), 0.0110, 'y', 0, -0.0415, 0);
+  for (const a of [90, 210, 330]) hex(tg, M.steel, 0.0036, 0.0060, 'y', Math.cos(a * D2R) * 0.0345, -0.0360, -Math.sin(a * D2R) * 0.0345);
+  rbox(th, P, 0.050, 0.040, 0.044, 0.006, 0.1000, 0.200, -0.148); for (const [y, z] of [[0.222, -0.176], [0.178, -0.176], [0.222, -0.120]]) { cyl(th, P, 0.0070, 0.0080, 0.018, 'x', 0.0880, y, z, 12); hex(th, S, 0.0036, 0.0060, 'x', 0.0970, y, z); }
+  cyl(th, P, 0.0095, 0.0095, 0.050, 'z', 0.1120, 0.206, -0.196, 14); cyl(th, M.brass, 0.0062, 0.0062, 0.016, 'y', 0.1080, 0.226, -0.140, 10); rbox(th, P, 0.012, 0.014, 0.014, 0.002, 0.1080, 0.240, -0.140);
+
+  // ===== starter motor on the front, by the gearbox
+  const st = part('eng_starter', 'Starter motor', 'electrical', 'Electric motor on the front of the engine, bolted to the gearbox flange. When you turn the key its solenoid pushes a small gear into the ring on the flywheel and spins the engine until it fires.', PT, { explode: V(0.24, -0.03, 0) });
+  const X = 0.160, Y = 0.070;
+  lathe(st, S, [[0, -0.128], [0.0300, -0.128], [0.0360, -0.131], [0.0375, -0.136], [0.0375, -0.2140], [0.0360, -0.2150]], 'z', X, Y, 0, 26);
+  lathe(st, M.alu, [[0.0395, -0.2150], [0.0395, -0.2380], [0.0320, -0.2520], [0.0260, -0.2620], [0, -0.2620]], 'z', X, Y, 0, 26);
+  cast(st, M.alu, shape(hullOfCircles([[X, Y, 0.0360], [X + 0.018, Y + 0.044, 0.0110], [X - 0.018, Y - 0.044, 0.0110]], 18)), 0.0100, 'z', 0, 0, -0.2580);
+  for (const s of [1, -1]) { hex(st, S, 0.0055, 0.0085, 'z', X + s * 0.018, Y + s * 0.044, -0.2530); cyl(st, S, 0.0024, 0.0024, 0.084, 'z', X + s * 0.030, Y - s * 0.024, -0.1740, 6); }
+  lathe(st, S, [[0, -0.140], [0.0190, -0.140], [0.0215, -0.144], [0.0215, -0.2100], [0.0190, -0.2120]], 'z', X + 0.004, Y - 0.056, 0, 20); rbox(st, M.alu, 0.034, 0.036, 0.034, 0.005, X + 0.003, Y - 0.044, -0.2280);
+  cyl(st, M.plastic, 0.0165, 0.0165, 0.008, 'z', X + 0.004, Y - 0.056, -0.1370, 16); for (const s of [1, -1]) cyl(st, M.copper, 0.0032, 0.0032, 0.014, 'z', X + 0.004 + s * 0.009, Y - 0.056, -0.1280, 8);
+  tube(st, M.red, [[X + 0.013, Y - 0.056, -0.1230], [0.2020, 0.0400, -0.1180], [0.2080, 0.1000, -0.1500], [0.1700, 0.1620, -0.2250], [0.1150, 0.2030, -0.3100], [0.0300, 0.2100, -0.4000], [-0.0500, 0.1600, -0.5000]], 0.0050, 36, 7);
+
+  // ===== coolant pipes along the back of the engine
+  const cp = part('cool_enginepipes', 'Engine coolant pipes', 'cooling', 'Steel pipe along the back of the block that brings coolant to the water pump, with two hoses looping down to the oil cooler on the sump.', PT, { explode: V(-0.20, 0.02, 0) });
+  tube(cp, M.steelDark, [[-0.1240, 0.2560, -0.3180], [-0.1100, 0.2200, -0.2860], [-0.1010, 0.2020, -0.2400], [-0.1010, 0.2000, -0.0800], [-0.1010, 0.2000, 0.1200], [-0.1020, 0.1960, 0.1900], [-0.1040, 0.1760, 0.2280]], 0.0150, 44, 12);
+  tube(cp, M.steelDark, [[-0.1130, 0.2280, -0.2930], [-0.1460, 0.2300, -0.3100], [-0.1640, 0.2360, -0.3300]], 0.0085, 10, 9);
+  for (const z of [-0.1450, 0.0700]) { box(cp, M.steelDark, 0.0040, 0.0400, 0.0160, -0.0840, 0.2020, z); hex(cp, M.steel, 0.0040, 0.0060, '-x', -0.0860, 0.1860, z); }
+  tube(cp, M.hose, [[-0.1330, -0.0680, 0.1720], [-0.1460, -0.0480, 0.1720], [-0.1420, 0.0100, 0.1540], [-0.1260, 0.0900, 0.1300], [-0.1100, 0.1550, 0.1220], [-0.1040, 0.1900, 0.1200]], 0.0095, 24, 9);
+  tube(cp, M.hose, [[-0.1330, -0.0680, 0.0900], [-0.1480, -0.0440, 0.0960], [-0.1400, 0.0040, 0.1500], [-0.1300, 0.0700, 0.1900], [-0.1220, 0.1150, 0.2120]], 0.0095, 24, 9);
+  for (const [x, y, z] of [[-0.1355, -0.0680, 0.1720], [-0.1355, -0.0680, 0.0900]]) torus(cp, M.steel, 0.0100, 0.0016, 'x', x, y, z, 14, 5);
+
+  // ===== exhaust manifold and its shield
+  const em = part('exh_manifold', 'Exhaust manifold', 'exhaust', 'Five short pipes collect hot gas from the head and merge into one outlet over the catalytic converter. Keeping it short means the catalyst warms up quickly after a cold start.', PT, { explode: V(-0.30, 0, 0), specs: { Fixings: 'Twelve nuts in the factory picture' } });
+  const xs = []; for (let z = -0.2300; z < 0.2301; z += 0.0115) xs.push(z);
+  const nearest = (z) => Math.min(...E.CYLZ.map((c) => Math.abs(c - z)));
+  const topE = xs.map((z) => [-z, 0.2850 + 0.0180 + 0.0070 * ease(0.040, 0.022, nearest(z))]), botE = xs.map((z) => [-z, 0.2850 - 0.0140 - 0.0120 * ease(0.040, 0.022, nearest(z))]);
+  extrude(em, M.ironCut, shape([...topE, ...botE.reverse()].reverse()), 0.0100, 'x', -0.1310, 0, 0);
+  E.CYLZ.forEach((zc) => tube(em, M.exhaustHotCut, [[-0.1340, 0.2850, zc], [-0.1720, 0.2800, zc * 0.95], [-0.2050, 0.2200, zc * 0.62], [-0.2220, 0.1500, zc * 0.28], [-0.2250, 0.1100, 0]], 0.0165, 18, 11));
+  cyl(em, M.exhaustHotCut, 0.0420, 0.0420, 0.050, 'y', -0.2250, 0.095, 0, 24);
+  for (const [i, z] of [0.2235, 0.1365, 0.0455, -0.0455, -0.1365, -0.2235].entries()) for (const dy of i % 5 ? [0.0130, -0.0090] : [0.0110, -0.0110]) hex(em, S, 0.0042, 0.0080, '-x', -0.1360, 0.2850 + dy, z);
+  const hs = part('exh_heatshield', 'Exhaust manifold heat shield', 'exhaust', 'Pressed metal shield that wraps the exhaust manifold and funnels down to its outlet. It keeps the heat away from the bulkhead, hoses and wiring.', PT, { explode: V(-0.46, 0.06, 0), specs: { Fixings: 'Five bolts in the factory picture' } });
+  const row = [[0.3200, 0.2280, 0.1340, 0.0000], [0.3165, 0.2275, 0.1345, 0.0140], [0.3080, 0.2240, 0.1380, 0.0420], [0.2900, 0.2160, 0.1420, 0.0760], [0.2650, 0.2030, 0.1470, 0.1000], [0.2350, 0.1810, 0.1530, 0.1130], [0.2020, 0.1500, 0.1590, 0.1180], [0.1680, 0.1160, 0.1650, 0.1180], [0.1360, 0.0880, 0.1710, 0.1150], [0.1080, 0.0720, 0.1770, 0.1110], [0.0850, 0.0660, 0.1800, 0.1090], [0.0720, 0.0690, 0.1780, 0.1140]];
+  const N = 34, sheet = row.map(([y, w, b, dp], i) => Array.from({ length: N + 1 }, (_, k) => {
+    const u = (k / N) * 2 - 1, press = i > 1 && i < 10 ? 0.0038 * Math.cos(u * Math.PI * 2) * Math.sin(((i - 1) / 9) * Math.PI) * (1 - u * u) : 0;
+    return [-(b + dp * (1 - Math.abs(u) ** 4) + press), y, w * u];
+  }));
+  skin(hs, M.heatShieldCut, sheet, { closed: false, caps: 0 });
+  for (const z of [0.1820, 0, -0.1820]) hex(hs, S, 0.0040, 0.0060, 'y', -0.1405, 0.3170, z); for (const z of [0.0400, -0.0400]) hex(hs, S, 0.0040, 0.0060, '-x', -0.2900, 0.1000, z);
 }
 
 // ---------------------------------------------------------------- inlet side
@@ -802,15 +999,7 @@ export function buildEngine(PT) {
   const deckHoles = CYLZ.map((zc) => circlePts(0, -zc, 0.0415, 40));
   extrude(blk, alu, shape([[-0.072, -BZ1], [0.072, -BZ1], [0.072, -BZ0], [-0.072, -BZ0]], deckHoles), 0.008, 'y', 0, DECK - 0.004, 0);
   for (const zc of CYLZ) ring(blk, M.ironCut, 0.0415, 0.0475, 0.14, 'y', 0, DECK - 0.07, zc, 40);
-  // external ribs, bosses and coolant gallery
-  for (const s of [1, -1]) {
-    for (const z of MAINZ) box(blk, alu, 0.006, 0.11, 0.008, s * 0.075, 0.155, z);
-    box(blk, alu, 0.008, 0.012, BZ1 - BZ0, s * 0.074, DECK - 0.012, 0);
-    box(blk, alu, 0.006, 0.01, BZ1 - BZ0 - 0.02, s * 0.083, 0.072, 0, 0, 0, s * 0.5);
-    for (let i = 0; i < 10; i++) bolt(blk, M.steelDark, 0.004, 0.008, 'y', s * 0.096, 0.004, lerp(BZ0 + 0.02, BZ1 - 0.02, i / 9));
-  }
-  cyl(blk, alu, 0.026, 0.026, 0.02, 'x', 0.104, 0.03, -0.12, 20); // oil filter boss
-  cyl(blk, alu, 0.02, 0.02, 0.03, 'z', 0.05, 0.12, BZ0 - 0.008, 16); // coolant boss
+  dressBlock(blk);
   // ===== bedplate (lower block) with main bearing caps
   const bed = part('eng_bedplate', 'Bedplate and main bearing caps', 'engine',
     'The lower half of the crankcase. It ties all six main bearing caps into one stiff casting, so the crankshaft is held in six bearings between and either side of the cylinders.', PT, { explode: V(0, -0.16, 0) });
@@ -823,23 +1012,11 @@ export function buildEngine(PT) {
   for (const z of MAINZ) {
     extrude(bed, alu, shape(cap), 0.018, 'z', 0, 0, z);
     ring(bed, M.brass, E.MAIN_R + 0.00005, E.MAIN_HSG, 0.018, 'z', 0, 0, z, 32);
-    for (const s of [1, -1]) bolt(bed, M.steelDark, 0.005, 0.01, 'y', s * 0.05, -0.066, z);
+    for (const s of [1, -1]) bolt(bed, M.steelDarkCut, 0.005, 0.01, 'y', s * 0.05, -0.066, z);
   }
+  dressBedplate(bed);
   // ===== oil sump
-  const sump = part('eng_sump', 'Oil sump', 'engine',
-    'Cast aluminium pan that closes the bottom of the engine and holds about 5.5 litres of oil. The oil pump draws from the lowest point through a strainer.', PT,
-    { explode: V(0, -0.26, 0), specs: specs({ 'Oil capacity': 'about 5.5 to 5.8 litres with filter', Grade: '5W-30' }) });
-  const su = [[0.096, -0.065], [0.094, -0.17], [0.080, -0.19], [-0.080, -0.19], [-0.094, -0.17], [-0.096, -0.065], [-0.090, -0.065], [-0.088, -0.166], [-0.077, -0.184], [0.077, -0.184], [0.088, -0.166], [0.090, -0.065]];
-  extrude(sump, alu, shape(su), BZ1 - BZ0, 'z', 0, 0, 0);
-  const suEnd = [[0.096, -0.065], [0.094, -0.17], [0.080, -0.19], [-0.080, -0.19], [-0.094, -0.17], [-0.096, -0.065]];
-  for (const z of [BZ1 - 0.004, BZ0 + 0.004]) extrude(sump, alu, shape(suEnd), 0.008, 'z', 0, 0, z);
-  for (const x of [-0.05, -0.017, 0.017, 0.05]) box(sump, alu, 0.006, 0.012, BZ1 - BZ0 - 0.03, x, -0.195, 0);
-  box(sump, alu, 0.205, 0.006, BZ1 - BZ0 + 0.01, 0, -0.068, 0);
-  bolt(sump, M.steelDark, 0.007, 0.012, 'y', -0.035, -0.2, -0.2);
-  addMesh(sump, new THREE.BoxGeometry(0.17, 0.05, 0.53), M.oil, 0, -0.157, 0);
-  // oil pickup
-  tube(sump, M.steelDark, [[0, -0.03, 0.2], [0.0, -0.1, 0.16], [0.0, -0.16, 0.08], [0.0, -0.17, 0.02]], 0.009, 30, 8);
-  cyl(sump, M.steelDark, 0.035, 0.035, 0.008, 'y', 0, -0.172, 0.02, 20);
+  buildSump(PT);
 
   // ===== crankshaft (rotates)
   const crankP = part('eng_crank', 'Crankshaft', 'engine',
@@ -958,7 +1135,7 @@ export function buildEngine(PT) {
       tube(head, alu, [[VEX, HY0 + 0.016, zc + s * VOFF], [-0.068, HY0 + 0.040, zc + s * 0.011], [-0.124, HY0 + 0.058, zc + s * 0.006]], 0.0095, 16, 10);
     }
   }
-  for (const z of [-0.2, -0.05, 0.1, 0.24]) box(head, alu, 0.005, 0.06, 0.006, 0.125, HY0 + 0.05, z);
+  dressHead(head);
   // The old unperforated gasket ran across the combustion chambers.
   extrude(head, M.steelDarkCut, shape([[-.123,-BZ1],[.123,-BZ1],[.123,-BZ0],[-.123,-BZ0]],
     deckHoles), .0015, 'y', 0, DECK+.00075, 0);
@@ -1054,72 +1231,25 @@ export function buildEngine(PT) {
   buildTimingCovers(PT);
   buildAccessories(PT, anim);
 
-  // ===== engine mounts and torque rod
-  const mt = part('eng_mountR', 'Right engine mount', 'engine', 'Hydraulic rubber mount that carries the timing-belt end of the engine from the inner wing. It soaks up vibration and has to be supported out of the way for a belt change.', PT, { explode: V(0, 0.2, 0.15) });
-  rbox(mt, M.aluCut, 0.07, 0.025, 0.2, 0.006, 0, 0.43, 0.34);
-  rbox(mt, M.aluCut, 0.03, 0.06, 0.03, 0.006, 0.035, 0.405, 0.25);
-  rbox(mt, M.aluCut, 0.03, 0.06, 0.03, 0.006, -0.035, 0.405, 0.25);
-  rbox(mt, M.rubber, 0.09, 0.05, 0.08, 0.012, 0, 0.41, 0.47);
-  rbox(mt, M.steelDark, 0.1, 0.01, 0.1, 0.004, 0, 0.437, 0.47);
-  for (const [x, z] of [[0.035, 0.44], [-0.035, 0.44], [0.035, 0.5], [-0.035, 0.5]]) bolt(mt, M.steel, 0.005, 0.006, 'y', x, 0.445, z);
-  const tr = part('eng_torquerod', 'Lower torque rod', 'engine', 'Stops the engine rocking backwards and forwards under acceleration and braking. It links the bottom of the engine to the front subframe.', PT, { explode: V(-0.15, -0.05, 0) });
-  tube(tr, M.steelDark, [[-0.09, -0.04, 0.0], [-0.14, -0.08, -0.02], [-0.22, -0.14, -0.04]], 0.012, 12, 8);
-  ring(tr, M.rubber, 0.006, 0.022, 0.03, 'z', -0.235, -0.15, -0.04, 18);
-  ring(tr, M.rubber, 0.006, 0.018, 0.03, 'z', -0.085, -0.035, 0.0, 18);
-  box(tr, M.aluCut, 0.03, 0.04, 0.05, -0.085, -0.03, 0, 0, 0, 0);
-
-  // ===== smaller engine parts
-  const of = part('eng_oilfilter', 'Oil filter', 'engine', 'Spin-on canister that cleans the oil before it goes to the bearings. Changed at every oil service.', PT, { explode: V(0.15, -0.08, 0) });
-  const ofm = grp(of, 0.128, 0.015, -0.12); ofm.rotation.z = -0.35;
-  cyl(ofm, M.blue, 0.038, 0.038, 0.09, 'x', 0.045, 0, 0, 32); cyl(ofm, M.steelDark, 0.036, 0.038, 0.006, 'x', 0.0, 0, 0, 32);
-  for (let i = 0; i < 24; i++) { const a = (i / 24) * Math.PI * 2; box(ofm, M.blue, 0.012, 0.003, 0.003, 0.088, Math.cos(a) * 0.036, Math.sin(a) * 0.036, a, 0, 0); }
-  const ds = part('eng_dipstick', 'Dipstick and tube', 'engine', 'Pull it out, wipe it, push it back and pull it again to read the oil level between the min and max marks. The yellow handle makes it easy to find.', PT, { explode: V(0.1, 0.2, 0) });
-  tube(ds, M.steelDark, [[0.098, 0.03, -0.045], [0.125, 0.15, -0.045], [0.165, 0.28, -0.045], [0.182, 0.365, -0.045]], 0.005, 24, 8);
-  torus(ds, M.yellow, 0.014, 0.004, 'z', 0.186, 0.392, -0.045, 24, 8);
-  cyl(ds, M.yellow, 0.007, 0.007, 0.02, 'y', 0.183, 0.372, -0.045, 12);
-  const th = part('eng_thermo', 'Thermostat housing', 'cooling', 'The thermostat stays closed while the engine warms up, then opens at about 90 degrees C to let coolant flow out to the radiator.', PT, { explode: V(0.1, 0.05, -0.15) });
-  rbox(th, M.aluCut, 0.06, 0.05, 0.03, 0.008, 0.095, 0.29, BZ0 - 0.015);
-  cyl(th, M.aluCut, 0.017, 0.017, 0.05, 'z', 0.11, 0.30, BZ0 - 0.05, 18);
-  torus(th, M.aluCut, 0.018, 0.003, 'z', 0.11, 0.30, BZ0 - 0.06, 18, 6);
-  for (const x of [0.075, 0.115]) bolt(th, M.steelDark, 0.004, 0.006, 'z', x, 0.27, BZ0 - 0.032);
-  const pcv = part('eng_pcv', 'Crankcase ventilation oil trap', 'engine', 'Separates oil mist from the gases that leak past the piston rings, returns the oil to the sump and feeds the gases back into the intake. If it clogs, crankcase pressure can push oil past the seals, so it is a well-known service item on these engines.', PT, { explode: V(0.15, 0, 0) });
-  rbox(pcv, M.plastic, 0.03, 0.065, 0.2, 0.008, 0.118, 0.06, 0.06);
-  tube(pcv, M.hose, [[0.12, 0.095, 0.12], [0.15, 0.14, 0.12], [0.2, 0.16, 0.1]], 0.007, 16, 8);
-  tube(pcv, M.hose, [[0.12, 0.095, 0.0], [0.14, 0.15, -0.02], [0.2, 0.17, -0.06]], 0.006, 16, 8);
+  // ===== mounts, filter, thermostat, starter, pipes, exhaust manifold
+  buildOutside(PT);
   const ks = part('eng_knock', 'Knock sensors', 'electrical', 'Two small microphones bolted to the block. They listen for pinking and let the engine computer retard the ignition before it does any damage.', PT, { explode: V(0.12, 0, 0) });
   for (const z of [0.045, -0.135]) { cyl(ks, M.plastic, 0.013, 0.013, 0.012, 'x', 0.079, 0.15, z, 16); bolt(ks, M.steel, 0.004, 0.006, 'x', 0.087, 0.15, z); tube(ks, M.wire, [[0.08, 0.162, z], [0.095, 0.2, z + 0.02], [0.11, 0.24, z + 0.03]], 0.003, 12, 6); }
-  const sens = part('eng_sensors', 'Crank and cam position sensors', 'electrical', 'The crank sensor reads teeth on the flywheel to measure engine speed and position; the cam sensor tells the computer which cylinder is on its firing stroke.', PT, { explode: V(-0.1, 0.05, 0) });
-  cyl(sens, M.plastic, 0.01, 0.01, 0.04, 'x', -0.12, -0.11, -0.29, 12);
-  rbox(sens, M.plastic, 0.02, 0.025, 0.02, 0.004, -0.15, -0.11, -0.29);
-  cyl(sens, M.plastic, 0.01, 0.01, 0.03, 'z', -CAMX, CAMY + 0.03, BZ1 - 0.01, 12);
+  const sens = part('eng_sensors', 'Crank and cam position sensors', 'electrical', 'The crank sensor sits over the flywheel and reads its teeth to measure engine speed and position. The cam sensors at the gearbox end tell the computer which cylinder is on its firing stroke.', PT, { explode: V(-0.1, 0.05, 0) });
+  const cs = grp(sens, 0, 0, -0.287); cs.rotation.z = 0.42; // reads the flywheel teeth from above
+  cyl(cs, M.plastic, 0.0090, 0.0090, 0.034, 'y', 0, 0.1740, 0, 12); rbox(cs, M.plastic, 0.022, 0.018, 0.022, 0.004, 0.004, 0.1960, 0); box(cs, M.steelDark, 0.030, 0.004, 0.020, 0, 0.1860, 0.014);
+  for (const s of [1, -1]) { cyl(sens, M.plastic, 0.0098, 0.0098, 0.0060, 'y', s * 0.074, 0.3920, -0.2535, 14); box(sens, M.plastic, 0.012, 0.0070, 0.022, s * 0.074, 0.3920, -0.2680); }
   const loom = part('eng_loom', 'Engine wiring loom', 'electrical', 'Bundle of wires that connects the ignition coils, injectors and sensors to the engine computer. One branch runs between the camshafts, another follows the fuel rail.', PT, { explode: V(0, 0.46, 0) });
   tube(loom, M.wire, [[0.0235, 0.3815, 0.236], [0.0300, 0.3850, 0.200], [0.0265, 0.3850, 0.120], [0.0300, 0.3855, 0.045], [0.0265, 0.3850, -0.040], [0.0300, 0.3850, -0.130], [0.0265, 0.3850, -0.220], [0.0290, 0.3800, -0.268], [0.0300, 0.3500, -0.288], [0.0260, 0.3220, -0.320], [0.0200, 0.3120, -0.390], [0.0190, 0.3450, -0.450], [0.0200, 0.4150, -0.500]], 0.0055, 60, 7);
   for (const zc of CYLZ) tube(loom, M.wire, [[0.0285, 0.3850, zc + 0.034], [0.0360, 0.3835, zc + 0.026], [0.0375, 0.3790, zc + 0.020]], 0.0028, 6, 5);
   tube(loom, M.wire, [[0.0170, 0.4050, 0.2435], [0.0240, 0.4000, 0.2400], [0.0260, 0.3850, 0.2300]], 0.0028, 8, 5);
   tube(loom, M.wire, [[0.1385, 0.3700, 0.212], [0.1370, 0.3740, 0.120], [0.1390, 0.3740, 0.020], [0.1370, 0.3740, -0.080], [0.1390, 0.3730, -0.200], [0.1300, 0.3500, -0.262], [0.0900, 0.3300, -0.290], [0.0400, 0.3200, -0.305], [0.0255, 0.3200, -0.325]], 0.0048, 44, 7);
   for (const zc of CYLZ) tube(loom, M.wire, [[0.1380, 0.3740, zc + 0.030], [0.1440, 0.3680, zc + 0.014], [0.1465, 0.3560, zc + 0.002]], 0.0027, 7, 5);
-  // starter motor
-  const st = part('eng_starter', 'Starter motor', 'electrical', 'Electric motor bolted to the bell housing. When you turn the key a solenoid pushes its small pinion into the flywheel ring gear and it spins the engine at about 200 rpm until it fires.', PT, { explode: V(-0.12, -0.05, -0.1) });
-  cyl(st, M.steelDark, 0.04, 0.04, 0.13, 'z', -0.125, -0.03, -0.40, 28);
-  cyl(st, M.alu, 0.042, 0.042, 0.035, 'z', -0.125, -0.03, -0.32, 28);
-  cyl(st, M.steelDark, 0.023, 0.023, 0.08, 'z', -0.125, 0.035, -0.38, 20);
-  cyl(st, M.steel, 0.018, 0.018, 0.012, 'z', -0.125, 0.035, -0.425, 16);
-  tube(st, M.red, [[-0.125, 0.055, -0.42], [-0.1, 0.1, -0.45], [-0.05, 0.16, -0.5]], 0.005, 16, 8);
-
   // ===== inlet manifold, throttle and fuel rail
   const tbFlap = buildInlet(PT);
 
-  // ===== exhaust manifold, heat shield, catalyst
-  const em = part('exh_manifold', 'Exhaust manifold', 'exhaust', 'Five steel pipes collect exhaust gas from the head and merge it into the catalytic converter right behind the engine, so the catalyst warms up quickly after a cold start.', PT, { explode: V(-0.3, 0, 0) });
+  // ===== catalyst
   const exm = M.exhaustHotCut;
-  box(em, M.ironCut, 0.012, 0.045, 0.47, -0.128, 0.285, 0);
-  CYLZ.forEach((zc) => tube(em, exm, [[-0.128, 0.285, zc], [-0.17, 0.28, zc * 0.95], [-0.205, 0.22, zc * 0.62], [-0.222, 0.15, zc * 0.28], [-0.225, 0.11, 0]], 0.0165, 30, 12));
-  cyl(em, exm, 0.042, 0.042, 0.05, 'y', -0.225, 0.095, 0, 24);
-  const hs = part('exh_heatshield', 'Exhaust manifold heat shield', 'exhaust', 'Pressed aluminium shield that keeps the manifold\'s heat away from the bulkhead, hoses and wiring.', PT, { explode: V(-0.42, 0.1, 0) });
-  const hsOuter = circlePts(-0.17, 0.205, 0.114, 30, 68 * D2R, 215 * D2R), hsInner = circlePts(-0.17, 0.205, 0.111, 30, 215 * D2R, 68 * D2R);
-  extrude(hs, M.heatShieldCut, shape([...hsOuter, ...hsInner]), 0.46, 'z', 0, 0, 0);
-  for (let i = 0; i < 9; i++) { const a = (74 + i * 16) * D2R; box(hs, M.heatShieldCut, 0.004, 0.004, 0.44, -0.17 + Math.cos(a) * 0.1155, 0.205 + Math.sin(a) * 0.1155, 0, 0, 0, a); }
-  for (const z of [-0.16, 0.0, 0.16]) bolt(hs, M.steelDark, 0.004, 0.006, 'x', -0.286, 0.2, z);
   const cat = part('exh_cat', 'Catalytic converter', 'exhaust', 'Ceramic honeycomb coated with precious metals that turns carbon monoxide, unburnt fuel and nitrogen oxides into carbon dioxide, water and nitrogen. It is mounted close to the engine so it lights off quickly.', PT, { explode: V(-0.3, -0.2, 0) });
   lathe(cat, exm, [[0.03, 0.08], [0.045, 0.07], [0.06, 0.045], [0.06, -0.08], [0.045, -0.105], [0.03, -0.115]], 'y', -0.225, 0, 0, 32);
   ring(cat, exm, 0.024, 0.032, 0.012, 'y', -0.225, -0.118, 0, 24);
@@ -1130,7 +1260,7 @@ export function buildEngine(PT) {
   const op = part('eng_oilpump', 'Oil pump', 'engine',
     'Gear-type pump driven directly by the nose of the crankshaft, in a housing on the timing end of the block. It draws oil from the sump through the pickup and pushes it through the filter to the bearings and the cam cover.', PT,
     { explode: V(0.02, -0.04, 0.24) });
-  const opShape = hullOfCircles([[0, 0, 0.05], [0.055, -0.03, 0.03], [-0.05, -0.035, 0.028]], 28);
+  const opShape = hullOfCircles([[0, 0, 0.0560], [0.0520, -0.0260, 0.0110], [-0.0470, 0.0360, 0.0100], [0.0360, 0.0470, 0.0100], [-0.0400, -0.0420, 0.0100]], 28);
   extrude(op, M.aluDarkCut, shape(opShape, [circlePts(0, 0, 0.022, 20)]), 0.018, 'z', 0, 0, BZ1 + 0.009);
   for (let i = 0; i < 7; i++) { const a = (i / 7) * Math.PI * 2 + 0.3; bolt(op, M.steelDark, 0.0035, 0.005, 'z', Math.cos(a) * 0.042 + 0.002, Math.sin(a) * 0.036 - 0.012, BZ1 + 0.02); }
   cyl(op, M.aluDarkCut, 0.012, 0.012, 0.02, 'z', 0.055, -0.03, BZ1 + 0.02, 14);
