@@ -322,9 +322,9 @@ export function makeNightLights(root) {
   const beam = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, toneMapped: false, uniforms: { k: { value: 0 } },
     vertexShader: 'varying float vX; varying vec3 vN,vP; void main(){ vX=uv.y; vec4 p=modelViewMatrix*vec4(position,1.); vP=-p.xyz; vN=normalMatrix*normal; gl_Position=projectionMatrix*p; }',
     fragmentShader: 'uniform float k; varying float vX; varying vec3 vN,vP; void main(){ float f=pow(abs(dot(normalize(vN),normalize(vP))),1.6); gl_FragColor=vec4(vec3(1.,.95,.85),k*f*pow(vX,2.2)*.34); }' });
-  for (const z of [-.56, .56]) {
+  for (const z of [-.625, .625]) {
     const c = new THREE.ConeGeometry(.62, 3.4, 28, 1, true); c.translate(0, -1.7, 0); c.rotateZ(Math.PI / 2 - .075);
-    const m = new THREE.Mesh(c, beam); m.position.set(2.0, .67, z); m.scale.z = 1.35; m.raycast = () => {}; g.add(m);
+    const m = new THREE.Mesh(c, beam); m.position.set(1.95, .665, z); m.scale.z = 1.35; m.raycast = () => {}; g.add(m);
   }
   return function update(state, dark, lift) {
     const L = state.lights, ground = clamp(1 - lift / .7, 0, 1);
