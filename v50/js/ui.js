@@ -41,7 +41,7 @@ export function initUI(APP) {
   let openTab=null,job=null,step=-1,blipT,engineDisplay=null;
   const presets=[['front34','Front three-quarter'],['rear34','Rear three-quarter'],['side','Side profile'],['front','Front'],['rear','Rear'],['top','Top'],['bay','Engine bay'],['engine','Engine detail'],['section','Engine cutaway'],['timing','Timing belt'],['gearbox','Inside the M56'],['drive','Powertrain'],
     ['interior','Cabin'],['driver',"Driver's seat"],['console','Centre console'],['seats','Front seat'],['bench','Rear seats'],
-    ,['boot','Boot'],['wheel','Front wheel'],['under','Underneath']];
+    ['boot','Boot'],['wheel','Front wheel'],['under','Underneath']];
   const sceneName=()=>presets.find(x=>x[0]===view.current)?.[1]||'Part detail';
   const labelView=()=>{
     $('shot-label').textContent=sceneName();
@@ -244,9 +244,10 @@ export function initUI(APP) {
     ));
     b.appendChild(lbl('Paint'));
     const sw = row();
-    for (const [c, n] of [[0x0c0e12, 'Black'], [0x8e959c, 'Silver'], [0x1f2f4a, 'Dark blue'], [0x6e0f12, 'Red'], [0xd8d9d6, 'White'], [0x3b4a3a, 'Green']]) {
+    // colour, name, metallic
+    for (const [c, n, flake] of [[0x0b0d10, 'Solid black', 0], [0x14181f, 'Black metallic', 1], [0x4b5056, 'Titanium grey', 1], [0xa4a9ae, 'Silver', 1], [0x1b3354, 'Dark blue', 1], [0x7a0d12, 'Red', 0], [0xe2e3df, 'White', 0], [0x36483f, 'Green', 1]]) {
       const s = el('button', { class: 'sw' + (M.paint.color.getHex() === c ? ' on' : ''), title: n, 'aria-label': n, style: 'background:#' + c.toString(16).padStart(6, '0') });
-      s.addEventListener('click', () => { M.paint.color.setHex(c); for (const x of sw.children) x.classList.remove('on'); s.classList.add('on'); toast(n); });
+      s.addEventListener('click', () => { M.paint.color.setHex(c); M.paint.metalness = flake ? .62 : 0; M.paint.roughness = flake ? .36 : .55; for (const x of sw.children) x.classList.remove('on'); s.classList.add('on'); toast(n); });
       sw.appendChild(s);
     }
     b.appendChild(sw);
@@ -374,7 +375,7 @@ export function initUI(APP) {
     $('i-sys').style.color = sysColor[u.sys];
     $('i-desc').textContent = u.desc || '';
     const t = $('i-specs'); t.innerHTML = '';
-    if (u.specs) for (const [k, v] of u.specs) t.appendChild(el('tr', {}, [el('td', { text: k }), el('td', { text: v })]));
+    if (u.specs) for (const [k, v] of Object.entries(u.specs)) t.appendChild(el('tr', {}, [el('td', { text: k }), el('td', { text: v })]));
     const a = $('i-acts'); a.innerHTML = '';
     a.appendChild(btn('Zoom to it', () => APP.focusPart(p)));
     const ok = OPEN(u.id);
