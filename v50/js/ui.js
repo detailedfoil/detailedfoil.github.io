@@ -19,6 +19,7 @@ const ICON = {
   explode: '<rect x="9" y="9" width="6" height="6"/><path d="M3 3l4 4M21 3l-4 4M3 21l4-4M21 21l-4-4"/>',
   lift: '<path d="M4 20V4M20 20V4M4 12h16M9 8l3-3 3 3M9 16l3 3 3-3"/>',
   more: '<circle cx="5" cy="12" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="19" cy="12" r="1.3"/>',
+  flow: '<path d="M3 8c3-4 6-4 9 0s6 4 9 0M3 16c3-4 6-4 9 0s6 4 9 0"/>',
   jobs: '<path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.6 2.6-2.4-.6-.6-2.4z"/>',
 };
 
@@ -36,21 +37,21 @@ export function initUI(APP) {
 
   // ------------------------------------------------------------ sheet + tabs
   const tabs = [
-    ['view', 'View'], ['parts', 'Parts'], ['engine', 'Engine'], ['drive', 'Drive'], ['body', 'Doors'], ['jobs', 'Jobs'], ['explode', 'Explode'], ['lift', 'Lift'], ['more', 'More'],
+    ['view', 'View'], ['parts', 'Parts'], ['engine', 'Engine'], ['drive', 'Drive'], ['body', 'Doors'], ['flow', 'Flow'], ['jobs', 'Jobs'], ['explode', 'Explode'], ['lift', 'Lift'], ['more', 'More'],
   ];
   let openTab=null,job=null,step=-1,blipT,engineDisplay=null;
   const presets=[['front34','Front three-quarter'],['rear34','Rear three-quarter'],['side','Side profile'],['front','Front'],['rear','Rear'],['top','Top'],['bay','Engine bay'],['engine','Engine detail'],['section','Engine cutaway'],['timing','Timing belt'],['gearbox','Inside the M56'],['drive','Powertrain'],
     ['interior','Cabin'],['driver',"Driver's seat"],['console','Centre console'],['seats','Front seat'],['bench','Rear seats'],
     ['boot','Boot'],['wheel','Front wheel'],['under','Underneath']];
-  const sceneName=()=>presets.find(x=>x[0]===view.current)?.[1]||'Part detail';
+  const sceneName=()=>view.flow?APP.FLOWS[view.flow].name:presets.find(x=>x[0]===view.current)?.[1]||'Part detail';
   const labelView=()=>{
     $('shot-label').textContent=sceneName();
-    document.body.classList.toggle('night',view.dark);
+    document.body.classList.toggle('night',!!(view.dark||view.flow));
     document.body.classList.toggle('workshop',!!(view.workshop||lift.target));
     document.body.classList.toggle('busy',!!(openTab||selected||step>=0));
   };
   const go=(name)=>{
-    closeInfo();
+    closeInfo();APP.setFlow(null);
     if(view.mode==='isolated'||!SYS.body.visible&&name!=='gearbox')APP.showAll();
     if(!['bay','engine'].includes(name))state.doorTarget.bonnet=0;
     if(name!=='boot')state.doorTarget.tailgate=0;
@@ -65,7 +66,7 @@ export function initUI(APP) {
   const coverIds=['eng_cover','eng_tcover','eng_camcover','int_manifold'];
   const byId=id=>PARTS.get(id);
   function neutral(){
-    clearTimeout(blipT);
+    clearTimeout(blipT);APP.setFlow(null);
     Object.assign(state,{running:false,starting:0,throttle:0,gear:'N',shift:null,clutch:0,brake:0,wipers:0,steerTarget:0,wheelSpeed:0,rpm:0,speedKmh:0,timeScale:.12});
     for(const k of Object.keys(state.lights))state.lights[k]=0;
     for(const k of Object.keys(state.doorTarget))state.doorTarget[k]=0;
@@ -95,6 +96,7 @@ export function initUI(APP) {
       openTab=null;sheet.classList.remove('open');for(const bt of Object.values(tabBtns))bt.classList.remove('on');labelView();return;
     }
     closeInfo();openTab=id;
+    if(id!=='flow'&&view.flow)go('front34');
     if((id==='body'||id==='lift')&&view.mode!=='car'){APP.showAll();go('front34');}
     if(id==='body' && view.ghostBody)APP.setGhost(false);
     for(const [k,bt] of Object.entries(tabBtns))bt.classList.toggle('on',k===id);
@@ -225,6 +227,29 @@ export function initUI(APP) {
       btn('Centre steering',()=>{state.steerTarget=0;st.inp.value=0;st.out.textContent='Straight';})));
     b.append(el('p',{class:'note',text:'The active gear glows blue inside the M56. Speed is calculated from front wheel rotation. Braking automatically disengages drive in this demonstration.'}));
   };
+  // one system at a time, drawn moving through a see-through car
+  let flowMode=0;
+  PANELS.flow=b=>{
+    b.innerHTML='';
+    const r=row();r.classList.add('flows');
+    for(const [id,f] of Object.entries(APP.FLOWS)){
+      const x=btn(f.name,()=>{flowMode=0;showFlow(id);PANELS.flow(b);sheet.scrollTop=0;},view.flow===id?'on':'');
+      x.prepend(el('i',{style:'background:'+f.color}));r.appendChild(x);
+    }
+    const f=APP.FLOWS[view.flow];
+    if(!f){b.append(el('p',{class:'note',text:'Pick a system. The car turns see-through and you can follow it from start to finish.'}),r);return;}
+    b.append(r);
+    if(f.modes)b.append(row(...f.modes.map((m,i)=>btn(m,()=>{flowMode=i;APP.setFlow(view.flow,i);PANELS.flow(b);},flowMode===i?'on':''))));
+    b.append(el('p',{class:'lead',text:f.text+(f.modeText?' '+f.modeText[flowMode]:'')}));
+    const ol=el('ol',{class:'steps',style:'--c:'+f.color});
+    f.steps.forEach(([,name,what,only],i)=>{if(only===undefined||only===flowMode)ol.append(el('li',{value:String(i+1)},[el('b',{text:name}),el('span',{text:what})]));});
+    b.append(ol,row(btn('Back to the car',()=>{toggleTab(null);go('front34');})));
+  };
+  function showFlow(id){
+    closeInfo();APP.showAll();APP.setGhost(false);APP.setDims(false);APP.setDark(false);view.explodeTarget=0;view.workshop=false;
+    for(const k of Object.keys(state.doorTarget))state.doorTarget[k]=0;
+    APP.setView('flow_'+id);APP.setFlow(id,flowMode);labelView();
+  }
   PANELS.body = (b) => {
     b.appendChild(lbl('Open and close'));
     const d = (k, n) => toggleBtn(n, () => state.doorTarget[k] > 0.5, (v) => (state.doorTarget[k] = v ? 1 : 0));
