@@ -541,6 +541,7 @@ function renderFrame(){
   hiddenForExterior.length=0;
 }
 function frame(dt) {
+  if (APP.game) { APP.game.frame(dt); active = true; return; }
   if (!TEST) simulate(dt);
   // lift
   lift.h = lerp(lift.h, lift.target, 1 - Math.exp(-dt * 2.2));

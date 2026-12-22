@@ -139,3 +139,18 @@ input[type=range]{min-width:0}
 .logit b{display:block;font-weight:500;font-size:14px}.logit span{display:block;font-size:12px;color:var(--tx3)}
 .logit em{display:block;font-style:normal;font-size:12px;color:var(--tx2)}.logit em.over{color:#ff897c}.logit em.soon{color:#ffd274}
 .logs{margin-bottom:8px}
+
+/* mechanic game */
+body.gaming #top,body.gaming #actions,body.gaming #views,body.gaming #dock,body.gaming #info,body.gaming #tip{display:none!important}
+#game{position:fixed;inset:0;z-index:9;pointer-events:none;display:flex;flex-direction:column;justify-content:space-between;padding:max(8px,env(safe-area-inset-top)) 8px max(8px,env(safe-area-inset-bottom));color:var(--tx)}
+#game .card{pointer-events:auto;align-self:center;width:min(560px,100%);background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:10px 12px;box-sizing:border-box}
+#game .gh{display:flex;justify-content:space-between;font-size:11px;color:var(--tx3)}
+#game .gt{font-size:14px;line-height:1.45;margin-top:4px}
+#game .gm{font-size:13px;line-height:1.4;margin-top:6px;color:var(--acc)}
+#game .gm.bad{color:#ff9d92}
+#game .tools{display:grid;grid-template-columns:repeat(4,1fr);gap:5px}
+#game .tools .btn{padding:8px 2px;font-size:12px}
+#game .torque{display:flex;gap:5px;margin-top:6px}
+#game .torque .btn{flex:1;padding:7px 0;font-size:12px}
+#game .foot{display:flex;gap:6px;margin-top:6px}
+#game .foot .btn{flex:1;padding:7px 0;font-size:12px}

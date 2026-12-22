@@ -1,6 +1,7 @@
 // User interface: tabs and panels, part info card, picking, engine sound, adaptive quality.
 import { THREE, M, SYS, SYSTEM_LIST, PARTS, clamp, lerp } from './core.js';
 import * as LOG from './log.js';
+import { startBrakeGame } from './game.js';
 
 const $ = (id) => document.getElementById(id);
 const el = (tag, attrs = {}, kids = []) => {
@@ -385,6 +386,8 @@ export function initUI(APP) {
   }
   function finishJob(){job=null;closeInfo();neutral();go('front34');sheetB.innerHTML='';PANELS.jobs(sheetB);}
   PANELS.jobs=b=>{
+    const play=btn('Play: front brakes',()=>{reset();startBrakeGame(APP,()=>reset());},'job pri');
+    play.append(el('small',{text:'mechanic game'}));b.append(play);
     b.append(el('p',{class:'note',text:'Explore one assembly at a time. Each step highlights a part in blue. Back refits the last one. These sequences show how the model fits together.'}));
     jobs.forEach(([name,initial,ids],n)=>{
       const x=btn(name,()=>{neutral();job={n,i:0};displayJob();},'job');
@@ -486,7 +489,7 @@ export function initUI(APP) {
   let down = null;
   canvas.addEventListener('pointerdown', (e) => { down = { x: e.clientX, y: e.clientY, t: performance.now(), id: e.pointerId }; });
   canvas.addEventListener('pointerup', (e) => {
-    if (job||step>=0||!down || down.id !== e.pointerId) return;
+    if (APP.game||job||step>=0||!down || down.id !== e.pointerId) return;
     const moved = Math.hypot(e.clientX - down.x, e.clientY - down.y), dt = performance.now() - down.t;
     down = null;
     if (moved > 7 || dt > 600) return;
