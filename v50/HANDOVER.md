@@ -1,5 +1,12 @@
 # Current V50 handover
 
+## Checkpoint, 22 December 2026 (night): parts list and service log
+
+- **js/log.js (new).** Per-part service log (last changed, cost, part number, next due, notes) in `localStorage` key `v50.servicelog.v1`, keyed by part id, so keep ids stable. JSON backup and restore, and a CSV download of every part. Nothing personal goes in the repository.
+- **UI.** Info card has a Service log button. Parts tab has All parts, My log (overdue first) and Download list.
+- **Checked** at 390 x 844: save, reload, backup, restore, CSV, no console errors. Not tried on a real phone.
+- **Asked about, not started.** A mechanic game with every fastener. Suggested trial: front pads and discs.
+
 ## Checkpoint, 22 December 2026 (later): engine bay wiring
 
 - **js/wiring.js (new)** builds both looms (`eng_loom`, `el_harness`) after the modules load and before `fitToBody()` and `bakeAll()`. Looms are trees of nodes and branches (`N`/`ENGINE`, `B`/`BODY`), devices are in `D`, and `W` lists 138 wires with pins, colours and purpose. Each wire is routed through the tree, sleeve thickness comes from the wires inside, and plugs show their real wire colours.
