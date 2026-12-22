@@ -64,7 +64,7 @@ input[type=range]{min-width:0}
   #gauges{padding:6px 0;top:calc(50px + 1.6vh)}.gauge{min-width:73px}
   #views{bottom:calc(var(--pad) + 1vh)}#hint{font-size:11px}
   #dock{padding-inline:8px}#tabs{display:grid;grid-template-columns:repeat(10,1fr);max-width:470px;width:100%;padding:6px 7px;gap:2px;border-radius:20px}
-  .tab{grid-column:span 2;min-width:0;font-size:11px;min-height:48px;padding:4px 0;gap:4px;border-radius:12px}.tab:nth-child(6){grid-column:2/span 2}
+  .tab{grid-column:span 2;min-width:0;font-size:11px;min-height:48px;padding:4px 0;gap:4px;border-radius:12px}
   .tab svg{width:21px;height:21px}
   #sheet,#info,#tour{inset:auto 9px var(--pad);width:auto;max-height:min(43dvh,450px);border-radius:17px}
   #sheet .hd{padding:6px 12px 5px}#sheet .bd{padding:10px 12px}#toast{top:calc(var(--top) + 110px)}

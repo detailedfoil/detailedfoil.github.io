@@ -15,7 +15,7 @@ export const FLOWS = {
     name: 'Air and exhaust', color: '#59c8ff',
     text: 'The engine is an air pump. Blue is fresh air on its way in, orange is burnt gas on its way out. Each cylinder only draws or pushes during its own stroke, so watch them take turns.',
     parts: /^(int_|exh_|eng_(head|block|camcover)$)/,
-    view: { pos: [4.0, 2.0, 3.1], target: [.35, .5, 0], fit: 1.5 },
+    view: { pos: [4.0, 2.0, 3.1], target: [.35, .5, 0], fit: 1.5, phoneFit: 1.28 },
     run: { gear: 'N', timeScale: .06, rpm: 1500 },
     pipes: [
       { pts: [[2.02, .76, .16], [1.94, .75, .16], [1.86, .69, .13], [1.77, .63, .06]], r: .034, c: [AIR, AIR] },
@@ -40,7 +40,7 @@ export const FLOWS = {
     name: 'Coolant', color: '#4f9be0',
     text: 'Coolant carries heat away from the cylinders. Red is hot, blue has been through the radiator.',
     parts: /^(cool_(?!condenser|acpipes|accum)|eng_(block|head|wpump|thermo)$)/,
-    view: { pos: [3.85, 1.95, 2.3], target: [1.42, .58, .02], fit: 1.45 },
+    view: { pos: [3.85, 1.95, 2.3], target: [1.42, .58, .02], fit: 1.45, phoneFit: .62 },
     run: { gear: 'N', timeScale: .06, rpm: 1100 },
     modes: ['Warmed up', 'Cold start'],
     modeText: ['The thermostat is open, so the coolant goes the long way round through the radiator.', 'The thermostat is shut. Coolant stays inside the engine and the cabin heater, so it warms up quickly.'],
@@ -66,7 +66,7 @@ export const FLOWS = {
     name: 'Engine oil', color: '#ffb42e',
     text: 'Oil is pumped up under pressure, then falls back to the sump on its own.',
     parts: /^eng_(block|bedplate|sump|head|oilpump|oilfilter|oiltrap|oilcooler|crank|cam(in|ex)|camcover)$/,
-    view: { pos: [3.25, 1.28, 1.55], target: [1.42, .50, .12], fit: 1.15 },
+    view: { pos: [3.25, 1.28, 1.55], target: [1.42, .50, .12], fit: 1.15, phoneFit: .46 },
     run: { gear: 'N', timeScale: .05, rpm: 900 },
     pipes: [
       { pts: [[1.42, .17, .02], [1.40, .19, .14], [1.40, .24, .30], [1.40, .33, .41]], r: .013, c: [OIL, OIL] },
@@ -89,7 +89,7 @@ export const FLOWS = {
     name: 'Petrol', color: '#8fe04a',
     text: 'A pump inside the tank sends petrol forward under pressure. Five injectors spray it just above the inlet valves.',
     parts: /^(ch_(tank|neck|fuellines?|canister|charcoal)|b_(filler|fuel_flap)|int_(rail|lower)|eng_(head|block)$)/,
-    view: { pos: [2.9, 1.9, 4.3], target: [.1, .45, 0], fit: 1.7 },
+    view: { pos: [2.9, 1.9, 4.3], target: [.1, .45, 0], fit: 1.7, phoneFit: 1.3 },
     run: { gear: 'N', timeScale: .06, rpm: 1000 },
     pipes: [
       { pts: [[-1.62, .84, .80], [-1.55, .74, .72], [-1.35, .55, .62], [-1.05, .42, .45], [-.85, .36, .2]], r: .018, c: [FUEL, FUEL] },
@@ -109,7 +109,7 @@ export const FLOWS = {
     name: 'Brakes', color: '#ff4d5e',
     text: 'Fluid cannot be squashed, so pressing the pedal pushes the pads straight onto the discs.',
     parts: /^(br_|in_pedal)/,
-    view: { pos: [3.7, 2.7, 3.6], target: [0, .3, 0], fit: 1.75 },
+    view: { pos: [3.7, 2.7, 3.6], target: [0, .3, 0], fit: 1.75, phoneFit: 1.36 },
     modes: ['Footbrake', 'Handbrake'],
     modeText: ['The pedal works all four wheels. The front ones do most of the stopping because the weight shifts forward.', 'The lever pulls two steel cables, and only the back wheels are held.'],
     pipes: [
@@ -133,7 +133,7 @@ export const FLOWS = {
     text: 'Follow the turning force from the pistons to the front tyres. The back wheels are only along for the ride.',
     parts: /^(eng_(block|head)$|tr_(case|bell|mount|link))/,
     solid: /^(eng_(crank|flywheel|piston\d|rod\d)|tr_(?!case|bell|mount|link|cable)|wh_f)/,
-    view: { pos: [3.7, 1.75, -2.5], target: [1.33, .42, -.02], fit: 1.7 },
+    view: { pos: [3.7, 1.75, -2.5], target: [1.33, .42, -.02], fit: 1.7, phoneFit: .98 },
     run: { gear: 2, timeScale: .06, rpm: 1100 },
     pipes: [
       { pts: [[1.40, .40, .36], [1.40, .40, .1], [1.40, .40, -.17]], r: .026, c: [FORCE, FORCE] },
@@ -154,7 +154,7 @@ export const FLOWS = {
     name: 'Electrics', color: '#ffe14d',
     text: 'Everything runs on 12 volts. The battery’s big job is starting the engine, and after that the alternator takes over.',
     parts: /^(el_|eng_(alt|starter|coils|plugs)$|b_(headlamp|taillamp)_)/,
-    view: { pos: [4.1, 2.1, 1.7], target: [1.0, .6, -.05], fit: 1.6 },
+    view: { pos: [4.1, 2.1, 1.7], target: [1.0, .6, -.05], fit: 1.6, phoneFit: .95 },
     modes: ['Running', 'Starting'],
     modeText: ['The alternator, spun by its own belt, powers the car and tops up the battery.', 'Turning the key sends a huge burst of current from the battery to the starter motor.'],
     run: { gear: 'N', timeScale: .06, rpm: 1000 },
@@ -274,8 +274,11 @@ const faint = ghostMat(0x7fa6d6, .34, .012, 2.6), core = ghostMat(0x9db6cf, .30,
     if (o) { o.g.visible = true; applyMode(o); }
     onChange?.();
   }
-  function update(dt) {
+  function update(dt, camera, height, px) {
     if (!active) return;
+    // number badges keep one size on screen
+    const size = px / height * 2 * Math.tan(camera.fov * Math.PI / 360) / camera.zoom;
+    for (const k of active.marks) k.s.scale.setScalar(size);
     clock += dt;
     const rate = active.F.run ? .55 + state.rpm / 2600 : 1;
     const strokes = modules.engine?.strokes?.(state.theta);

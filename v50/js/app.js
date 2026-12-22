@@ -370,7 +370,7 @@ function setView(name,instant=false) {
   const aspect=camera.aspect||1;
   const fov=(v.fov?(aspect<1?v.phoneFov:v.fov):name==='under'&&aspect<1?82:aspect<1?50:38);
   if(aspect<1 && v.phoneTarget) target.fromArray(v.phoneTarget).add(offset);
-  const k=v.cabin?1:name==='top'?Math.max(1,.45/aspect)*Math.tan(19*D2R)/Math.tan(fov*.5*D2R):Math.max(1,(v.fit||1)/aspect)*Math.tan(19*D2R)/Math.tan(fov*.5*D2R);
+  const k=v.cabin?1:name==='top'?Math.max(1,.45/aspect)*Math.tan(19*D2R)/Math.tan(fov*.5*D2R):Math.max(1,((aspect<1&&v.phoneFit)||v.fit||1)/aspect)*Math.tan(19*D2R)/Math.tan(fov*.5*D2R);
   pos.sub(target).multiplyScalar(Math.min(4,k)).add(target);
   goTo({pos,target,fov},instant);
 }
@@ -481,12 +481,13 @@ function compose(dt){
   if(w>=h)z=compact?.79:.94;
   if(view.current==='top'){z*=.79;y=h*.067;}
   if(VIEWS[view.current]?.cabin||view.current==='bay'||view.current==='engine'){z=1;y=0;}
+  if(view.flow){z=1;y=0;}
   if(panel){
     const r=panel.getBoundingClientRect();
     if(r.width<w*.55&&r.left>w*.4){ x=(w-r.left)/2;z=Math.min(compact?.88:1,(r.left-20)/(Math.min(w,h*1.5))); }
     else{y=Math.max(0,(h-r.top-45)/2);z=Math.min(1,(r.top-64)/(.82*h));}
     if(w<h&&view.current!=='top'&&!VIEWS[view.current]?.cabin)z=Math.min(1,(r.top-48)/(w*.99));
-    if(VIEWS[view.current]?.cabin)z=1;
+    if(VIEWS[view.current]?.cabin||view.flow)z=1;
   }
   z=clamp(z,.48,1);
   const k=1-Math.exp(-dt*14);
@@ -551,7 +552,7 @@ function frame(dt) {
   if (modules.engine) modules.engine.update(state.theta, state.vvt);
   if (modules.engine && modules.engine.setThrottle) modules.engine.setThrottle(state.running ? state.throttle : 0);
   for (const k of ['chassis', 'trans', 'bay', 'body', 'interior']) if (modules[k] && modules[k].update) { try { modules[k].update(state, dt); } catch (e) { if (!modules[k]._err) { console.error(k + ' update: ' + e.message + '\n' + e.stack); modules[k]._err = 1; } } }
-  flow.update(dt);
+  flow.update(dt,camera,innerHeight,innerWidth<720?25:32);
   nightLights(state,view.dark,lift.h);
   // explode and removals
   view.explode = lerp(view.explode, view.explodeTarget, 1 - Math.exp(-dt * 4));
