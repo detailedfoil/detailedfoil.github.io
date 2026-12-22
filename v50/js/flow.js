@@ -1,0 +1,339 @@
+// Flow view: the car turns to glass and one system at a time is drawn moving through it.
+// Paths are in car coordinates (metres) and follow the modelled hoses, pipes and shafts.
+// They show direction and order. They are not a measured pipe routing.
+import { THREE, V, PARTS, clamp, canvasTex } from './core.js';
+import { E } from './engine.js';
+
+const CZ = E.CYLZ.map((z) => z + E.PT_POS[2]); // cylinder centres 1 to 5, across the car
+const both = (f) => [1, -1].map(f);
+
+// colour pairs run from the start of a pipe to its end
+const AIR = 0x59c8ff, HOT = 0xff5a36, WARM = 0xffa24a, COLD = 0x3f9bff, GREY = 0xaab4be, OIL = 0xffb42e, FUEL = 0x8fe04a, FLUID = 0xff4d5e, AMP = 0xffe14d, FORCE = 0xb78bff;
+
+export const FLOWS = {
+  air: {
+    name: 'Air and exhaust', color: '#59c8ff',
+    text: 'The engine is an air pump. Blue is fresh air on its way in, orange is burnt gas on its way out. Each cylinder only draws or pushes during its own stroke, so watch them take turns.',
+    parts: /^(int_|exh_|eng_(head|block|camcover)$)/,
+    view: { pos: [4.0, 2.0, 3.1], target: [.35, .5, 0], fit: 1.5, phoneFit: 1.28 },
+    run: { gear: 'N', timeScale: .06, rpm: 1500 },
+    pipes: [
+      { pts: [[2.02, .76, .16], [1.94, .75, .16], [1.86, .69, .13], [1.77, .63, .06]], r: .034, c: [AIR, AIR] },
+      { pts: [[1.77, .63, .06], [1.77, .64, -.12], [1.76, .68, -.27], [1.68, .73, -.27], [1.56, .745, -.255]], r: .034, c: [AIR, AIR] },
+      { pts: [[1.56, .745, -.255], [1.44, .78, -.25], [1.33, .82, -.17], [1.29, .83, 0], [1.29, .83, .34]], r: .032, c: [AIR, AIR] },
+      ...CZ.map((z, i) => ({ pts: [[1.29, .835, z], [1.40, .86, z], [1.52, .82, z], [1.61, .72, z], [1.54, .67, z], [1.42, .635, z]], r: .015, c: [AIR, AIR], cyl: i, stroke: 'Intake' })),
+      ...CZ.map((z, i) => ({ pts: [[1.38, .635, z], [1.27, .665, z], [1.20, .60, z * .85 + .02], [1.14, .48, z * .4 + .06], [1.10, .37, .09]], r: .015, c: [HOT, HOT], cyl: i, stroke: 'Exhaust' })),
+      { pts: [[1.10, .37, .09], [1.05, .27, .06], [.92, .21, .02], [.6, .22, 0], [.1, .235, 0], [-.45, .235, 0], [-.95, .24, -.02]], r: .026, c: [HOT, WARM] },
+      { pts: [[-.95, .24, -.02], [-1.3, .30, -.08], [-1.62, .32, -.15], [-1.85, .32, -.2], [-2.0, .30, -.42], [-2.24, .25, -.5]], r: .026, c: [WARM, GREY] },
+    ],
+    steps: [
+      [[2.02, .80, .16], 'Scoop', 'Cool air comes in behind the grille.'],
+      [[1.77, .74, -.08], 'Air box', 'A paper filter takes out the dust.'],
+      [[1.54, .80, -.27], 'Throttle', 'Your right foot opens this flap. More air means more power.'],
+      [[1.32, .91, .12], 'Inlet manifold', 'Shares the air between five long pipes, one per cylinder.'],
+      [[1.17, .56, .3], 'Exhaust manifold', 'Collects the burnt gas from all five.'],
+      [[.92, .30, .02], 'Catalytic converter', 'Turns most of the harmful gas into carbon dioxide, water and nitrogen.'],
+      [[-1.75, .42, -.18], 'Rear silencer', 'Quietens it before the tailpipe.'],
+    ],
+  },
+  coolant: {
+    name: 'Coolant', color: '#4f9be0',
+    text: 'Coolant carries heat away from the cylinders. Red is hot, blue has been through the radiator.',
+    parts: /^(cool_(?!condenser|acpipes|accum)|eng_(block|head|wpump|thermo)$)/,
+    view: { pos: [3.85, 1.95, 2.3], target: [1.42, .58, .02], fit: 1.45, phoneFit: .62 },
+    run: { gear: 'N', timeScale: .06, rpm: 1100 },
+    modes: ['Warmed up', 'Cold start'],
+    modeText: ['The thermostat is open, so the coolant goes the long way round through the radiator.', 'The thermostat is shut. Coolant stays inside the engine and the cabin heater, so it warms up quickly.'],
+    pipes: [
+      { pts: [[1.36, .42, .40], [1.40, .50, .38], [1.40, .54, .12], [1.40, .54, -.12]], r: .022, c: [COLD, WARM] },
+      { pts: [[1.40, .54, .30], [1.40, .66, .30], [1.41, .69, .12], [1.42, .68, -.12], [1.50, .63, -.10], [1.58, .60, -.07]], r: .022, c: [WARM, HOT] },
+      { pts: [[1.58, .60, -.07], [1.68, .62, -.18], [1.80, .66, -.34], [1.93, .66, -.33]], r: .021, c: [HOT, HOT], mode: 0 },
+      ...[-.24, -.12, 0, .12, .24].map((z) => ({ pts: [[1.95, .64, z - .03], [1.95, .52, z], [1.95, .40, z], [1.95, .30, z + .03]], r: .012, c: [HOT, COLD], mode: 0 })),
+      { pts: [[1.93, .28, .30], [1.80, .27, .34], [1.60, .30, .40], [1.44, .37, .42], [1.36, .42, .40]], r: .021, c: [COLD, COLD], mode: 0 },
+      { pts: [[1.58, .60, -.07], [1.60, .50, -.02], [1.58, .42, .20], [1.46, .39, .38], [1.36, .42, .40]], r: .013, c: [HOT, WARM], mode: 1 },
+      { pts: [[1.40, .68, -.13], [1.22, .72, -.18], [1.02, .74, -.12], [.86, .72, -.04]], r: .012, c: [HOT, HOT] },
+      { pts: [[.86, .64, .04], [1.02, .66, .02], [1.18, .58, .16], [1.28, .47, .36], [1.36, .42, .40]], r: .012, c: [WARM, WARM] },
+    ],
+    steps: [
+      [[1.34, .46, .47], 'Water pump', 'Driven by the timing belt. It pushes coolant round the block.'],
+      [[1.42, .76, .16], 'Cylinder head', 'The hottest part, right next to the burning fuel.'],
+      [[1.62, .66, -.05], 'Thermostat', 'A wax valve that opens once the engine is hot.'],
+      [[1.99, .72, 0], 'Radiator', 'Thin tubes and fins let the passing air take the heat.'],
+      [[.86, .78, 0], 'Cabin heater', 'A small radiator behind the dashboard. This is why the heater blows cold until the engine warms up.'],
+    ],
+  },
+  oil: {
+    name: 'Engine oil', color: '#ffb42e',
+    text: 'Oil is pumped up under pressure, then falls back to the sump on its own.',
+    parts: /^eng_(block|bedplate|sump|head|oilpump|oilfilter|oiltrap|oilcooler|crank|cam(in|ex)|camcover)$/,
+    view: { pos: [3.25, 1.28, 1.55], target: [1.42, .50, .12], fit: 1.15, phoneFit: .46 },
+    run: { gear: 'N', timeScale: .05, rpm: 900 },
+    pipes: [
+      { pts: [[1.42, .17, .02], [1.40, .19, .14], [1.40, .24, .30], [1.40, .33, .41]], r: .013, c: [OIL, OIL] },
+      { pts: [[1.40, .40, .43], [1.48, .42, .40], [1.55, .46, .27], [1.57, .55, .18], [1.57, .66, .17]], r: .012, c: [OIL, OIL] },
+      { pts: [[1.57, .52, .14], [1.49, .46, .14], [1.47, .43, .34], [1.47, .43, 0], [1.47, .43, -.13]], r: .011, c: [OIL, OIL] },
+      ...E.MAINZ.map((z) => ({ pts: [[1.47, .43, z + .12], [1.43, .42, z + .12], [1.40, .40, z + .12]], r: .007, c: [OIL, OIL] })),
+      { pts: [[1.47, .43, .34], [1.47, .56, .37], [1.45, .70, .36]], r: .009, c: [OIL, OIL] },
+      ...both((s) => ({ pts: [[1.40 + s * .03, .72, .36], [1.40 + s * .066, .745, .34], [1.40 + s * .066, .745, .1], [1.40 + s * .066, .745, -.12]], r: .009, c: [OIL, OIL] })),
+      ...[.25, .03, -.10].map((z) => ({ pts: [[1.33, .70, z], [1.315, .55, z], [1.32, .38, z], [1.36, .22, z]], r: .006, c: [OIL, 0xb87410], drip: true })),
+    ],
+    steps: [
+      [[1.44, .12, .0], 'Sump', 'Holds about 5.8 litres. The pickup sits near the bottom.'],
+      [[1.40, .35, .49], 'Oil pump', 'Sits on the end of the crankshaft and turns with it.'],
+      [[1.63, .70, .18], 'Filter', 'A paper element in its own housing on the front of the block.'],
+      [[1.50, .47, -.17], 'Crank bearings', 'The crank floats on a thin film of oil and barely touches metal.'],
+      [[1.45, .80, .02], 'Camshafts', 'The last stop. From here the oil drains back down.'],
+    ],
+  },
+  fuel: {
+    name: 'Petrol', color: '#8fe04a',
+    text: 'A pump inside the tank sends petrol forward under pressure. Five injectors spray it just above the inlet valves.',
+    parts: /^(ch_(tank|neck|fuellines?|canister|charcoal)|b_(filler|fuel_flap)|int_(rail|lower)|eng_(head|block)$)/,
+    view: { pos: [2.9, 1.9, 4.3], target: [.1, .45, 0], fit: 1.7, phoneFit: 1.3 },
+    run: { gear: 'N', timeScale: .06, rpm: 1000 },
+    pipes: [
+      { pts: [[-1.62, .84, .80], [-1.55, .74, .72], [-1.35, .55, .62], [-1.05, .42, .45], [-.85, .36, .2]], r: .018, c: [FUEL, FUEL] },
+      { pts: [[-.80, .32, .05], [-.62, .24, -.15], [-.4, .19, -.32], [.2, .18, -.33], [.8, .20, -.33], [1.02, .32, -.28], [1.10, .55, -.24], [1.30, .70, -.24], [1.56, .72, -.16]], r: .009, c: [FUEL, FUEL] },
+      { pts: [[1.56, .72, -.16], [1.575, .725, .0], [1.575, .725, .12], [1.575, .725, .31]], r: .010, c: [FUEL, FUEL] },
+      ...CZ.map((z, i) => ({ pts: [[1.575, .72, z], [1.55, .69, z], [1.49, .655, z]], r: .007, c: [FUEL, FUEL], cyl: i, stroke: 'Intake' })),
+    ],
+    steps: [
+      [[-1.62, .92, .82], 'Filler', 'Right-hand rear wing on this car.'],
+      [[-.85, .46, .05], 'Tank and pump', 'Holds 62 litres, tucked under the back seat.'],
+      [[.3, .27, -.33], 'Fuel line', 'Runs forward under the floor, clear of the exhaust.'],
+      [[1.58, .80, .12], 'Fuel rail', 'Keeps all five injectors fed at the same pressure.'],
+      [[1.52, .62, .33], 'Injectors', 'Each one opens for a few thousandths of a second at a time.'],
+    ],
+  },
+  brakes: {
+    name: 'Brakes', color: '#ff4d5e',
+    text: 'Fluid cannot be squashed, so pressing the pedal pushes the pads straight onto the discs.',
+    parts: /^(br_|in_pedal)/,
+    view: { pos: [3.7, 2.7, 3.6], target: [0, .3, 0], fit: 1.75, phoneFit: 1.36 },
+    modes: ['Footbrake', 'Handbrake'],
+    modeText: ['The pedal works all four wheels. The front ones do most of the stopping because the weight shifts forward.', 'The lever pulls two steel cables, and only the back wheels are held.'],
+    pipes: [
+      { pts: [[.70, .42, .37], [.80, .62, .39], [.95, .70, .41], [1.08, .72, .42]], r: .014, c: [FLUID, FLUID], mode: 0 },
+      { pts: [[1.08, .72, .42], [1.12, .64, .46], [1.08, .50, .30], [1.08, .46, 0], [1.14, .46, -.34]], r: .009, c: [FLUID, FLUID], mode: 0 },
+      ...both((s) => ({ pts: [[1.14, .46, -.34], [1.10, .43, -.34 + (s > 0 ? .3 : -.05)], [1.12, .42, s * .5], [1.22, .40, s * .62], [1.24, .36, s * .70]], r: .009, c: [FLUID, FLUID], mode: 0 })),
+      ...both((s) => ({ pts: [[1.14, .46, -.34], [1.02, .28, -.37], [.7, .185, -.38 + s * .012], [-.6, .185, -.38 + s * .012], [-1.0, .27, -.3 + (s > 0 ? .35 : -.1)], [-1.12, .32, s * .5], [-1.22, .34, s * .68]], r: .008, c: [FLUID, FLUID], mode: 0 })),
+      ...both((s) => ({ pts: [[.10, .52, -.06], [0, .36, -.03], [-.3, .24, s * .04], [-.75, .23, s * .2], [-1.05, .30, s * .48], [-1.2, .33, s * .66]], r: .009, c: [AMP, AMP], mode: 1 })),
+    ],
+    steps: [
+      [[.68, .40, .42], 'Pedal', 'The middle one.', 0],
+      [[1.05, .84, .42], 'Servo', 'Uses engine vacuum to multiply your push. With the engine off the pedal goes hard.', 0],
+      [[1.16, .56, -.34], 'ABS unit', 'Pulses the pressure to any wheel that is about to lock.', 0],
+      [[1.26, .50, .78], 'Front calipers', '300 mm vented discs.', 0],
+      [[-1.24, .50, .76], 'Rear calipers', '280 mm discs.'],
+      [[.12, .62, -.06], 'Lever', 'Between the front seats.', 1],
+    ],
+  },
+  power: {
+    name: 'Power to the wheels', color: '#b78bff',
+    text: 'Follow the turning force from the pistons to the front tyres. The back wheels are only along for the ride.',
+    parts: /^(eng_(block|head)$|tr_(case|bell|mount|link))/,
+    solid: /^(eng_(crank|flywheel|piston\d|rod\d)|tr_(?!case|bell|mount|link|cable)|wh_f)/,
+    view: { pos: [3.7, 1.75, -2.5], target: [1.33, .42, -.02], fit: 1.7, phoneFit: .98 },
+    run: { gear: 2, timeScale: .06, rpm: 1100 },
+    pipes: [
+      { pts: [[1.40, .40, .36], [1.40, .40, .1], [1.40, .40, -.17]], r: .026, c: [FORCE, FORCE] },
+      { pts: [[1.40, .40, -.17], [1.40, .40, -.28], [1.40, .40, -.46]], r: .020, c: [FORCE, FORCE] },
+      { pts: [[1.40, .40, -.44], [1.37, .34, -.42], [1.33, .325, -.34], [1.32, .32, -.24]], r: .020, c: [FORCE, FORCE] },
+      { pts: [[1.32, .32, -.24], [1.32, .32, -.45], [1.32, .319, -.70]], r: .020, c: [FORCE, FORCE] },
+      { pts: [[1.32, .32, -.24], [1.32, .32, .10], [1.32, .32, .4], [1.32, .319, .70]], r: .020, c: [FORCE, FORCE] },
+    ],
+    steps: [
+      [[1.40, .52, .20], 'Crankshaft', 'Turns the pistons’ up and down into round and round.'],
+      [[1.40, .62, -.19], 'Clutch', 'Joins the engine to the gearbox. The left pedal pulls it apart.'],
+      [[1.42, .55, -.42], 'Gearbox', 'Low gears trade speed for pulling power.'],
+      [[1.26, .22, -.26], 'Differential', 'Lets the outside wheel turn faster in a bend.'],
+      [[1.32, .42, .50], 'Driveshafts', 'Jointed at both ends so the wheels can steer and bounce.'],
+    ],
+  },
+  electric: {
+    name: 'Electrics', color: '#ffe14d',
+    text: 'Everything runs on 12 volts. The battery’s big job is starting the engine, and after that the alternator takes over.',
+    parts: /^(el_|eng_(alt|starter|coils|plugs)$|b_(headlamp|taillamp)_)/,
+    view: { pos: [4.1, 2.1, 1.7], target: [1.0, .6, -.05], fit: 1.6, phoneFit: .95 },
+    modes: ['Running', 'Starting'],
+    modeText: ['The alternator, spun by its own belt, powers the car and tops up the battery.', 'Turning the key sends a huge burst of current from the battery to the starter motor.'],
+    run: { gear: 'N', timeScale: .06, rpm: 1000 },
+    pipes: [
+      { pts: [[1.20, .74, -.52], [1.30, .60, -.42], [1.42, .48, -.30], [1.56, .47, -.12]], r: .013, c: [AMP, AMP], mode: 1 },
+      { pts: [[1.60, .62, .33], [1.66, .50, .22], [1.62, .42, 0], [1.46, .46, -.28], [1.30, .60, -.44], [1.20, .74, -.52]], r: .011, c: [AMP, AMP], mode: 0 },
+      { pts: [[1.20, .76, -.52], [1.12, .80, -.50], [1.03, .76, -.50]], r: .010, c: [AMP, AMP], mode: 0 },
+      { pts: [[1.05, .76, -.50], [1.30, .82, -.44], [1.50, .74, -.36], [1.74, .74, -.34]], r: .008, c: [AMP, AMP], mode: 0 },
+      { pts: [[1.74, .74, -.34], [1.55, .78, -.2], [1.44, .79, -.08], [1.40, .79, .12], [1.40, .79, .30]], r: .008, c: [AMP, AMP], mode: 0 },
+      ...both((s) => ({ pts: [[1.05, .74, -.50], [1.45, .68, -.58], [1.86, .62, -.55], ...(s > 0 ? [[1.99, .58, -.2], [1.99, .58, .3], [1.92, .66, .58]] : [[1.92, .66, -.58]])], r: .007, c: [AMP, AMP], mode: 0 })),
+      { pts: [[1.03, .74, -.50], [.92, .55, -.58], [.6, .24, -.66], [-.8, .24, -.66], [-1.5, .5, -.68], [-2.0, .72, -.66]], r: .007, c: [AMP, AMP], mode: 0 },
+    ],
+    steps: [
+      [[1.20, .86, -.52], 'Battery', 'Left side of the engine bay.'],
+      [[1.58, .58, -.12], 'Starter motor', 'Spins the engine until it fires.', 1],
+      [[1.64, .72, .35], 'Alternator', 'A small generator turned by the engine.', 0],
+      [[1.02, .86, -.50], 'Fuse box', 'Each circuit has its own fuse, so one fault does not take out the lot.', 0],
+      [[1.76, .84, -.34], 'Engine computer', 'Reads the sensors and decides on fuel and spark.', 0],
+      [[1.40, .88, .12], 'Ignition coils', 'One per cylinder. They turn 12 volts into the spark.', 0],
+    ],
+  },
+};
+
+const VERT = 'varying vec2 vU; varying vec3 vN; varying vec3 vP; void main(){ vU=uv; vec4 p=modelViewMatrix*vec4(position,1.); vP=-p.xyz; vN=normalMatrix*normal; gl_Position=projectionMatrix*p; }';
+const FRAG = `uniform vec3 a,b; uniform float t,len,on,drip; varying vec2 vU; varying vec3 vN,vP;
+void main(){
+  float s=vU.x*len, chev=abs(fract(vU.y*2.)-.5)*.045;
+  float p=fract((s+chev)*mix(8.,14.,drip)-t);
+  float pulse=smoothstep(0.,.55,p)*(1.-smoothstep(.72,.8,p));
+  float rim=pow(1.-abs(dot(normalize(vN),normalize(vP))),2.);
+  vec3 c=mix(a,b,vU.x);
+  c=mix(c*.55,mix(c,vec3(1.),.38),pulse)+rim*.12*c;
+  float ends=smoothstep(0.,.02,vU.x)*smoothstep(1.,.98,vU.x);
+  gl_FragColor=vec4(c,(mix(.34,1.,pulse)*on+.1*(1.-on))*mix(.6,1.,ends));
+  #include <colorspace_fragment>
+}`;
+
+// glass-like ghost: clear face on, bright where a surface turns away, so outlines read and insides stay clean
+const ghostMat = (color, edge, face, power) => {
+  const m = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, toneMapped: false, side: THREE.DoubleSide, forceSinglePass: true,
+    uniforms: { c: { value: new THREE.Color(color) }, e: { value: edge }, f: { value: face }, q: { value: power } },
+    vertexShader: 'varying vec3 vN,vP; void main(){ vec4 p=vec4(position,1.); vec3 n=normal;\n#ifdef USE_INSTANCING\n p=instanceMatrix*p; n=mat3(instanceMatrix)*n;\n#endif\n p=modelViewMatrix*p; vP=-p.xyz; vN=normalMatrix*n; gl_Position=projectionMatrix*p; }',
+    fragmentShader: 'uniform vec3 c; uniform float e,f,q; varying vec3 vN,vP; void main(){ float r=pow(1.-abs(dot(normalize(vN),normalize(vP))),q); gl_FragColor=vec4(c*(.75+r*.5),f+e*r);\n#include <colorspace_fragment>\n}' });
+  return m;
+};
+// everything outside the chosen system: the shell and wheels stay as an outline, the rest is left out
+const SHELL = /^(b_(?!card|speaker|strut|wiper|rear_wiper|badge|cowl)|wh_)/;
+
+const numberTex = (n, color) => canvasTex(96, 96, (g, w, h) => {
+  g.beginPath(); g.arc(w / 2, h / 2, 42, 0, 7); g.fillStyle = '#101d2aee'; g.fill(); g.lineWidth = 6; g.strokeStyle = color; g.stroke();
+  g.fillStyle = '#fff'; g.font = '700 50px system-ui, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(n, w / 2, h / 2 + 3);
+});
+
+export function makeFlow({ root, state, view, modules, onChange }) {
+  const built = new Map();
+const faint = ghostMat(0x7fa6d6, .34, .012, 2.6), core = ghostMat(0x9db6cf, .30, .02, 2.2);
+  let active = null, mode = 0, clock = 0, started = false;
+  const saved = {};
+
+  function build(id) {
+    if (built.has(id)) return built.get(id);
+    const F = FLOWS[id], g = new THREE.Group(); g.visible = false; root.add(g);
+    const tint = ghostMat(new THREE.Color(F.color).lerp(new THREE.Color(0xffffff), .35), .62, .05, 1.9);
+    const pipes = F.pipes.map((p) => {
+      const curve = new THREE.CatmullRomCurve3(p.pts.map((q) => V(...q)), false, 'centripetal');
+      const len = curve.getLength();
+      const mat = new THREE.ShaderMaterial({ vertexShader: VERT, fragmentShader: FRAG, transparent: true, depthWrite: false, toneMapped: false,
+        uniforms: { a: { value: new THREE.Color(p.c[0]) }, b: { value: new THREE.Color(p.c[1]) }, t: { value: 0 }, len: { value: len }, on: { value: 1 }, drip: { value: p.drip ? 1 : 0 } } });
+      const m = new THREE.Mesh(new THREE.TubeGeometry(curve, Math.max(12, Math.round(len * 46)), p.r, 10, false), mat);
+      m.renderOrder = 8; m.raycast = () => {}; g.add(m);
+      return { ...p, m, mat };
+    });
+    const marks = F.steps.map(([pos, , , only], i) => {
+      const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: numberTex(i + 1, F.color), depthTest: false, transparent: true, sizeAttenuation: false }));
+      s.position.set(...pos); s.scale.setScalar(.042); s.renderOrder = 30; s.raycast = () => {}; g.add(s);
+      return { s, only };
+    });
+    const o = { F, g, tint, pipes, marks }; built.set(id, o); return o;
+  }
+  function paint(o) {
+    for (const [id, p] of PARTS) {
+      const solid = o?.F.solid?.test(id), part = o?.F.parts.test(id), context = /^eng_(block|head)$/.test(id), shell = SHELL.test(id);
+      for (const stack = [...p.children]; stack.length;) {
+        const x = stack.pop();
+        if (x.userData.part) continue; // a part inside a part is handled on its own turn
+        stack.push(...x.children);
+        if (!x.isMesh) continue;
+        if (x.userData.preFlow) { x.material = x.userData.preFlow; x.castShadow = x.userData.preShadow; x.visible = x.userData.preVisible; delete x.userData.preFlow; }
+        if (o && !solid) {
+          x.userData.preFlow = x.material; x.userData.preShadow = x.castShadow; x.userData.preVisible = x.visible;
+          x.material = part ? o.tint : shell ? faint : core; x.castShadow = false;
+          if (!part && !shell && !context) x.visible = false;
+        }
+      }
+    }
+  }
+  function applyMode(o) {
+    for (const p of o.pipes) p.m.visible = p.mode === undefined || p.mode === mode;
+    for (const k of o.marks) k.s.visible = k.only === undefined || k.only === mode;
+  }
+  function restore() {
+    if (!started) return;
+    Object.assign(state, saved, { throttle: 0, brake: 0 }); started = false;
+  }
+  function set(id, m = 0) {
+    const o = id ? build(id) : null;
+    if (active && active !== o) { active.g.visible = false; if (!o) paint(null); }
+    if (o && active !== o) {
+      paint(o); restore();
+      Object.assign(saved, { running: state.running, gear: state.gear, timeScale: state.timeScale, starting: 0, shift: null }); started = true;
+      state.brake = 0;
+      if (o.F.run) Object.assign(state, { running: true, starting: 0, rpm: o.F.run.rpm, gear: o.F.run.gear, timeScale: o.F.run.timeScale, shift: null, clutch: 0 });
+      else Object.assign(state, { running: false, gear: 'N' });
+    }
+    if (!o) restore();
+    active = o; mode = m; view.flow = id || null;
+    if (o) { o.g.visible = true; applyMode(o); }
+    onChange?.();
+  }
+  function update(dt, camera, height, px) {
+    if (!active) return;
+    // number badges keep one size on screen
+    const size = px / height * 2 * Math.tan(camera.fov * Math.PI / 360) / camera.zoom;
+    for (const k of active.marks) k.s.scale.setScalar(size);
+    clock += dt;
+    const rate = active.F.run ? .55 + state.rpm / 2600 : 1;
+    const strokes = modules.engine?.strokes?.(state.theta);
+    let live = 1;
+    if (view.flow === 'brakes') { live = clock % 3.4 < 1.9 ? 1 : 0; state.brake = mode === 0 ? live : 0; }
+    for (const p of active.pipes) {
+      let on = live;
+      if (p.stroke && strokes) on = strokes[p.cyl] === p.stroke ? 1 : 0;
+      p.on = (p.on ?? 0) + (on - (p.on ?? 0)) * (1 - Math.exp(-dt * 11));
+      p.mat.uniforms.on.value = p.on;
+      p.mat.uniforms.t.value = (p.mat.uniforms.t.value + dt * rate * (view.flow === 'brakes' ? p.on * 1.5 : p.drip ? 1.2 : 1)) % 1000;
+    }
+  }
+  return { set, update, get active() { return view.flow; } };
+}
+
+// ---------------------------------------------------------------- headlamps and tail lamps on the floor at night
+// Painted light pools and soft beams. Real light sources would cost far more on a phone.
+export function makeNightLights(root) {
+  const g = new THREE.Group(); g.visible = false; root.add(g);
+  const pool = canvasTex(256, 256, (c, w, h) => {
+    const id = c.createImageData(w, h);
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+      const u = x / w, v = (y / h - .5) * 2, spread = .22 + .78 * u, e = Math.max(0, 1 - (v / spread) ** 2);
+      const f = Math.min(1, u * 9) * Math.pow(1 - u, 1.35) * e * e, k = (y * w + x) * 4;
+      id.data[k] = id.data[k + 1] = id.data[k + 2] = 255; id.data[k + 3] = 255 * clamp(f * 1.5, 0, 1);
+    }
+    c.putImageData(id, 0, 0);
+  }, { srgb: false });
+  const glow = canvasTex(128, 128, (c, w, h) => { const q = c.createRadialGradient(w / 2, h / 2, 0, w / 2, h / 2, w / 2); q.addColorStop(0, 'rgba(255,255,255,1)'); q.addColorStop(.35, 'rgba(255,255,255,.35)'); q.addColorStop(1, 'rgba(255,255,255,0)'); c.fillStyle = q; c.fillRect(0, 0, w, h); }, { srgb: false });
+  for (const t of [pool, glow]) t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping;
+  const add = (map, color, o = {}) => new THREE.MeshBasicMaterial({ map, color, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, opacity: 0, side: THREE.DoubleSide, toneMapped: false, fog: false, ...o });
+  const flat = (w, h, mat, x, z, y = .012) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), mat); m.rotation.x = -Math.PI / 2; m.position.set(x, y, z); m.raycast = () => {}; g.add(m); return m; };
+  const head = add(pool, 0xfff0d2), main = add(pool, 0xf2f6ff), fog = add(pool, 0xffe9bf), tail = add(glow, 0xff1408), amber = [add(glow, 0xff8a10), add(glow, 0xff8a10)], white = add(glow, 0xffffff);
+  for (const z of [-.58, .58]) flat(5.2, 3.0, head, 4.75, z);
+  flat(10, 5.4, main, 7.1, 0, .014); flat(2.6, 4.2, fog, 3.4, 0, .016);
+  flat(2.4, 3.0, tail, -2.95, 0); flat(1.8, 2.0, white, -2.9, 0, .014);
+  amber.forEach((m, i) => { const z = i ? -.9 : .9; flat(1.5, 1.5, m, 2.1, z, .015); flat(1.5, 1.5, m, -2.2, z, .015); });
+  // faint beams in the air
+  const beam = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, toneMapped: false, uniforms: { k: { value: 0 } },
+    vertexShader: 'varying float vX; varying vec3 vN,vP; void main(){ vX=uv.y; vec4 p=modelViewMatrix*vec4(position,1.); vP=-p.xyz; vN=normalMatrix*normal; gl_Position=projectionMatrix*p; }',
+    fragmentShader: 'uniform float k; varying float vX; varying vec3 vN,vP; void main(){ float f=pow(abs(dot(normalize(vN),normalize(vP))),1.6); gl_FragColor=vec4(vec3(1.,.95,.85),k*f*pow(vX,2.2)*.34); }' });
+  for (const z of [-.56, .56]) {
+    const c = new THREE.ConeGeometry(.62, 3.4, 28, 1, true); c.translate(0, -1.7, 0); c.rotateZ(Math.PI / 2 - .075);
+    const m = new THREE.Mesh(c, beam); m.position.set(2.0, .67, z); m.scale.z = 1.35; m.raycast = () => {}; g.add(m);
+  }
+  return function update(state, dark, lift) {
+    const L = state.lights, ground = clamp(1 - lift / .7, 0, 1);
+    const lit = L.head || L.fog || L.brake || L.reverse || L.hazard || L.indLeft || L.indRight;
+    g.visible = !!(dark && lit && ground > .02);
+    if (!g.visible) return;
+    const B = state.blink ? 1 : 0;
+    head.opacity = (L.head ? .62 : 0) * ground; main.opacity = (L.head === 2 ? .5 : 0) * ground; fog.opacity = (L.fog ? .5 : 0) * ground;
+    tail.opacity = (L.brake ? .85 : L.head ? .28 : 0) * ground; white.opacity = (L.reverse ? .6 : 0) * ground;
+    amber[0].opacity = (L.hazard || L.indRight ? B * .55 : 0) * ground; amber[1].opacity = (L.hazard || L.indLeft ? B * .55 : 0) * ground;
+    beam.uniforms.k.value = L.head === 2 ? 1 : L.head ? .6 : 0;
+  };
+}
