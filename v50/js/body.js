@@ -929,6 +929,9 @@ export function buildBody(ctx) {
     }));
     const arch = sheet(SD[s], P, Pa, { fl: { B: .045, L: .03, R: FLD }, dir: inward(s), flMat: GM });
     flange(SD[s], GM, arch.E.T[0].slice(0, nA + 1), null, zReturn, inward(s));
+    // rubber seal behind the rear door's back edge
+    const lip = crv((t) => { const y = lerp(.30, .972, t), p = sideP(DOOR_C(y) - .004, y, s); return p.addScaledVector(nrm(p), -.022); }, 26);
+    sweep(SD[s], satinBlack, lip, ellProf(.012, .024, 6), V(1, 0, 0), true, true);
     // D-pillar and roof edge
     const q0 = quarterOutline(0), W2 = [...q0.R, ...[...q0.T].reverse().slice(1)];
     for (let i = 1; i <= 14; i++) { const x = lerp(C_TOP, B_TOP, i / 14); W2.push([x, DLO(x) + G]); }
@@ -987,7 +990,7 @@ export function buildBody(ctx) {
     return low;
   }
   function tailgateGlass(parent) {
-    const V1 = [0, .06, .14, .24, .35, .46, .57, .68, .78, .87, .94, 1], U = crv((t) => lerp(-1, 1, t), 26);
+    const V1 = crv((t) => t, 18), U = crv((t) => lerp(-1, 1, t), 36);
     const yz = V1.map((v) => U.map((u) => { let z = u * .55, y = 0; for (let k = 0; k < 3; k++) { y = lerp(SEAM_Y(z) + .002, glassTop(z) - .001, v); z = u * (LAMP_IN(y) - .0035); } return [y, z]; }));
     // print and heater lines are one picture over the whole pane: opaque black round the edge, clear in the middle
     const y0 = .945, y1 = 1.34, px = 1536, py = 768, X = (z) => (.5 + z / 1.14) * px, Yp = (y) => (1 - (y - y0) / (y1 - y0)) * py;
@@ -1009,6 +1012,8 @@ export function buildBody(ctx) {
     const Pg = yz.map((r) => r.map(([y, z]) => tailP(y, z)));
     sheet(parent, pane, Pg, { off: -.002, uv: (i, j) => [.5 + yz[j][i][1] / 1.14, (yz[j][i][0] - y0) / (y1 - y0)] });
     flange(parent, satinBlack, cat(Pg.map((r) => r[0]), Pg[Pg.length - 1], [...Pg].reverse().map((r) => r[r.length - 1])), null, .012);
+    const seam = crv((t) => { const z = lerp(-1, 1, t) * (LAMP_IN(.952) - .004); return tailP(SEAM_Y(z), z); }, 36);
+    sweep(parent, satinBlack, seam, [[-.0032, -.005], [-.0030, .0006], [.0030, .0006], [.0032, -.005]], (p) => nrm(p), false);
     // pressed frame behind the print, seen when the tailgate is open
     const ringOut = [], ringIn = [];
     const run = [...U.map((u) => [0, u]), ...V1.slice(1).map((v) => [v, 1]), ...[...U].reverse().slice(1).map((u) => [1, u]), ...[...V1].reverse().slice(1).map((v) => [v, -1])];
@@ -1241,7 +1246,7 @@ export function buildBody(ctx) {
     const outer = cat(resample(g.frontEdge, kA + 1), resample(dloRun, kR + 1).slice(1));
     const ar = quad(SD[s], P, sline(g.WB, C.DF1, 6), outer, sline(last(chA), last(dloRun), 6), inner, { exactLR: true, nu: 6, gap: [G, G, 0, 0], fl: [FLD, FLD, 0, 0], flMat: GM, tag: 'apil' });
     // roof channel
-    quad(pRoof, M.trim, sline(g.chIn[0], g.WT, 3), g.chOut, sline(last(g.chIn), last(g.chOut), 3), g.chIn, { off: -0.0025, res: 0.03, tag: 'chan' });
+    quad(pRoof, M.trim, sline(g.chIn[0], g.WT, 3), g.chOut, sline(last(g.chIn), last(g.chOut), 3), g.chIn, { off: 0.0016, res: 0.03, tag: 'chan' });
   }
 
   // ---------------------------------------------------------------- roof and windscreen
