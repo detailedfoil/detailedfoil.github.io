@@ -326,7 +326,7 @@ export function setGhost(on) {
 const cutParts=/^eng_(block|bedplate|sump|head|crank|piston\d|rod\d|camin|camex|valvesin|valvesex|plugs|coils|camcover|tbelt|cvvt|campulex|wpump|tensioner|idler|oilpump|flywheel|tbackplate|oilcooler)$/;
 const transParts=/^tr_(disc|clutch|release|input|upper|output|diff|gear_.+|selector)$/;
 const timingHide=/^eng_(mountR|torquerod|tcover|tcovertop|auxbelt|auxtens|altbelt|alttens|accbracket|mountbracket|damper|loom|ac|alt|cover)$/;
-const driveParts=/^(eng_|tr_|int_(rail|throttle|manifold|lower)|cool_enginepipes|exh_(manifold|cat|heatshield|o2))/;
+const driveParts=/^(eng_|tr_|int_(rail|throttle|manifold|lower)|cool_enginepipes|exh_(manifold|cat|heatshield|o2|frontpipe|flex))/;
 function setMode(mode) {
   if(view.ancestors){
     for(const mesh of view.ancestors)mesh.visible=true;
