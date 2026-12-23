@@ -7,8 +7,8 @@ const FX = 1.32, WY = 0.3184, HUB = 0.82, U0 = HUB - 0.0575, CAL = 7 * Math.PI /
 const calAt = (r, t, z) => new THREE.Vector3(FX + Math.cos(CAL) * r - Math.sin(CAL) * t, WY + Math.sin(CAL) * r + Math.cos(CAL) * t, z);
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
 const TOOLS = ['Hand', 'Pick', 'Hex key', 'Socket', 'Torx', 'Breaker bar', 'Jack', 'Piston tool', 'Wire brush', 'Grease', 'Torque wrench'];
-// what the finger does with each tool: circle the bolt, rub the surface, hold for torque, or just tap
-const gesture = (s) => (s.torque ? 'hold' : ['Hex key', 'Socket', 'Torx', 'Breaker bar', 'Piston tool'].includes(s.tool) ? 'turn' : ['Wire brush', 'Grease'].includes(s.tool) ? 'rub' : 'tap');
+// what the finger does with each tool: hold on a bolt, rub a surface, or just tap
+const gesture = (s) => (s.torque || ['Hex key', 'Socket', 'Torx', 'Breaker bar', 'Piston tool'].includes(s.tool) ? 'hold' : ['Wire brush', 'Grease'].includes(s.tool) ? 'rub' : 'tap');
 
 export function startBrakeGame(APP, onExit) {
   const { camera, controls, renderer } = APP;
@@ -253,35 +253,28 @@ export function startBrakeGame(APP, onExit) {
   const hud = h('div'); hud.id = 'game';
   const top = h('div', 'card'), head = h('div', 'gh'), count = h('span'), score = h('span'), text = h('div', 'gt'), msg = h('div', 'gm');
   head.append(count, score); top.append(head, text, msg);
-  const bottom = h('div', 'card'), hand = h('div', 'hand'), how = h('div', 'how'), meter = h('div', 'meter'), zone = h('i'), fill = h('b'), read = h('span', 'read'), foot = h('div', 'foot');
-  meter.append(zone, fill);
+  const bottom = h('div', 'card'), hand = h('div', 'hand'), how = h('div', 'how'), meter = h('div', 'meter'), fill = h('b'), read = h('span', 'read'), foot = h('div', 'foot');
+  meter.append(fill);
   const hintB = h('button', 'btn', 'Hint'), pedalB = h('button', 'btn pri', 'Pump the brake pedal'), quitB = h('button', 'btn', 'Quit');
   foot.append(hintB, pedalB, quitB);
   bottom.append(hand, how, meter, read, foot); hud.append(top, bottom);
   document.body.append(hud); document.body.classList.add('gaming');
   const say = (s, bad) => { msg.textContent = s; msg.classList.toggle('bad', !!bad); };
-  const gauge = (frac, label, band) => {
-    fill.style.width = clamp(frac, 0, 1) * 100 + '%';
-    zone.style.display = band ? '' : 'none';
-    if (band) { zone.style.left = band[0] * 100 + '%'; zone.style.width = (band[1] - band[0]) * 100 + '%'; }
-    read.textContent = label || '';
-  };
+  const gauge = (frac, label) => { fill.style.width = clamp(frac, 0, 1) * 100 + '%'; read.textContent = label || ''; };
   function ui() {
     const s = STEPS[Math.min(n, STEPS.length - 1)], g = gesture(s);
     hand.textContent = done || s.button ? '' : s.tool === 'Hand' ? 'Bare hands' : 'In your hand: ' + s.tool.toLowerCase() + (s.torque ? ', set to ' + s.torque + ' Nm' : '');
-    how.textContent = done || s.button ? '' : { turn: 'Put your finger on it and draw circles, ' + (s.cw ? 'clockwise' : 'anticlockwise') + '.', hold: 'Press and hold on it. Let go when the needle is in the green.', rub: 'Rub your finger back and forth on it.', tap: 'Tap it.' }[g];
+    how.textContent = done || s.button ? '' : { hold: s.torque ? 'Press and hold until it clicks.' : 'Press and hold on it.', rub: 'Rub your finger back and forth on it.', tap: 'Tap it.' }[g];
     meter.style.display = read.style.display = !done && g !== 'tap' && !s.button ? '' : 'none';
     score.textContent = 'Mistakes ' + mistakes;
     pedalB.style.display = !done && STEPS[n].button ? '' : 'none';
     hintB.style.display = done ? 'none' : '';
     quitB.textContent = done ? 'Back to the car' : 'Quit';
   }
-  // the meter runs to 1.35 times the figure; the green band is within 8% of it
-  const TOL = [.92, 1.08], MAX = 1.35;
   function open() {
     const s = STEPS[n]; left = [...s.ids]; last = null; hinting = false;
     count.textContent = 'Front right brake · step ' + (n + 1) + ' of ' + STEPS.length;
-    gauge(0, '', s.torque ? [TOL[0] / MAX, TOL[1] / MAX] : null);
+    gauge(0);
     text.textContent = s.text; aim(s.view); ui();
   }
   function finish() {
@@ -363,61 +356,43 @@ export function startBrakeGame(APP, onExit) {
     const c = targets.get(id).pts().map(screen).sort((a, b) => Math.hypot(a.x - x, a.y - y) - Math.hypot(b.x - x, b.y - y))[0];
     return { id, x: c.x, y: c.y };
   };
-  const complete = () => { const id = job.id; job = null; navigator.vibrate?.(30); use(id); };
+  const complete = () => { const id = job.id; job = down = null; navigator.vibrate?.(30); use(id); };
   const onDown = (e) => {
     if (job || done) return;
     down = { x: e.clientX, y: e.clientY, t: e.timeStamp, id: e.pointerId };
     const s = STEPS[n], g = gesture(s);
-    if (g === 'tap' || tweens.length) return;
+    if (g === 'tap' || (g === 'rub' && tweens.length)) return;
     const t = grab(e.clientX, e.clientY);
     if (!t) return;
     if (outOfOrder(t.id)) { down = null; return wrong(STAR); }
-    job = { ...t, g, clock: performance.now(), pid: e.pointerId, lx: e.clientX, ly: e.clientY, angle: null, sum: 0, nm: 0, buzz: 0 };
+    // a bolt being held winds out (1) or in (0) from wherever it is now
+    const to = rigs[t.id] && s.act === spinOff ? 1 : rigs[t.id] && s.act === spinOn ? 0 : null;
+    job = { ...t, g, to, from: rigs[t.id]?.k, clock: performance.now(), pid: e.pointerId, lx: e.clientX, ly: e.clientY, sum: 0, k: 0 };
     held = e.pointerId; controls.enabled = false; canvas.setPointerCapture?.(e.pointerId);
   };
   const onMove = (e) => {
     if (!job || e.pointerId !== job.pid) return;
-    const s = STEPS[n];
-    if (job.g === 'turn') {
-      const dx = e.clientX - job.x, dy = e.clientY - job.y;
-      if (Math.hypot(dx, dy) < 10) { job.angle = null; return; }
-      const a = Math.atan2(dy, dx);
-      if (job.angle !== null) {
-        const d = Math.atan2(Math.sin(a - job.angle), Math.cos(a - job.angle)) * (s.cw ? 1 : -1);
-        job.sum = Math.max(0, job.sum + d);
-      }
-      job.angle = a;
-      const k = clamp(job.sum / (Math.PI * 2 * (s.tool === 'Breaker bar' ? .6 : 1.5)), 0, 1), r = rigs[job.id];
-      // the fastener winds in or out as the finger goes round
-      if (r && s.tool !== 'Breaker bar') pose(r, s.cw ? 1 - k : k), r.o.visible = true;
-      gauge(k, Math.round(k * 100) + '%');
-      if (Math.floor(k * 8) > job.buzz) { job.buzz = Math.floor(k * 8); navigator.vibrate?.(8); }
-      if (k >= 1) complete();
-    } else if (job.g === 'rub') {
-      job.sum += Math.hypot(e.clientX - job.lx, e.clientY - job.ly);
-      job.lx = e.clientX; job.ly = e.clientY;
-      const k = clamp(job.sum / 320, 0, 1);
-      gauge(k, Math.round(k * 100) + '%');
-      if (k >= 1) complete();
-    }
+    if (job.g !== 'rub') return;
+    job.sum += Math.hypot(e.clientX - job.lx, e.clientY - job.ly);
+    job.lx = e.clientX; job.ly = e.clientY;
+    const k = clamp(job.sum / 320, 0, 1);
+    gauge(k, Math.round(k * 100) + '%');
+    if (k >= 1) complete();
   };
-  // torque builds while the finger is down, faster at first and creeping near the figure
+  // holding does the whole job: about a second, and a torque wrench clicks at the figure by itself
   const hold = () => {
     const s = STEPS[n], now = performance.now(), dt = Math.min((now - job.clock) / 1000, .1);
     job.clock = now;
-    if (rigs[job.id] && job.nm === 0) pose(rigs[job.id], 0), rigs[job.id].o.visible = true;
-    const x = job.nm / s.torque;
-    job.nm = Math.min(s.torque * MAX, job.nm + s.torque * dt * (x < .75 ? .7 : .32));
-    gauge(job.nm / (s.torque * MAX), Math.round(job.nm) + ' Nm', [TOL[0] / MAX, TOL[1] / MAX]);
-    if (job.nm >= s.torque * MAX) { job = null; down = null; wrong('Far too tight. You would stretch or strip it. Back it off and try again.'); }
+    job.k = Math.min(1, job.k + dt / .9);
+    if (job.to !== null) { const r = rigs[job.id]; pose(r, job.from + (job.to - job.from) * job.k); r.o.visible = true; }
+    gauge(job.k, s.torque ? Math.round(job.k * s.torque) + ' Nm' : Math.round(job.k * 100) + '%');
+    if (job.k >= 1) complete();
   };
+  // let go early and the bolt goes back where it was
   const release = () => {
-    const s = STEPS[n], x = job.nm / s.torque;
-    if (x >= TOL[0] && x <= TOL[1]) return complete();
-    job = null;
-    if (x > TOL[1]) return wrong('Too tight. Back it off and try again.');
-    if (x > .02) say('Not tight yet. Hold until the needle reaches the green.');
-    gauge(0, '', [TOL[0] / MAX, TOL[1] / MAX]);
+    if (job.to !== null) { pose(rigs[job.id], job.from); rigs[job.id].o.visible = job.from < 1; }
+    if (job.k > 0) say('Keep holding.');
+    job = null; gauge(0);
   };
   const onUp = (e) => {
     const d = down; down = null;
