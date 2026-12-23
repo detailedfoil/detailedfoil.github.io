@@ -1,5 +1,16 @@
 # Current V50 handover
 
+## Checkpoint, 23 December 2026 (midday): exhaust, pipes and battery as on the 2.4i
+
+All from the B5244S4 or all-engine pages of the manual; shapes and sizes are reconstructed.
+
+- **Exhaust.** Manifold sweeps to the gearbox end into a collector with a four-bolt flange (`EXH` in js/engine.js, engine frame). js/bay.js takes it over the rack and subframe to the flexible joint, then the catalyst sloping into the tunnel mouth, two-bolt flange, front silencer. About 780 mm flange to flange, as a replacement part lists. Front oxygen sensor just below the manifold flange, rear one in the middle of the catalyst with its plug by the subframe.
+- **Tunnel mouth opened.** The bulkhead now ends at the toe board and the subframe has no exhaust arch. The console no longer hangs through the floor.
+- **Brake, fuel and vapour pipes** run along the car's right side of the tunnel, as in two of Volvo's under-floor views. `LINE_Z` in js/chassis.js.
+- **Battery** stands lengthways beside the left strut tower and reaches under the scuttle, posts to the engine side, positive at the front. Full length (278 mm) but 168 mm wide instead of 175 to clear the modelled manifold. Fuse box 50 mm further inboard. The 41-way plug, harness, leads, servo vacuum hose and battery level moved with it.
+- **Top radiator hose was already right**: the fan page shows it on the gearbox side. The old note was wrong. The lower stub on the radiator is 39 mm higher.
+- **Checked.** 335 parts, dimensions unchanged, interface and wiring tests passed with no errors, battery, air filter and spark plug levels played to the end, moved parts measured against their neighbours. Not tried on a real phone.
+
 ## Checkpoint, 23 December 2026 (morning): true to the owner's car
 
 - The owner wants the model **accurate to his car**, not to the range. Check parts against the B5244S4 blocks of the manual, never the B5254 turbo ones.
@@ -71,12 +82,12 @@ The 2004 V50 factory manual (https://workshop-manuals.com/volvo/v50_2004_factory
 
 ### Checks
 
-`checkV50()` passes: 336 or more parts, 4513.8 x 1770.1 x 1452.1 mm, valve and piston checks unchanged. At 390 x 844 every part opened its info card and every view, tab, tour step and job ran with no console errors, in Chromium with software rendering. It has not been measured on a real phone.
+`checkV50()` passes: 335 parts, 4513.8 x 1770.1 x 1452.1 mm, valve and piston checks unchanged. At 390 x 844 every part opened its info card and every view, tab, tour step and job ran with no console errors, in Chromium with software rendering. It has not been measured on a real phone.
 
 ### Known limits
 
 - Cams sit 132 mm apart; the drawings suggest about 163 mm. Moving them affects the checked valve train.
-- The battery sits further forward than on the real car. The top radiator hose runs to the left; the manual shows it going right. The manual has the catalyst lying in the tunnel; the model has it upright.
+- Volvo shows a brace bar between the strut towers over the battery. It is not modelled; ask the owner whether his car has one.
 - Near full lock the front tyres clip the arch liner.
 - Badges are flat textures. Door bottoms are level; the real ones slope slightly.
 - Sizes without a manual figure, hidden routing, lamp internals and interior trim remain reconstructions.

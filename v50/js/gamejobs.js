@@ -156,20 +156,20 @@ const rearBrakes = {
 // ================================================================ battery
 const battery = {
   id: 'battery', name: 'Battery', level: 'Easy', result: 'Battery changed', real: 'On a real car, stand outside and reach in for the first turn of the key, as Volvo says. Then set the clock.',
-  focus: [1.545, .70, -.45], fade: [.2, .5], end: 'top',
-  views: { top: { at: [1.545, .76, -.45], dir: [.75, 1.1, .35], d: .52 }, high: { at: [1.545, .80, -.44], dir: [.6, 1, .7], d: .5 } },
+  focus: [1.175, .74, -.385], fade: [.24, .55], end: 'top',
+  views: { top: { at: [1.18, .80, -.385], dir: [.75, 1.1, .35], d: .60 }, high: { at: [1.18, .84, -.375], dir: [.6, 1, .7], d: .56 } },
   setup(k) {
     k.hide('b_bonnet');
-    k.part('box', 'el_battray', { label: 'Battery box' }); k.part('battery', 'el_battery', { label: 'Battery', off: [.03, .32, 0] }); k.part('cables', 'el_batcables', { label: 'Battery cables' });
+    k.part('box', 'el_battray', { label: 'Battery box' }); k.part('battery', 'el_battery', { label: 'Battery', off: [.05, .32, 0] }); k.part('cables', 'el_batcables', { label: 'Battery cables' });
     k.part('cover', 'el_batcover', { label: 'Battery cover', off: [.04, .3, .02] });
-    k.bolt('negnut', 'Negative clamp nut', 'cables', [1.459, .775, -.3745], [0, 0, 1], { reach: .012, out: .012, turns: 2, stay: true, shank: null, r: .006 });
-    k.bolt('posnut', 'Positive clamp nut', 'cables', [1.642, .775, -.3765], [0, 0, 1], { reach: .012, out: .012, turns: 2, stay: true, shank: null, r: .006 });
+    k.bolt('negnut', 'Negative clamp nut', 'cables', [1.0425, .814, -.3445], [-1, 0, 0], { reach: .012, out: .012, turns: 2, stay: true, shank: null, r: .006 });
+    k.bolt('posnut', 'Positive clamp nut', 'cables', [1.312, .814, -.3130], [0, 0, 1], { reach: .012, out: .012, turns: 2, stay: true, shank: null, r: .006 });
     // each nut travels with its lead
     const lead = (name, label, test, off, nut) => { const g = k.add(name, k.carve('cables', test), label, { off, stay: true }); g.attach(k.rigs[nut].o); };
-    lead('neg', 'Negative lead', (p) => p.x > 1.365 && p.x < 1.51 && p.y > .755 && p.y < .87, [-.03, .06, -.02], 'negnut');
-    lead('pos', 'Positive lead', (p) => p.x > 1.588 && p.x < 1.6645 && p.y > .7155 && p.y < .81 && p.z > -.42 && p.z < -.36, [.04, .055, .03], 'posnut');
-    k.add('strap', k.carve('box', (p) => p.y > .665 && p.x > 1.51 && p.x < 1.58, [M.steelDark]), 'Battery strap', { off: [.02, .24, 0] });
-    [-.3615, -.5405].forEach((z, i) => k.make('sbolt' + i, 'Strap bolt', [1.545, .778, z], up, { head: .0062, len: .045, out: .07, turns: 5, r: .006 }));
+    lead('neg', 'Negative lead', (p) => p.x > 1.02 && p.x < 1.26 && p.y > .795 && p.y < .87, [-.03, .06, -.02], 'negnut');
+    lead('pos', 'Positive lead', (p) => p.x > 1.264 && p.x < 1.3352 && p.y > .7545 && p.y < .85 && p.z > -.36 && p.z < -.29, [.04, .055, .03], 'posnut');
+    k.add('strap', k.carve('box', (p) => p.y > .700 && p.x > 1.14 && p.x < 1.21, [M.steelDark]), 'Battery strap', { off: [.02, .24, 0] });
+    [-.3015, -.4655].forEach((z, i) => k.make('sbolt' + i, 'Strap bolt', [1.1755, .817, z], up, { head: .0062, len: .045, out: .07, turns: 5, r: .006 }));
     k.wear('battery', 0x8b8f88, .35); k.wear('neg', 0x7fb59a, .55, [M.wire]); k.wear('pos', 0x7fb59a, .45, [M.red]);
   },
   steps: [

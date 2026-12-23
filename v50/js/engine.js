@@ -937,7 +937,7 @@ function buildInlet(PT) {
   }
   cyl(im, P, 0.004, 0.021, 0.034, 'y', -0.129, 0.404, 0, 16);
   // vacuum take-off for the brake servo on the outside of the neck
-  cyl(im, P, 0.0085, 0.0085, 0.05, 'z', -0.087, 0.4145, -0.375, 14); cyl(im, M.plasticGrey, 0.0115, 0.0115, 0.022, 'z', -0.087, 0.4145, -0.402, 14);
+  { const g = grp(im, -0.087, 0.4145, -0.3565); g.quaternion.setFromUnitVectors(V(0, 1, 0), V(-0.75, 0, -0.66).normalize()); cyl(g, P, 0.0085, 0.0085, 0.050, 'y', 0, 0.006, 0, 14); cyl(g, M.plasticGrey, 0.0115, 0.0115, 0.020, 'y', 0, 0.034, 0, 14); }
   // square flange that carries the throttle body
   const tf = plane(im, end, [0, 0, -1], [axY * -1, axX, 0]);
   cast(tf, P, shape(roundPoly([[-0.049, -0.047], [0.049, -0.047], [0.049, 0.047], [-0.049, 0.047]], 3, 0.012)), 0.011, 'z', 0, 0, 0.0015, 0.001);

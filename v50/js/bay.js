@@ -599,14 +599,16 @@ export function buildBay(ctx) {
   slab(acc, M.steelDark, roundPoly([[0.634, 0.46], [0.634, 0.63], [0.648, 0.63], [0.648, 0.46]], 0.003, 1), 'x', 1.878, 1.8815, 0); box(acc, M.steelDark, 0.03, 0.003, 0.05, 1.88, 0.4555, 0.632);
 
   // =============================================================== ELECTRICAL
-  // Battery box ahead of the left-hand strut tower, positive terminal at the front beside the throttle, fuse box outboard on the wing.
+  // Battery box lengthways beside the left-hand strut tower, reaching back under the scuttle; both terminals on the engine side, positive
+  // at the front; fuse box ahead of the tower. Laid out from the factory pictures, squeezed a little to clear the modelled manifold.
   // ---------------------------------------------------------------- battery
-  const BP = [[1.651, -0.352], [1.651, -0.548], [1.4515, -0.548], [1.4515, -0.455], [1.432, -0.43], [1.432, -0.352]];   // box outline (x, z), corner cut to clear the tower and brake pipe
-  const bpr = (d, r = 0.012) => roundPoly(inset(BP, d), [r, r, r, 0.01, 0.01, r], 4);
-  const BAT = { x0: 1.4565, x1: 1.6445, z0: -0.5385, z1: -0.3635, y0: 0.584, y1: 0.774 };
-  const TPOS = [1.622, -0.388], TNEG = [1.479, -0.388];
+  const BF = 1.322, BR = 1.026, BO = -0.4745, BI = -0.2905;    // box outline: front, rear, outer, inner
+  const BP = [[BF, BI], [BF, BO], [BR, BO], [BR, BI]];
+  const bpr = (d, r = 0.012) => roundPoly(inset(BP, d), r, 4);
+  const BAT = { x0: 1.0365, x1: 1.3145, z0: -0.4680, z1: -0.3000, y0: 0.628, y1: 0.813 };
+  const TPOS = [1.292, -0.3245], TNEG = [1.059, -0.3245];
   const bat = part('el_battery', 'Battery', 'electrical',
-    '12 volt lead-acid starter battery on the left of the bay, just ahead of the strut tower. It powers the starter and everything electrical with the engine off, and the alternator recharges it while you drive. Disconnect the negative terminal first and reconnect it last.', root,
+    '12 volt lead-acid starter battery on the left of the bay. It stands lengthways beside the strut tower and its back end reaches under the scuttle. It powers the starter and everything electrical with the engine off, and the alternator recharges it while you drive. Disconnect the negative terminal first and reconnect it last.', root,
     { explode: V(0.02, 0.44, -0.2), specs: specs({ Voltage: '12 V', 'Resting voltage': 'about 12.6 V when fully charged', Location: 'Left of the engine bay, in a box under a cover' }) });
   {
     const { x0, x1, z0, z1, y0, y1 } = BAT, xm = (x0 + x1) / 2, zm = (z0 + z1) / 2;
@@ -614,7 +616,7 @@ export function buildBay(ctx) {
     levels(bat, M.plastic, [[y0 + 0.158, x0 - 0.0015, x1 + 0.0015, z0 - 0.0015, z1 + 0.0015, 0.005], [y1 - 0.0125, x0 - 0.0015, x1 + 0.0015, z0 - 0.0015, z1 + 0.0015, 0.005], [y1 - 0.011, x0, x1, z0, z1, 0.005]], { n: 2 });
     slab(bat, M.plastic, [[x0 + 0.004, z0 + 0.004], [x1 - 0.004, z0 + 0.004], [x1 - 0.004, z1 - 0.045], [x0 + 0.004, z1 - 0.045]], 'y', y1 - 0.012, y1, 0.002);
     for (const x of [xm]) slab(bat, M.plastic, [[x - 0.045, z1 - 0.046], [x + 0.045, z1 - 0.046], [x + 0.035, z1 - 0.004], [x - 0.035, z1 - 0.004]], 'y', y1 - 0.012, y1 - 0.001, 0.0015);
-    for (let i = 0; i < 6; i++) cyl(bat, M.plasticGrey, 0.0075, 0.0075, 0.002, 'y', x0 + 0.026 + i * 0.027, y1 + 0.0005, zm - 0.012, 12);
+    for (let i = 0; i < 6; i++) cyl(bat, M.plasticGrey, 0.0075, 0.0075, 0.002, 'y', x0 + 0.054 + i * 0.034, y1 + 0.0005, zm - 0.012, 12);
     for (const s of [0, 1]) { box(bat, M.plastic, 0.004, 0.006, 0.09, s ? x1 - 0.012 : x0 + 0.012, y1 + 0.002, zm - 0.012); }                      // folding carry handles
     for (const [x, z] of [TPOS, TNEG]) lathe(bat, L.lead, [[0, 0], [0.0098, 0], [0.0086, 0.02], [0, 0.02]], 'y', x, y1 - 0.0125, z, 16);
     label(bat, 'bat', 0.09, 0.045, [xm, y1 + 0.0006, zm + 0.02], [0, 1, 0], [-1, 0, 0]);
@@ -624,41 +626,40 @@ export function buildBay(ctx) {
     'Deep plastic box that the battery sits in, screwed to brackets over the gearbox. A strap over the top of the battery stops it moving; a loose battery can crack or short out.', root,
     { explode: V(0.03, 0.14, -0.3) });
   {
-    skin(tray, M.plastic, [lift(bpr(0.004), 'y', 0.5725), lift(bpr(0.001), 'y', 0.5755), lift(bpr(0), 'y', 0.754), lift(bpr(0.0025, 0.010), 'y', 0.754), lift(bpr(0.0035, 0.009), 'y', 0.5785)], { crease: 40 });
+    skin(tray, M.plastic, [lift(bpr(0.004), 'y', 0.6165), lift(bpr(0.001), 'y', 0.6195), lift(bpr(0), 'y', 0.793), lift(bpr(0.0025, 0.010), 'y', 0.793), lift(bpr(0.0035, 0.009), 'y', 0.6225)], { crease: 40 });
     // ribs outside, latch slots on the front wall
-    for (const z of [-0.40, -0.45, -0.50]) box(tray, M.plastic, 0.006, 0.15, 0.003, 1.652, 0.66, z);
-    for (const x of [1.46, 1.51, 1.56, 1.61]) box(tray, M.plastic, 0.003, 0.15, 0.006, x, 0.66, -0.351);
-    box(tray, M.plastic, 0.006, 0.005, 0.17, 1.6525, 0.735, -0.46);
-    for (const z of [-0.425, -0.475]) { rbox(tray, M.plasticGrey, 0.008, 0.03, 0.014, 0.0015, 1.654, 0.68, z); box(tray, M.plasticGrey, 0.004, 0.006, 0.02, 1.658, 0.692, z); }
+    for (const z of [-0.335, -0.385, -0.435]) box(tray, M.plastic, 0.006, 0.15, 0.003, BF + 0.001, 0.700, z);
+    for (const x of [1.06, 1.115, 1.235, 1.29]) box(tray, M.plastic, 0.003, 0.05, 0.006, x, 0.655, BI + 0.001);
+    box(tray, M.plastic, 0.006, 0.005, 0.15, BF + 0.0015, 0.774, -0.390);
+    for (const z of [-0.375, -0.425]) { rbox(tray, M.plasticGrey, 0.008, 0.03, 0.014, 0.0015, BF + 0.003, 0.719, z); box(tray, M.plasticGrey, 0.004, 0.006, 0.02, BF + 0.007, 0.731, z); }
     // strap: over the battery, legs bolted to the floor lugs each side
-    const sx = 1.545;
-    for (const [z0, z1] of [[-0.3565, -0.364], [-0.538, -0.5455]]) box(tray, M.steelDark, 0.03, 0.1, 0.0025, sx, 0.722, (z0 + z1) / 2);
-    slab(tray, M.steelDark, [[sx - 0.032, -0.357], [sx + 0.032, -0.357], [sx + 0.016, -0.40], [sx + 0.016, -0.50], [sx + 0.032, -0.5455], [sx - 0.032, -0.5455], [sx - 0.016, -0.50], [sx - 0.016, -0.40]], 'y', 0.7745, 0.777, 0.0006);
-    // brackets down to the gearbox mounting
-    for (const x of [1.475, 1.6]) { box(tray, M.steelDark, 0.034, 0.004, 0.15, x, 0.5695, -0.455); bolt(tray, M.steel, 0.0045, 0.006, 'y', x, 0.5665, -0.40); }
-    box(tray, M.steelDark, 0.17, 0.024, 0.004, 1.545, 0.5585, -0.531); for (const x of [1.505, 1.605]) box(tray, M.steelDark, 0.03, 0.022, 0.022, x, 0.5585, -0.5425);
+    const sx = 1.1755;
+    for (const z of [-0.2965, -0.4705]) box(tray, M.steelDark, 0.03, 0.1, 0.0022, sx, 0.761, z);
+    slab(tray, M.steelDark, [[sx - 0.032, -0.2955], [sx + 0.032, -0.2955], [sx + 0.016, -0.337], [sx + 0.016, -0.430], [sx + 0.032, -0.4715], [sx - 0.032, -0.4715], [sx - 0.016, -0.430], [sx - 0.016, -0.337]], 'y', 0.8135, 0.816, 0.0006);
+    // brackets to the inner wing and the gearbox side
+    for (const x of [1.075, 1.285]) { box(tray, M.steelDark, 0.030, 0.003, 0.11, x, 0.6148, -0.385); bolt(tray, M.steel, 0.0040, 0.003, 'y', x, 0.6235, -0.335); }
   }
   // ---------------------------------------------------------------- cover
   const bcv = part('el_batcover', 'Battery cover', 'electrical',
     'Moulded cover that keeps heat and water off the battery. The window at the front lets you reach the positive terminal without taking the cover off.', root,
     { explode: V(0.02, 0.62, -0.08) });
   {
-    const O = (d, r = 0.016) => roundPoly(inset([[1.6545, -0.348], [1.6545, -0.5555], [1.4475, -0.5555], [1.4475, -0.456], [1.4285, -0.432], [1.4285, -0.348]], d), [r, r, r, 0.014, 0.014, r], 4);
+    const O = (d, r = 0.016) => roundPoly(inset([[BF + 0.0035, BI + 0.0030], [BF + 0.0035, BO - 0.0025], [BR - 0.0035, BO - 0.0025], [BR - 0.0035, BI + 0.0030]], d), r, 4);
     // skirt cut away towards the back, as on the real cover
-    const low = O(0).map(([x, z]) => [x, lerp(0.7, 0.748, clamp((1.64 - x) / 0.1, 0, 1)), z]);
-    skin(bcv, M.plastic, [low, lift(O(0), 'y', 0.794), lift(O(0.0035), 'y', 0.804), lift(O(0.011, 0.012), 'y', 0.8105)], { cap0: false, cap1: false, crease: 40 });
+    const low = O(0).map(([x, z]) => [x, lerp(0.740, 0.787, clamp((BF - 0.02 - x) / 0.1, 0, 1)), z]);
+    skin(bcv, M.plastic, [low, lift(O(0), 'y', 0.833), lift(O(0.0035), 'y', 0.843), lift(O(0.011, 0.012), 'y', 0.8495)], { cap0: false, cap1: false, crease: 40 });
     // inside face of the skirt, so the open edge has thickness
     skin(bcv, M.plastic, [low, low.map(([x, y, z], i) => { const q = O(0.0025)[i]; return [q[0], y, q[1]]; })], { cap0: false, cap1: false });
-    const win = rrect(0.05, 0.064, 0.009, 1.613, -0.392, 3), plateY = (L0, holes, y0, y1) => extrude(bcv, M.plastic, shape(L0.map(([x, z]) => [x, -z]), holes.map((h) => h.map(([x, z]) => [x, -z]))), y1 - y0, 'y', 0, (y0 + y1) / 2, 0);
-    plateY(O(0.0112, 0.012), [win], 0.8078, 0.8106);
-    skin(bcv, M.plastic, [lift(inset(win, -0.004), 'y', 0.8096), lift(inset(win, -0.0035), 'y', 0.8122), lift(inset(win, -0.0005), 'y', 0.8122), lift(win, 'y', 0.802), lift(inset(win, 0.0015), 'y', 0.802)], { cap0: false, cap1: false });
+    const win = rrect(0.05, 0.060, 0.009, 1.283, -0.331, 3), plateY = (L0, holes, y0, y1) => extrude(bcv, M.plastic, shape(L0.map(([x, z]) => [x, -z]), holes.map((h) => h.map(([x, z]) => [x, -z]))), y1 - y0, 'y', 0, (y0 + y1) / 2, 0);
+    plateY(O(0.0112, 0.012), [win], 0.8468, 0.8496);
+    skin(bcv, M.plastic, [lift(inset(win, -0.004), 'y', 0.8486), lift(inset(win, -0.0035), 'y', 0.8512), lift(inset(win, -0.0005), 'y', 0.8512), lift(win, 'y', 0.841), lift(inset(win, 0.0015), 'y', 0.841)], { cap0: false, cap1: false });
     // raised rear section behind a step, with its two finger ribs
-    const rr = [[1.522, -0.357], [1.522, -0.547], [1.4565, -0.547], [1.4565, -0.4595], [1.4375, -0.4345], [1.4375, -0.357]], R2 = (d) => roundPoly(inset(rr, d), [0.005, 0.005, 0.01, 0.01, 0.01, 0.01], 4);
-    skin(bcv, M.plastic, [lift(R2(-0.001), 'y', 0.808), lift(R2(0.0005), 'y', 0.8165), lift(R2(0.004), 'y', 0.819)], { cap0: false, crease: 40 });
-    for (const z of [-0.395, -0.50]) rbox(bcv, M.plastic, 0.03, 0.005, 0.01, 0.002, 1.49, 0.8205, z);
-    for (const z of [-0.47, -0.52]) box(bcv, M.plastic, 0.1, 0.0022, 0.003, 1.582, 0.8112, z);
+    const rr = [[1.175, BI - 0.006], [1.175, BO + 0.006], [BR + 0.006, BO + 0.006], [BR + 0.006, BI - 0.006]], R2 = (d) => roundPoly(inset(rr, d), [0.005, 0.005, 0.01, 0.01], 4);
+    skin(bcv, M.plastic, [lift(R2(-0.001), 'y', 0.847), lift(R2(0.0005), 'y', 0.8545), lift(R2(0.004), 'y', 0.857)], { cap0: false, crease: 40 });
+    for (const z of [-0.335, -0.43]) rbox(bcv, M.plastic, 0.03, 0.004, 0.01, 0.0018, 1.14, 0.858, z);
+    for (const z of [-0.39, -0.44]) box(bcv, M.plastic, 0.1, 0.0022, 0.003, 1.245, 0.8502, z);
     // grommets where the two heavy leads come out
-    cyl(bcv, M.rubber, 0.0125, 0.0125, 0.012, 'x', 1.4285, 0.7795, -0.406, 14);
+    cyl(bcv, M.rubber, 0.0115, 0.0115, 0.010, 'z', 1.052, 0.8240, BO - 0.0025, 14);
   }
 
   // ---------------------------------------------------------------- battery cables
@@ -671,22 +672,23 @@ export function buildBay(ctx) {
     const yT = BAT.y1 - 0.0025, [px, pz] = TPOS, [nx, nz] = TNEG;
     // positive: clamp, copper link over the front edge, stud with its nut, moulded red hood hinged back
     ring(cab, L.lead, 0.0092, 0.0145, 0.013, 'y', px, yT + 0.0035, pz, 16); box(cab, L.lead, 0.02, 0.011, 0.014, px + 0.018, yT + 0.0035, pz); bolt(cab, M.steel, 0.0034, 0.01, 'z', px + 0.02, yT + 0.0035, pz + 0.0125);
-    slab(cab, M.zinc, [[1.632, yT - 0.0005], [1.6605, yT - 0.0005], [1.663, yT - 0.003], [1.663, 0.716], [1.6605, 0.716], [1.6605, yT - 0.0035], [1.632, yT - 0.0035]], 'z', pz - 0.009, pz + 0.009, 0);
-    rbox(cab, M.plastic, 0.011, 0.05, 0.03, 0.002, 1.6585, 0.71, pz); bolt(cab, M.steel, 0.0048, 0.007, 'x', 1.6675, 0.726, pz);
+    const LX = BF + 0.0125;                                        // face of the link on the front of the box
+    slab(cab, M.zinc, [[1.302, yT - 0.0005], [LX - 0.0025, yT - 0.0005], [LX, yT - 0.003], [LX, 0.755], [LX - 0.0025, 0.755], [LX - 0.0025, yT - 0.0035], [1.302, yT - 0.0035]], 'z', pz - 0.009, pz + 0.009, 0);
+    rbox(cab, M.plastic, 0.0085, 0.05, 0.03, 0.002, LX - 0.0065, 0.749, pz); bolt(cab, M.steel, 0.0048, 0.007, 'x', LX + 0.0045, 0.765, pz);
     rbox(cab, M.red, 0.036, 0.008, 0.032, 0.003, px - 0.004, yT + 0.0165, pz); box(cab, M.red, 0.004, 0.018, 0.028, px - 0.021, yT + 0.008, pz);
-    // starter lead in its conduit, clipped below the air box, and the lead to the fuse box
-    hose(cab, L.corr, [[1.6695, 0.716, pz], [1.674, 0.70, pz], [1.674, 0.655, pz + 0.002], [1.667, 0.585, -0.374], [1.645, 0.555, -0.3655], [1.55, 0.549, -0.364], [1.45, 0.55, -0.368], [1.39, 0.556, -0.375], [STT.x + 0.008, STT.y - 0.0005, STT.z + 0.0005]], 0.0085, { rseg: 10, step: 0.01, uScale: 1 / 0.007 });
-    box(cab, L.lead, 0.006, 0.02, 0.016, 1.669, 0.722, pz); { const g = og(cab, STT.clone().add(V(0.004, 0, 0)), [1, -0.05, 0.02]); cyl(g, M.rubber, 0.0098, 0.0078, 0.026, 'y', 0, 0, 0, 14); }
-    for (const [q, d] of [[[1.674, 0.66, pz + 0.002], [0, 1, 0]], [[1.60, 0.551, -0.3645], [1, 0, 0]], [[1.45, 0.55, -0.368], [1, 0, 0]]]) tie(cab, q, d, 0.0085);
-    hose(cab, M.red, [[1.6685, 0.708, pz - 0.006], [1.68, 0.695, pz - 0.014], [1.689, 0.69, -0.45], [1.692, 0.71, -0.525], [1.694, 0.742, -0.568], [1.688, 0.757, -0.592], [1.6735, 0.76, -0.60]], 0.0062, { rseg: 8, step: 0.012 });
-    // negative: clamp and black lead out of the back of the box to the strut tower
-    ring(cab, L.lead, 0.0092, 0.0145, 0.013, 'y', nx, yT + 0.0035, nz, 16); box(cab, L.lead, 0.022, 0.011, 0.015, nx - 0.019, yT + 0.0035, nz + 0.002); bolt(cab, M.steel, 0.0034, 0.01, 'z', nx - 0.02, yT + 0.0035, nz + 0.0145);
-    hose(cab, M.wire, [[nx - 0.024, yT + 0.0035, nz + 0.002], [1.445, 0.7775, -0.394], [1.428, 0.7795, -0.406], [1.4115, 0.786, -0.42], [1.402, 0.804, -0.442], [1.396, 0.832, -0.475], [1.391, 0.8425, -0.512], [1.383, 0.8385, -0.535]], 0.0068, { rseg: 10, step: 0.01 });
-    const eg = og(cab, [1.378, 0.8335, -0.549], [0.15, 1, 0.1]); cyl(eg, L.lead, 0.0105, 0.0105, 0.003, 'y', 0, 0, 0, 16); bolt(eg, M.steel, 0.0045, 0.006, 'y', 0, 0.006, 0);
+    // starter lead in its conduit straight down in front of the box, and the lead across to the fuse box
+    hose(cab, L.corr, [[LX + 0.0065, 0.755, pz], [LX + 0.0095, 0.738, pz], [LX + 0.0095, 0.690, pz - 0.004], [1.352, 0.630, -0.345], [1.372, 0.585, -0.368], [1.372, 0.563, -0.379], [STT.x + 0.008, STT.y - 0.0005, STT.z + 0.0005]], 0.0085, { rseg: 10, step: 0.01, uScale: 1 / 0.007 });
+    box(cab, L.lead, 0.006, 0.02, 0.016, LX + 0.006, 0.761, pz); { const g = og(cab, STT.clone().add(V(0.004, 0, 0)), [1, -0.05, 0.02]); cyl(g, M.rubber, 0.0098, 0.0078, 0.026, 'y', 0, 0, 0, 14); }
+    tie(cab, [LX + 0.0095, 0.705, pz - 0.003], [0, 1, 0], 0.0085);
+    hose(cab, M.red, [[LX + 0.0055, 0.749, pz - 0.009], [LX + 0.012, 0.744, pz - 0.024], [1.350, 0.744, -0.385], [1.366, 0.752, -0.455], [1.420, 0.760, -0.482], [1.520, 0.7625, -0.486], [1.553, 0.7625, -0.494], [1.560, 0.7625, -0.5125]], 0.0062, { rseg: 8, step: 0.012 });
+    // negative: clamp and black lead across the back end of the battery and out to the rear of the strut tower
+    ring(cab, L.lead, 0.0092, 0.0145, 0.013, 'y', nx, yT + 0.0035, nz, 16); box(cab, L.lead, 0.015, 0.011, 0.022, nx - 0.002, yT + 0.0035, nz - 0.019); bolt(cab, M.steel, 0.0034, 0.01, 'x', nx - 0.0145, yT + 0.0035, nz - 0.020);
+    hose(cab, M.wire, [[nx - 0.002, yT + 0.0050, nz - 0.024], [1.054, 0.8240, -0.375], [1.052, 0.8245, -0.430], [1.052, 0.8240, -0.480], [1.066, 0.8260, -0.508], [1.110, 0.8330, -0.530], [1.180, 0.8420, -0.545], [1.224, 0.8395, -0.549]], 0.0068, { rseg: 10, step: 0.01 });
+    const eg = og(cab, [1.232, 0.8330, -0.549], [-0.12, 1, 0.1]); cyl(eg, L.lead, 0.0105, 0.0105, 0.003, 'y', 0, 0, 0, 16); bolt(eg, M.steel, 0.0045, 0.006, 'y', 0, 0.006, 0);
   }
 
   // ---------------------------------------------------------------- fuse and relay box with removable lid
-  const FB = { x0: 1.4585, x1: 1.6715, z0: -0.6775, z1: -0.565, y0: 0.7425, y1: 0.7755 };
+  const FB = { x0: 1.4585, x1: 1.6715, z0: -0.6275, z1: -0.515, y0: 0.7425, y1: 0.7755 };
   const fbx = (FB.x0 + FB.x1) / 2, fbz = (FB.z0 + FB.z1) / 2;
   const fb = part('el_fusebox', 'Engine bay fuse and relay box', 'electrical',
     'Sits on the wing beside the battery and holds the main fuses and the relays for things like the cooling fan, starter, fuel pump and engine management. The battery positive cable feeds it, so the big main fuses protect the wiring from the battery.', root,
@@ -701,7 +703,7 @@ export function buildBay(ctx) {
     // mounting feet on the shelf, side latches, cable gland for the main trunk on the front face
     for (const x of [FB.x0 + 0.03, FB.x1 - 0.03]) { box(fb, M.plastic, 0.026, 0.004, 0.022, x, 0.744, FB.z0 + 0.004); }
     for (const [x, z] of [[FB.x0 + 0.05, FB.z1], [FB.x1 - 0.05, FB.z1]]) box(fb, M.plasticGrey, 0.02, 0.022, 0.0045, x, FB.y1 - 0.002, z + 0.001);
-    cyl(fb, M.rubber, 0.0165, 0.0135, 0.016, 'x', FB.x1 + 0.006, 0.7605, -0.638, 16); cyl(fb, M.rubber, 0.0185, 0.0185, 0.004, 'x', FB.x1, 0.7605, -0.638, 16);
+    cyl(fb, M.rubber, 0.0165, 0.0135, 0.016, 'x', FB.x1 + 0.006, 0.7605, -0.588, 16); cyl(fb, M.rubber, 0.0185, 0.0185, 0.004, 'x', FB.x1, 0.7605, -0.588, 16);
   }
   const fl = part('el_fuselid', 'Fuse box lid', 'electrical',
     'Clip-on cover that keeps water and dirt off the fuses and relays. The inside of the lid usually shows which fuse is which.', root,
@@ -750,7 +752,7 @@ export function buildBay(ctx) {
 
   // the looms themselves, their plugs and the bulkhead seal are built in wiring.js
   const LJ = [1.716, 0.60, -0.455]; // cabin branch, kept for the parts that clip to it
-  const CABIN = [LJ, [1.695, 0.566, -0.462], [1.63, 0.548, -0.434], [1.52, 0.547, -0.414], [1.425, 0.556, -0.412], [1.355, 0.628, -0.409], [1.22, 0.65, -0.405], [1.10, 0.69, -0.43], [1.02, 0.73, -0.47], [0.965, 0.745, -0.48]];
+  const CABIN = [LJ, [1.695, 0.566, -0.462], [1.63, 0.548, -0.434], [1.52, 0.547, -0.414], [1.425, 0.556, -0.412], [1.360, 0.577, -0.445], [1.22, 0.581, -0.455], [1.08, 0.583, -0.457], [1.032, 0.592, -0.463], [1.006, 0.640, -0.476], [0.965, 0.745, -0.48]];
 
   // ---------------------------------------------------------------- horns, either side behind the grille
   const hn = part('el_horns', 'Horns', 'electrical',
@@ -1141,7 +1143,7 @@ export function buildBay(ctx) {
     slab(wb, M.plastic, roundPoly([[1.755, -0.582], [1.755, -0.548], [1.773, -0.548], [1.773, -0.582]], 0.005, 2), 'y', 0.733, 0.737, 0.0006); bolt(wb, M.steelDark, 0.0035, 0.005, 'y', 1.764, 0.7395, -0.5565); cyl(wb, M.steelDark, 0.0045, 0.0045, 0.02, 'y', 1.764, 0.724, -0.5565, 8);
     // two pumps with plugs and hoses
     for (const x of [1.775, 1.835]) { cyl(wb, M.plastic, 0.0115, 0.0115, 0.052, 'y', x, 0.503, -0.5725, 16); cyl(wb, M.plastic, 0.0095, 0.0095, 0.008, 'y', x, 0.473, -0.5725, 14); rbox(wb, M.plasticGrey, 0.016, 0.018, 0.016, 0.002, x, 0.538, -0.5725); cyl(wb, M.plastic, 0.0032, 0.0032, 0.016, 'x', x + 0.016, 0.473, -0.5725, 8); }
-    hose(wb, M.plastic, [[1.796, 0.473, -0.5725], [1.806, 0.4735, -0.572], [1.812, 0.52, -0.5698], [1.812, 0.69, -0.5698], [1.811, 0.7205, -0.562], [1.805, 0.70, -0.542], [1.78, 0.60, -0.525], [1.74, 0.575, -0.49], ...CABIN.slice(2, 9).map(([x, y, z]) => [x + 0.006, y + 0.0155, z - 0.007]), [0.965, 0.763, -0.482]], 0.0033, { rseg: 6, step: 0.022 });
+    hose(wb, M.plastic, [[1.796, 0.473, -0.5725], [1.806, 0.4735, -0.572], [1.812, 0.52, -0.5698], [1.812, 0.69, -0.5698], [1.811, 0.7205, -0.562], [1.805, 0.70, -0.542], [1.78, 0.60, -0.525], [1.74, 0.575, -0.49], ...CABIN.slice(2, 10).map(([x, y, z]) => [x + 0.006, y + 0.0155, z - 0.007]), [0.965, 0.763, -0.482]], 0.0033, { rseg: 6, step: 0.022 });
     cyl(wb, M.rubber, 0.0075, 0.006, 0.012, 'x', 0.9715, 0.7625, -0.482, 12);
     hose(wb, M.plastic, [[1.856, 0.473, -0.5725], [1.87, 0.474, -0.572], [1.888, 0.485, -0.573], [1.899, 0.515, -0.576], [1.901, 0.538, -0.588]], 0.0033, { rseg: 6, step: 0.014 });
     cyl(wb, M.plastic, 0.011, 0.011, 0.026, 'x', 1.904, 0.545, -0.602, 14); box(wb, M.steelDark, 0.004, 0.084, 0.016, 1.909, 0.496, -0.602);                               // headlamp jet valve
@@ -1239,9 +1241,9 @@ export function buildBay(ctx) {
     { explode: V(-0.1, 0.42, 0.05) });
   {
     // neck stub on the manifold (engine.js) to the open end of the servo's hose (chassis.js), tucked in behind the ribbed chamber
-    const m = V(1.313, 0.8145, -0.283), e = V(1.232, 0.805, 0.262);
-    hose(vh, M.hose, [m, m.clone().add(V(0, 0, -0.03)), [1.303, 0.8135, -0.33], [1.27, 0.811, -0.341], [1.23, 0.807, -0.328], [1.211, 0.803, -0.28], [1.2105, 0.80, -0.16], [1.2105, 0.80, 0.05], [1.215, 0.801, 0.18], e.clone().add(V(-0.007, -0.0015, -0.03)), e.clone().add(V(0.002, 0, 0.004))], 0.0088, { rseg: 10, step: 0.013 });
-    springClamp(vh, m.clone().add(V(0, 0, -0.022)), [0, 0, -1], 0.0088);
+    const md = V(-0.75, 0, -0.66).normalize(), m = V(1.313, 0.8145, -0.2365).addScaledVector(md, 0.036), e = V(1.232, 0.805, 0.262);
+    hose(vh, M.hose, [m, m.clone().addScaledVector(md, 0.022), [1.252, 0.8115, -0.2765], [1.228, 0.807, -0.264], [1.2125, 0.803, -0.225], [1.2105, 0.80, -0.16], [1.2105, 0.80, 0.05], [1.215, 0.801, 0.18], e.clone().add(V(-0.007, -0.0015, -0.03)), e.clone().add(V(0.002, 0, 0.004))], 0.0088, { rseg: 10, step: 0.013 });
+    springClamp(vh, m.clone().addScaledVector(md, 0.014), md, 0.0088);
     const g = og(vh, e.clone().add(V(0, 0, -0.004)), [0.15, 0, 1]); cyl(g, M.plastic, 0.0112, 0.0112, 0.032, 'y', 0, 0, 0, 16); for (const y of [-0.013, 0.013]) torus(g, M.plastic, 0.0112, 0.0016, 'y', 0, y, 0, 16, 5);
     for (const z of [-0.05, 0.07]) { const c = og(vh, [1.2105, 0.80, z], [0, 0, 1]); ring(c, M.plastic, 0.0088, 0.0112, 0.01, 'y', 0, 0, 0, 14); box(vh, M.plastic, 0.03, 0.005, 0.009, 1.235, 0.80, z); }
   }
