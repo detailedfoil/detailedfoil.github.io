@@ -244,10 +244,10 @@ const plugs = ids('spark', 5), coils = ids('coil', 5), csc = ids('cscrew', 5), l
 const sparkPlugs = {
   id: 'plugs', name: 'Spark plugs', level: 'Medium', result: 'Five plugs changed', real: 'Do it cold. A hot aluminium head grips the plugs and the threads can come out with them.',
   focus: [1.42, .75, .12], fade: [.35, .8], end: 'top',
-  views: { top: { at: [1.44, .78, .08], dir: [.35, 1.15, .7], d: .86 }, front: { at: [1.60, .73, .12], dir: [.75, 1.05, .8], d: .66 }, neck: { at: [1.51, .82, -.19], dir: [.45, 1.1, .6], d: .56 }, close: { at: [1.40, .74, .12], dir: [.12, 1.2, .5], d: .62 }, back: { at: [1.27, .78, .12], dir: [-.55, 1.1, .6], d: .56 }, end: { at: [1.40, .78, .30], dir: [.3, 1.1, .8], d: .55 } },
+  views: { top: { at: [1.44, .78, .08], dir: [.35, 1.15, .7], d: .86 }, front: { at: [1.61, .73, .12], dir: [1, .45, .6], d: .72 }, neck: { at: [1.51, .82, -.19], dir: [.45, 1.1, .6], d: .56 }, close: { at: [1.40, .74, .12], dir: [.12, 1.2, .5], d: .62 }, back: { at: [1.27, .78, .12], dir: [-.55, 1.1, .6], d: .56 }, end: { at: [1.40, .78, .30], dir: [.3, 1.1, .8], d: .55 } },
   setup(k) {
     k.hide('b_bonnet', 'eng_cover', 'eng_loom');
-    k.solid('eng_camcover', 'eng_head', 'int_lower', 'int_rail', 'eng_oilcap', 'eng_cvvtsol', 'int_airboxlid', 'eng_cvvt', 'eng_campulex');
+    k.solid('eng_camcover', 'eng_head', 'int_lower', 'int_rail', 'eng_oilcap', 'eng_cvvtsol', 'eng_cvvt', 'eng_campulex');
     k.part('man', ['int_manifold', 'int_throttle', 'int_hose'], { label: 'Inlet manifold', off: [.02, .34, 0] });
     k.part('topcover', 'eng_tcovertop', { label: 'Upper timing belt cover', off: [0, .2, .1] });
     k.part('allcoils', 'eng_coils'); k.part('allplugs', 'eng_plugs');
@@ -305,8 +305,8 @@ const TRAY = [[1.884, .1645, .4065], [1.884, .1645, .0545], [1.884, .1645, -.343
 const BACK4 = ['tscrew3', 'tscrew4', 'tscrew5', 'tscrew6'];
 const oilService = {
   id: 'oil', name: 'Oil and filter', level: 'Easy', result: 'Oil and filter changed', real: 'It takes about 5.8 litres with the filter. Take the old oil to the tip, never down a drain.',
-  focus: [1.48, .45, .10], fade: [.35, .8], end: 'top',
-  views: { top: { at: [1.62, .68, .19], dir: [.75, 1.15, .25], d: .72 }, cap: { at: [1.57, .60, .17], dir: [.75, 1.2, .1], d: .5 }, fill: { at: [1.50, .83, .30], dir: [.7, .9, .5], d: .55 }, tray: { at: [1.50, .16, 0], dir: [.12, -1, .5], d: 1.2 }, nose: { at: [1.80, .16, .03], dir: [.2, -1, .6], d: .85 }, tail: { at: [1.40, .16, 0], dir: [.1, -1, .55], d: 1.05 }, sump: { at: [1.32, .27, .08], dir: [-.75, -.65, .35], d: .6 } },
+  focus: [1.48, .45, .10], fade: [.35, .8], end: 'top', lively: (k) => k.run.visible,
+  views: { top: { at: [1.62, .68, .19], dir: [.75, 1.15, .25], d: .72 }, cap: { at: [1.57, .60, .17], dir: [.75, 1.2, .1], d: .5 }, fill: { at: [1.50, .83, .30], dir: [.7, .9, .5], d: .55 }, tray: { at: [1.50, .16, 0], dir: [.04, -1, .5], d: 1.3 }, nose: { at: [1.76, .16, .03], dir: [.02, -1, .5], d: 1 }, tail: { at: [1.42, .16, 0], dir: [.02, -1, .5], d: 1.35 }, sump: { at: [1.32, .27, .08], dir: [-.75, -.65, .35], d: .6 } },
   setup(k) {
     k.hide('b_bonnet', 'eng_loom', 'cool_upperhose');
     k.solid('eng_oilcooler', 'eng_block', 'eng_bedplate', 'int_airbox', 'int_airboxlid', 'int_resonator', 'eng_camcover', 'eng_head', 'eng_accbracket', 'eng_alt');
@@ -330,7 +330,7 @@ const oilService = {
     // old oil on its way into the pan
     const oil = k.own(new THREE.MeshStandardMaterial({ color: 0x1a0f06, roughness: .15 })), run = new THREE.Group();
     const c = new THREE.CatmullRomCurve3([V(1.277, .295, .064), V(1.255, .288, .064), V(1.236, .24, .064), V(1.226, .14, .064), V(1.222, .01, .064)]); k.mesh(new THREE.TubeGeometry(c, 24, .0055, 8), oil, run);
-    const pan = new THREE.Group(); k.mesh(new THREE.CylinderGeometry(.19, .16, .07, 32, 1, true), k.own(new THREE.MeshStandardMaterial({ color: 0x2b3036, roughness: .6, side: THREE.DoubleSide })), pan); k.mesh(new THREE.CylinderGeometry(.175, .175, .004, 32), oil, pan, 0, -.012, 0); pan.position.set(1.22, 0, .064);
+    const pan = new THREE.Group(); k.mesh(new THREE.CylinderGeometry(.19, .16, .07, 32, 1, true), k.own(new THREE.MeshStandardMaterial({ color: 0x2b3036, roughness: .6, side: THREE.DoubleSide })), pan); k.mesh(new THREE.CylinderGeometry(.175, .175, .004, 32), oil, pan, 0, -.012, 0); pan.position.set(1.222, -.02, .064); pan.scale.setScalar(.62);
     run.visible = pan.visible = false; k.scene.add(run, pan); k.run = run; k.pan = pan;
     k.ticks.push((t) => { if (run.visible) { const w = 1 + Math.sin(t * 31) * .04; run.scale.set(1, 1, 1); run.position.z = Math.sin(t * 23) * .0006 * w; } });
   },
@@ -378,7 +378,7 @@ const pointer = (k, f) => { const p = k.pointer, a = (1 - f) * .55; p.position.c
 const timingBelt = {
   id: 'belt', name: 'Timing belt and water pump', level: 'Hard', result: 'Timing belt, rollers and water pump changed', real: 'This is the job that kills the engine if it goes wrong, so nobody would blame you for paying a garage.', still: true,
   focus: [1.42, .55, .44], fade: [.32, .75], end: 'side',
-  views: { side: { at: [1.41, .58, .44], dir: [.28, .22, 1], d: .84 }, mount: { at: [1.49, .70, .50], dir: [.6, .95, .75], d: .56 }, tank: { at: [1.55, .74, .55], dir: [.7, .9, .55], d: .7 }, low: { at: [1.42, .43, .46], dir: [.2, .05, 1], d: .5 }, mid: { at: [1.38, .555, .43], dir: [.12, .1, 1], d: .42 }, top: { at: [1.40, .79, .37], dir: [.2, .9, .85], d: .56 }, engine: { at: [1.40, .56, .43], dir: [.12, .1, 1], d: .84 } },
+  views: { side: { at: [1.41, .58, .44], dir: [.28, .22, 1], d: .84 }, mount: { at: [1.49, .70, .50], dir: [.6, .95, .75], d: .56 }, tank: { at: [1.55, .74, .55], dir: [.7, .9, .55], d: .7 }, low: { at: [1.42, .43, .46], dir: [.2, .05, 1], d: .5 }, mid: { at: [1.366, .553, .43], dir: [.1, .1, 1], d: .47 }, top: { at: [1.40, .79, .37], dir: [.2, .9, .85], d: .56 }, engine: { at: [1.40, .56, .43], dir: [.12, .1, 1], d: .84 } },
   setup(k) {
     k.hide('b_bonnet', 'eng_loom', 'cool_exphoses', 'wh_fr', 'ch_liner_fr', 'cool_lowerhose', 'fs_strut_fr');
     k.solid('eng_block', 'eng_head', 'eng_camcover', 'eng_tbackplate', 'eng_mountbracket', 'eng_auxtens', 'eng_alttens', 'eng_altbelt', 'eng_ac', 'eng_alt', 'eng_accbracket', 'eng_oilcap', 'eng_sump', 'eng_bedplate');
@@ -386,7 +386,7 @@ const timingBelt = {
     k.part('pump', 'eng_wpump', { label: 'Water pump', off: [-.1, .02, .22] }); k.part('idler', 'eng_idler', { label: 'Idler roller', off: [.12, 0, .2] }); k.part('tens', 'eng_tensioner', { label: 'Tensioner', off: [-.02, -.1, .22] });
     k.part('belt', 'eng_tbelt', { label: 'Timing belt', off: [0, 0, .25] }); k.part('damper', 'eng_damper', { label: 'Crank pulley', off: [0, 0, .25] }); k.part('acbelt', 'eng_auxbelt', { label: 'Drive belt', off: [0, 0, .25] });
     k.part('cover', 'eng_tcover', { label: 'Timing belt cover', off: [0, .03, .27] }); k.part('topcover', 'eng_tcovertop', { label: 'Upper cover', off: [0, .2, .12] });
-    k.part('mount', 'eng_mountR', { label: 'Engine mount', off: [.06, .26, .12] }); k.part('tank', ['cool_exptank', 'cool_expcap'], { label: 'Coolant tank', off: [.17, .15, .15], stay: true });
+    k.part('mount', 'eng_mountR', { label: 'Engine mount', off: [.06, .26, .12] }); k.part('tank', ['cool_exptank', 'cool_expcap'], { label: 'Coolant tank', off: [-.36, .1, .03], stay: true });
     // the crank model carries the same centre nut as the pulley, so only one is kept
     k.carve('crank', (p) => p.z > .4422 && Math.hypot(p.x - 1.4, p.y - .4) < .0245, [M.steelDark]).visible = false;
     k.rig('cnut', 'Crank centre nut', k.carve('damper', (p) => p.z > .4435 && p.z < .4575 && Math.hypot(p.x - 1.4, p.y - .4) < .0237, [M.steelDark]), right, { out: .09, turns: 4, r: .0165 });

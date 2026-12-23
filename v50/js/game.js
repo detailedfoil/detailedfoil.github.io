@@ -36,6 +36,33 @@ const sound = {
   done: () => [523, 659, 784].forEach((f, i) => note('triangle', f, f, .3, .1, i * .13)),
 };
 
+// ---------------------------------------------------------------- quick picking
+// Triangles from one moulding sit next to each other in the merged meshes, so boxes round every 128 of them let a
+// ray skip nearly all of an engine. Kept per geometry, so a second game starts with them ready.
+const boxes = new WeakMap(), CH = 128, inv = new THREE.Matrix4(), lray = new THREE.Ray(), A = new THREE.Vector3(), B = new THREE.Vector3(), C = new THREE.Vector3(), H = new THREE.Vector3();
+const corner = (a, ix, i, out) => out.fromBufferAttribute(a, ix ? ix.getX(i) : i);
+function quickRay(caster, hits) {
+  const g = this.geometry, a = g.attributes.position, ix = g.index, N = Math.floor((ix ? ix.count : a.count) / 3);
+  let list = boxes.get(g);
+  if (!list) {
+    list = [];
+    for (let t = 0; t < N; t += CH) { const b = new THREE.Box3(); for (let i = t * 3; i < Math.min(N, t + CH) * 3; i++) b.expandByPoint(corner(a, ix, i, A)); list.push(b.expandByScalar(1e-5)); }
+    boxes.set(g, list);
+  }
+  lray.copy(caster.ray).applyMatrix4(inv.copy(this.matrixWorld).invert());
+  const cull = this.material.side === THREE.FrontSide;
+  let best = Infinity;
+  for (let c = 0; c < list.length; c++) {
+    if (!lray.intersectsBox(list[c])) continue;
+    for (let t = c * CH; t < Math.min(N, (c + 1) * CH); t++) {
+      corner(a, ix, t * 3, A); corner(a, ix, t * 3 + 1, B); corner(a, ix, t * 3 + 2, C);
+      if (!lray.intersectTriangle(A, B, C, cull, H)) continue;
+      const d = H.applyMatrix4(this.matrixWorld).distanceTo(caster.ray.origin); if (d < best) best = d;
+    }
+  }
+  if (best < Infinity) hits.push({ distance: best, object: this });
+}
+
 export function startGame(APP, jobId, onExit) {
   const JOB = JOBS.find((j) => j.id === jobId), STEPS = JOB.steps;
   const { camera, controls, renderer } = APP;
@@ -43,6 +70,7 @@ export function startGame(APP, jobId, onExit) {
   scene.add(new THREE.HemisphereLight(0xe8f0fa, 0x40382f, 1.3));
   const key = new THREE.DirectionalLight(0xffffff, 1.6); key.position.set(2, 3, 2); scene.add(key);
   const back = new THREE.DirectionalLight(0xbdd3ff, 1.1); back.position.set(0, 1, -3); scene.add(back);
+  const torch = new THREE.DirectionalLight(0xfff4e0, .2); scene.add(torch, torch.target); // held where you are looking from
   const owned = []; // everything made here, thrown away on the way out
   const own = (x) => { owned.push(x); return x; };
 
@@ -147,6 +175,7 @@ export function startGame(APP, jobId, onExit) {
     pose, spin: (id, to) => spin(id, to),
   };
   JOB.setup(kit);
+  for (const p of Object.values(obj)) p.g.traverse((o) => { if (o.isInstancedMesh) o.raycast = () => {}; else if (o.isMesh) o.raycast = quickRay; });
   scene.updateMatrixWorld(true);
 
   // ---------------------------------------------------------------- the rest of the car as an x-ray
@@ -279,10 +308,10 @@ export function startGame(APP, jobId, onExit) {
   // show where things go back: whole parts at home, bolts just out of their holes
   const outline = (s) => { for (const id of s.ids) { if (s.do === 'fit') { obj[id].g.visible = true; obj[id].g.position.copy(zero); setGhost(obj[id], true); } else if (s.do === 'on' && rigs[id].k === 1) { rigs[id].o.visible = true; pose(rigs[id], Math.min(1, .022 / rigs[id].dist)); rigs[id].k = 1; rigs[id].wait = true; setGhost(rigs[id], true); } } };
   // outlines wait until whatever is still moving has arrived
-  let pending = false;
+  let pending = false, stir = 0, still = '';
   const settle = () => { pending = false; if (!done) outline(STEPS[n]); };
   function open() {
-    const s = STEPS[n]; left = [...s.ids]; last = null; hinting = false; quietSince = performance.now();
+    const s = STEPS[n]; left = [...s.ids]; last = null; hinting = false; quietSince = stir = performance.now();
     count.textContent = JOB.name + ' · step ' + (n + 1) + ' of ' + STEPS.length;
     gauge(0); text.textContent = s.text; aim(s.view);
     s.before?.(kit);
@@ -290,7 +319,7 @@ export function startGame(APP, jobId, onExit) {
     store.at[JOB.id] = { n, ms: Math.round(timeSpent()), mistakes }; save(); ui();
   }
   function finish() {
-    done = true;
+    done = true; stir = performance.now();
     const ms = timeSpent(), stars = starsFor(mistakes), old = store.best[JOB.id], better = !old || mistakes < old.mistakes || (mistakes === old.mistakes && ms < old.ms);
     if (better) store.best[JOB.id] = { mistakes, ms: Math.round(ms) };
     delete store.at[JOB.id]; save(); sound.done();
@@ -360,7 +389,7 @@ export function startGame(APP, jobId, onExit) {
     return (p.spots = list);
   };
   const reach = (id, most = 60) => {
-    if (rigs[id]) { const p = point(id), q = screen(p); return { p, x: q.x, y: q.y, ok: q.x > 8 && q.x < window.innerWidth - 8 && q.y > 90 && q.y < window.innerHeight - 130 && at(q.x, q.y) === id }; }
+    if (rigs[id]) { const p = point(id), q = screen(p); return { p, x: q.x, y: q.y, ok: q.x > 8 && q.x < window.innerWidth - 8 && q.y > 100 && q.y < window.innerHeight - 165 && at(q.x, q.y) === id }; }
     const list = spots(id), stepBy = Math.max(1, Math.floor(list.length / most)); let any = null;
     for (let i = 0; i < list.length; i += stepBy) { const p = list[i].clone().add(obj[id].g.position), q = screen(p); if (q.x < 20 || q.x > window.innerWidth - 20 || q.y < 130 || q.y > window.innerHeight - 170) continue; any ||= { p, x: q.x, y: q.y, ok: false }; if (cast(q.x, q.y, true) === id) return { p, x: q.x, y: q.y, ok: true }; }
     return any || { p: spots(id)[0], x: 0, y: 0, ok: false };
@@ -488,7 +517,7 @@ export function startGame(APP, jobId, onExit) {
     get step() { return { n, total: STEPS.length, done, mistakes, left, ...step(), gesture: gesture(step()) }; },
     pedal: () => pedalB.onclick(),
     get busy() { return tweens.length > 0 || pending || !!cam; },
-    frame(dt) {
+    frame(dt, force) {
       if (job?.g === 'hold') hold();
       for (const w of [...tweens]) { w.t = Math.min(1, w.t + dt / w.dur); w.fn(smooth(w.t)); if (w.t === 1) { tweens.splice(tweens.indexOf(w), 1); w.done?.(); } }
       if (pending && !tweens.length) settle();
@@ -501,6 +530,7 @@ export function startGame(APP, jobId, onExit) {
         if (cam.t === 1) cam = null;
       }
       controls.update();
+      torch.position.copy(camera.position); torch.target.position.copy(controls.target); torch.intensity = .2 + 3.4 * clamp((controls.target.y - camera.position.y) * 3, 0, 1);
       const now = performance.now();
       if (!hinting && !done && !job && !STEPS[n].button && now - quietSince > 12000) hinting = true; // stuck: show where
       blue.uniforms.t.value = .75 + Math.sin(now / 260) * .25;
@@ -513,7 +543,12 @@ export function startGame(APP, jobId, onExit) {
       }
       const pulse = .055 + Math.sin(now / 180) * .006;
       rings.forEach((r, i) => { r.visible = i < pts.length; if (r.visible) { r.position.copy(pts[i]); r.scale.setScalar(pulse); } });
-      draw();
+      // nothing moving means nothing to draw: easier on the battery
+      camera.updateMatrixWorld();
+      const seenFrom = camera.matrixWorld.elements.join() + camera.projectionMatrix.elements.join() + window.innerWidth;
+      if (seenFrom !== still || job || tweens.length || pts.length || down) stir = now;
+      still = seenFrom;
+      if (force || now - stir < 600 || left.some((id) => (obj[id] || rigs[id]).ghost) || JOB.lively?.(kit)) draw();
     },
   };
   // pick up a half-finished job: run the earlier steps at once, without the show
