@@ -2,7 +2,7 @@
 
 ## Checkpoint, 23 December 2026 (afternoon): the owner's trim, two more levels
 
-- **Confirmed by the owner:** 17-inch Sculptor wheels, dark **cloth** seats, roof rails, rear parking sensors, **no** headlamp washers, **no** bar between the strut towers. The dash trim was not commented on. The weave is a reconstruction.
+- **Confirmed by the owner:** 17-inch Sculptor wheels, dark **cloth** seats, roof rails, rear parking sensors, **no** headlamp washers, **no** bar between the strut towers, **no** external fuel filter (some V50s have one in the line; his only has the one in the tank). The dash trim was not commented on. The weave is a reconstruction.
 - **Cloth seats** in js/interior.js `seatTex`. Washer covers, second pump and jet valve removed.
 - **Rear parking sensors** (`el_parksens`): four, as in the factory pictures, on one harness that unplugs below the right-hand tail lamp. **Control box** (`el_pam`) behind the right-hand boot trim. Positions `PARK`, `PARK_Y`, `PAM` and `parkAt(z)` in js/body.js are estimates; the manual gives none. The bumper beam is shorter to clear them.
 - **Starter.** Two stud-headed bolts now go in from the gearbox side and carry a cable bracket (`eng_starterbracket`), as in the B5244S4 page. `STARTER` in js/engine.js holds the bolt positions for the starter, bellhousing and level.
