@@ -1,17 +1,18 @@
 // The mechanic game: front right brake pads and disc on a workbench copy of the corner.
 // Procedure and torques follow Volvo's 2004 V50 manual (brakes 51 and wheels 77); the parts are reconstructions.
 import { THREE, PARTS, M, clamp, smooth } from './core.js';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
 const FX = 1.32, WY = 0.3184, HUB = 0.82, U0 = HUB - 0.0575, CAL = 7 * Math.PI / 180;
 const calAt = (r, t, z) => new THREE.Vector3(FX + Math.cos(CAL) * r - Math.sin(CAL) * t, WY + Math.sin(CAL) * r + Math.cos(CAL) * t, z);
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
 const TOOLS = ['Hand', 'Pick', 'Hex key', 'Socket', 'Torx', 'Breaker bar', 'Jack', 'Piston tool', 'Wire brush', 'Grease', 'Torque wrench'];
-const TORQUES = [10, 20, 28, 110, 120];
+// what the finger does with each tool: circle the bolt, rub the surface, hold for torque, or just tap
+const gesture = (s) => (s.torque ? 'hold' : ['Hex key', 'Socket', 'Torx', 'Breaker bar', 'Piston tool'].includes(s.tool) ? 'turn' : ['Wire brush', 'Grease'].includes(s.tool) ? 'rub' : 'tap');
 
 export function startBrakeGame(APP, onExit) {
   const { camera, controls, renderer } = APP;
   const scene = new THREE.Scene();
-  scene.background = new THREE.Color(0x222b35);
   scene.environment = APP.scene.environment;
   scene.add(new THREE.HemisphereLight(0xe8f0fa, 0x40382f, 1.3));
   const key = new THREE.DirectionalLight(0xffffff, 1.6); key.position.set(2, 3, 2); scene.add(key);
@@ -30,11 +31,67 @@ export function startBrakeGame(APP, onExit) {
     scene.add(g); obj[name] = g; return g;
   };
   for (const [n, id] of [['knuckle', 'fs_knuckle_fr'], ['hub', 'fs_hub_fr'], ['disc', 'br_disc_fr'], ['carrier', 'br_carrier_fr'], ['pads', 'br_pads_fr'], ['caliper', 'br_caliper_fr'], ['wheel', 'wh_fr']]) copy(n, id);
-  scene.updateMatrixWorld(true);
+  // ---- the rest of the car as an x-ray: faint faces, brighter where they turn away, never tappable.
+  // Merged into two meshes so hundreds of parts cost two draw calls; it fades out round the job itself.
+  const xray = (base, edge) => new THREE.ShaderMaterial({
+    uniforms: { base: { value: base }, edge: { value: edge }, job: { value: new THREE.Vector3(FX, WY, 0.76) } }, transparent: true, depthWrite: false,
+    vertexShader: `uniform vec3 job; varying vec3 n; varying vec3 v; varying float away;
+      void main() { vec4 q = modelViewMatrix * vec4(position, 1.0); n = normalMatrix * normal; v = -q.xyz; away = distance(position, job); gl_Position = projectionMatrix * q; }`,
+    fragmentShader: `uniform float base; uniform float edge; varying vec3 n; varying vec3 v; varying float away;
+      void main() { float r = 1.0 - abs(dot(normalize(n), normalize(v)));
+        gl_FragColor = vec4(0.45, 0.72, 1.0, (base + edge * r * r * r) * (0.25 + 0.75 * smoothstep(0.3, 0.75, away))); }`,
+  });
+  const shell = xray(.04, .4), inner = xray(.016, .14);
+  const taken = new Set(['fs_knuckle_fr', 'fs_hub_fr', 'br_disc_fr', 'br_carrier_fr', 'br_pads_fr', 'br_caliper_fr', 'br_hose_fr', 'wh_fr']);
+  const skins = [[], []];
+  for (const [id, p] of PARTS) {
+    if (taken.has(id) || !p.userData.basePos) continue;
+    const home = new THREE.Matrix4().multiplyMatrices(lift, p.parent.matrixWorld)
+      .multiply(new THREE.Matrix4().compose(p.userData.basePos, p.quaternion, p.scale))
+      .multiply(new THREE.Matrix4().copy(p.matrixWorld).invert());
+    p.traverse((o) => {
+      if (!o.isMesh || o.isInstancedMesh || !o.geometry.attributes.position) return;
+      let g = o.geometry.index ? o.geometry.toNonIndexed() : o.geometry.clone();
+      for (const k of Object.keys(g.attributes)) if (k !== 'position' && k !== 'normal') g.deleteAttribute(k);
+      if (!g.attributes.normal) g.computeVertexNormals();
+      g.morphAttributes = {}; g.clearGroups();
+      g.applyMatrix4(new THREE.Matrix4().multiplyMatrices(home, o.matrixWorld));
+      skins[p.userData.sys === 'body' ? 0 : 1].push(g);
+    });
+  }
+  // the x-ray only changes when the camera does, so it is drawn to a picture and reused
+  const ghost = new THREE.Scene(), layer = new THREE.WebGLRenderTarget(1, 1), paper = new THREE.Scene(), flat = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
+  const sheet = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({
+    uniforms: { map: { value: layer.texture } }, depthTest: false, depthWrite: false,
+    vertexShader: 'varying vec2 u; void main() { u = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }',
+    fragmentShader: 'uniform sampler2D map; varying vec2 u; void main() { gl_FragColor = texture2D(map, u); }',
+  }));
+  sheet.frustumCulled = false; paper.add(sheet);
+  const night = new THREE.Color().setRGB(0x22 / 255, 0x2b / 255, 0x35 / 255, THREE.LinearSRGBColorSpace), size = new THREE.Vector2(), was = new THREE.Color();
+  let drawn = '';
+  const draw = () => {
+    camera.updateMatrixWorld();
+    renderer.getDrawingBufferSize(size).multiplyScalar(.75).floor();
+    const now = camera.matrixWorld.elements.join() + camera.projectionMatrix.elements.join() + size.x + 'x' + size.y;
+    if (now !== drawn) {
+      drawn = now; layer.setSize(size.x, size.y);
+      const alpha = renderer.getClearAlpha(); renderer.getClearColor(was);
+      renderer.setRenderTarget(layer); renderer.setClearColor(night, 1); renderer.clear(); renderer.render(ghost, camera);
+      renderer.setRenderTarget(null); renderer.setClearColor(was, alpha);
+    }
+    const auto = renderer.autoClear; renderer.autoClear = false;
+    renderer.clear(); renderer.render(paper, flat); renderer.clearDepth(); renderer.render(scene, camera);
+    renderer.autoClear = auto;
+  };
+  const rest = skins.map((list, i) => {
+    const o = new THREE.Mesh(mergeGeometries(list, false), i ? inner : shell);
+    for (const g of list) g.dispose();
+    o.frustumCulled = false; ghost.add(o); return o;
+  });
 
   // ---- fasteners and tap targets
   const targets = new Map(); // id -> { pts(): world points, label }
-  const owned = [];
+  const owned = [shell, inner, ...rest.map((o) => o.geometry), layer, sheet.geometry, sheet.material];
   const geo = (g) => { owned.push(g); return g; };
   const mesh = (g, m, parent = scene) => { const o = new THREE.Mesh(geo(g), m); parent.add(o); return o; };
   const zCyl = (r, h, seg = 16) => new THREE.CylinderGeometry(r, r, h, seg).rotateX(Math.PI / 2);
@@ -157,7 +214,7 @@ export function startBrakeGame(APP, onExit) {
     each(['screw'], 'Torque wrench', 'Refit the disc screw and torque it.', spinOn, { view: 'out', torque: 10 }),
     each(['carrier'], 'Hand', 'Offer the carrier back up.', refit('carrier'), { view: 'in' }),
     each(['cbolt0', 'cbolt1'], 'Torque wrench', 'Fit both carrier bolts and torque them. These are the really tight ones.', spinOn, { view: 'in', torque: 120 }),
-    each(['caliper'], 'Piston tool', 'The new pads are thicker. Push the piston back into the caliper.', () => {}, { view: 'in' }),
+    each(['caliper'], 'Piston tool', 'The new pads are thicker. Push the piston back into the caliper.', () => {}, { view: 'in', cw: true }),
     each(['carrier'], 'Grease', 'Silicone grease where the pads touch. Not on the guide pins.', () => {}, { view: 'out' }),
     each(['pads'], 'Hand', 'Fit the new pads.', refit('pads'), { view: 'out' }),
     each(['caliper'], 'Hand', 'Put the caliper back over the pads.', refit('caliper'), { view: 'in' }),
@@ -165,13 +222,13 @@ export function startBrakeGame(APP, onExit) {
     each(['cap0', 'cap1'], 'Hand', 'Push the caps back on.', spinOn, { view: 'in' }),
     each(['clip'], 'Hand', 'Snap the spring clip back.', spinOn, { view: 'out' }),
     each(['wheel'], 'Hand', 'Hang the wheel back on.', refit('wheel'), { view: 'wheel' }),
-    each(NUTS, 'Socket', 'Run the five nuts on until they seat.', spinOn, { view: 'wheel' }),
+    each(NUTS, 'Socket', 'Run the five nuts on until they seat.', spinOn, { view: 'wheel', cw: true }),
     each(['wheel'], 'Jack', 'Lower the car to the ground.', () => {}, { view: 'wheel' }),
     each(NUTS, 'Torque wrench', 'First stage: torque the nuts in a star pattern.', (id) => nudge(id, .12), { view: 'wheel', torque: 20, star: true }),
     each(NUTS, 'Torque wrench', 'Second stage: the final figure, same star pattern.', (id) => nudge(id, .2), { view: 'wheel', torque: 110, star: true }),
     each(['pedal'], 'Hand', 'Last thing, before the car moves.', () => {}, { view: 'out', button: 'Pump the brake pedal' }),
   ];
-  let n = 0, left, last, tool = 'Hand', torque = 28, mistakes = 0, hinting = false, done = false;
+  let n = 0, left, last, mistakes = 0, hinting = false, done = false;
   const started = performance.now();
 
   // ---- camera
@@ -196,49 +253,55 @@ export function startBrakeGame(APP, onExit) {
   const hud = h('div'); hud.id = 'game';
   const top = h('div', 'card'), head = h('div', 'gh'), count = h('span'), score = h('span'), text = h('div', 'gt'), msg = h('div', 'gm');
   head.append(count, score); top.append(head, text, msg);
-  const bottom = h('div', 'card'), tools = h('div', 'tools'), tq = h('div', 'torque'), foot = h('div', 'foot');
-  for (const t of TOOLS) { const b = h('button', 'btn', t); b.onclick = () => { tool = t; ui(); }; tools.append(b); }
-  for (const v of TORQUES) { const b = h('button', 'btn', v + ' Nm'); b.dataset.v = v; b.onclick = () => { torque = v; ui(); }; tq.append(b); }
+  const bottom = h('div', 'card'), hand = h('div', 'hand'), how = h('div', 'how'), meter = h('div', 'meter'), zone = h('i'), fill = h('b'), read = h('span', 'read'), foot = h('div', 'foot');
+  meter.append(zone, fill);
   const hintB = h('button', 'btn', 'Hint'), pedalB = h('button', 'btn pri', 'Pump the brake pedal'), quitB = h('button', 'btn', 'Quit');
   foot.append(hintB, pedalB, quitB);
-  bottom.append(tools, tq, foot); hud.append(top, bottom);
+  bottom.append(hand, how, meter, read, foot); hud.append(top, bottom);
   document.body.append(hud); document.body.classList.add('gaming');
   const say = (s, bad) => { msg.textContent = s; msg.classList.toggle('bad', !!bad); };
+  const gauge = (frac, label, band) => {
+    fill.style.width = clamp(frac, 0, 1) * 100 + '%';
+    zone.style.display = band ? '' : 'none';
+    if (band) { zone.style.left = band[0] * 100 + '%'; zone.style.width = (band[1] - band[0]) * 100 + '%'; }
+    read.textContent = label || '';
+  };
   function ui() {
-    for (const b of tools.children) b.classList.toggle('on', b.textContent === tool);
-    tq.hidden = done || tool !== 'Torque wrench';
-    tq.style.display = tq.hidden ? 'none' : '';
-    for (const b of tq.children) b.classList.toggle('on', +b.dataset.v === torque);
+    const s = STEPS[Math.min(n, STEPS.length - 1)], g = gesture(s);
+    hand.textContent = done || s.button ? '' : s.tool === 'Hand' ? 'Bare hands' : 'In your hand: ' + s.tool.toLowerCase() + (s.torque ? ', set to ' + s.torque + ' Nm' : '');
+    how.textContent = done || s.button ? '' : { turn: 'Put your finger on it and draw circles, ' + (s.cw ? 'clockwise' : 'anticlockwise') + '.', hold: 'Press and hold on it. Let go when the needle is in the green.', rub: 'Rub your finger back and forth on it.', tap: 'Tap it.' }[g];
+    meter.style.display = read.style.display = !done && g !== 'tap' && !s.button ? '' : 'none';
     score.textContent = 'Mistakes ' + mistakes;
     pedalB.style.display = !done && STEPS[n].button ? '' : 'none';
     hintB.style.display = done ? 'none' : '';
     quitB.textContent = done ? 'Back to the car' : 'Quit';
   }
+  // the meter runs to 1.35 times the figure; the green band is within 8% of it
+  const TOL = [.92, 1.08], MAX = 1.35;
   function open() {
     const s = STEPS[n]; left = [...s.ids]; last = null; hinting = false;
     count.textContent = 'Front right brake · step ' + (n + 1) + ' of ' + STEPS.length;
+    gauge(0, '', s.torque ? [TOL[0] / MAX, TOL[1] / MAX] : null);
     text.textContent = s.text; aim(s.view); ui();
   }
   function finish() {
-    done = true; tools.style.display = 'none'; tq.style.display = 'none';
+    done = true;
     const t = Math.round((performance.now() - started) / 1000);
     count.textContent = 'Job done'; say('');
     text.textContent = 'Pads and disc changed in ' + Math.floor(t / 60) + ' min ' + (t % 60) + ' s with ' + mistakes + (mistakes === 1 ? ' mistake. ' : ' mistakes. ') + (mistakes === 0 ? 'Spotless.' : mistakes < 4 ? 'Good work.' : 'Have another go.') + ' On a real car, check the fluid level and bed the pads in gently.';
     aim('wheel'); ui();
   }
   const wrong = (s) => { mistakes++; say(s, true); ui(); };
+  const STAR = 'Star pattern: skip to a nut across from the last one.';
+  // five nuts: skip one each time while there is a non-neighbour left
+  const apart = (a, b) => { const d = Math.abs(NUTS.indexOf(a) - NUTS.indexOf(b)); return Math.min(d, 5 - d); };
+  const outOfOrder = (id) => STEPS[n].star && last !== null && apart(id, last) === 1 && left.some((x) => apart(x, last) === 2);
   function use(id) {
     const s = STEPS[n], t = targets.get(id);
     if (t?.trap) return wrong(t.trap);
     if (!s.ids.includes(id)) return say('That is the ' + t.label.toLowerCase() + '. Not what this step needs.');
     if (!left.includes(id)) return say('You have done that one.');
-    if (tool !== s.tool) return wrong(tool + ' is the wrong tool for this.');
-    if (s.torque && torque !== s.torque) return wrong(torque > s.torque ? torque + ' Nm is too tight here. You would stretch or strip it.' : torque + ' Nm is too loose here. It could work free.');
-    if (s.star && last !== null) {
-      const d = Math.abs(NUTS.indexOf(id) - NUTS.indexOf(last));
-      // five nuts: skip one each time while there is a non-neighbour left
-      if ((d === 1 || d === 4) && left.some((x) => { const e = Math.abs(NUTS.indexOf(x) - NUTS.indexOf(last)); return e === 2 || e === 3; })) return wrong('Star pattern: skip to a nut across from the last one.');
-    }
+    if (outOfOrder(id)) return wrong(STAR);
     last = id; left.splice(left.indexOf(id), 1); hinting = false;
     s.act(id);
     say(s.torque ? 'Click. ' + s.torque + ' Nm.' : left.length ? left.length + ' to go.' : 'Done.');
@@ -247,7 +310,7 @@ export function startBrakeGame(APP, onExit) {
   pedalB.onclick = () => { const s = STEPS[n]; if (!s.button) return; left = []; n++; if (n === STEPS.length) finish(); else open(); };
   hintB.onclick = () => {
     const s = STEPS[n]; hinting = true;
-    say(s.button ? 'Press the button below.' : 'Use: ' + s.tool + (s.torque ? ' at ' + s.torque + ' Nm' : '') + '. Look for the yellow ring.');
+    say(s.button ? 'Press the button below.' : 'Look for the yellow ring.');
   };
 
   // ---- hint rings
@@ -292,21 +355,92 @@ export function startBrakeGame(APP, onExit) {
     const name = Object.keys(obj).find((k) => { let o = hit.object; while (o) { if (o === obj[k]) return true; o = o.parent; } return false; });
     return targets.has(name) ? name : null;
   }
-  let down = null;
-  const onDown = (e) => { down = { x: e.clientX, y: e.clientY, t: performance.now(), id: e.pointerId }; };
+  let down = null, job = null, held = null;
+  // the step's own target under the finger, with where it is on screen
+  const grab = (x, y) => {
+    const id = at(x, y);
+    if (!id || !left.includes(id)) return null;
+    const c = targets.get(id).pts().map(screen).sort((a, b) => Math.hypot(a.x - x, a.y - y) - Math.hypot(b.x - x, b.y - y))[0];
+    return { id, x: c.x, y: c.y };
+  };
+  const complete = () => { const id = job.id; job = null; navigator.vibrate?.(30); use(id); };
+  const onDown = (e) => {
+    if (job || done) return;
+    down = { x: e.clientX, y: e.clientY, t: e.timeStamp, id: e.pointerId };
+    const s = STEPS[n], g = gesture(s);
+    if (g === 'tap' || tweens.length) return;
+    const t = grab(e.clientX, e.clientY);
+    if (!t) return;
+    if (outOfOrder(t.id)) { down = null; return wrong(STAR); }
+    job = { ...t, g, clock: performance.now(), pid: e.pointerId, lx: e.clientX, ly: e.clientY, angle: null, sum: 0, nm: 0, buzz: 0 };
+    held = e.pointerId; controls.enabled = false; canvas.setPointerCapture?.(e.pointerId);
+  };
+  const onMove = (e) => {
+    if (!job || e.pointerId !== job.pid) return;
+    const s = STEPS[n];
+    if (job.g === 'turn') {
+      const dx = e.clientX - job.x, dy = e.clientY - job.y;
+      if (Math.hypot(dx, dy) < 10) { job.angle = null; return; }
+      const a = Math.atan2(dy, dx);
+      if (job.angle !== null) {
+        const d = Math.atan2(Math.sin(a - job.angle), Math.cos(a - job.angle)) * (s.cw ? 1 : -1);
+        job.sum = Math.max(0, job.sum + d);
+      }
+      job.angle = a;
+      const k = clamp(job.sum / (Math.PI * 2 * (s.tool === 'Breaker bar' ? .6 : 1.5)), 0, 1), r = rigs[job.id];
+      // the fastener winds in or out as the finger goes round
+      if (r && s.tool !== 'Breaker bar') pose(r, s.cw ? 1 - k : k), r.o.visible = true;
+      gauge(k, Math.round(k * 100) + '%');
+      if (Math.floor(k * 8) > job.buzz) { job.buzz = Math.floor(k * 8); navigator.vibrate?.(8); }
+      if (k >= 1) complete();
+    } else if (job.g === 'rub') {
+      job.sum += Math.hypot(e.clientX - job.lx, e.clientY - job.ly);
+      job.lx = e.clientX; job.ly = e.clientY;
+      const k = clamp(job.sum / 320, 0, 1);
+      gauge(k, Math.round(k * 100) + '%');
+      if (k >= 1) complete();
+    }
+  };
+  // torque builds while the finger is down, faster at first and creeping near the figure
+  const hold = () => {
+    const s = STEPS[n], now = performance.now(), dt = Math.min((now - job.clock) / 1000, .1);
+    job.clock = now;
+    if (rigs[job.id] && job.nm === 0) pose(rigs[job.id], 0), rigs[job.id].o.visible = true;
+    const x = job.nm / s.torque;
+    job.nm = Math.min(s.torque * MAX, job.nm + s.torque * dt * (x < .75 ? .7 : .32));
+    gauge(job.nm / (s.torque * MAX), Math.round(job.nm) + ' Nm', [TOL[0] / MAX, TOL[1] / MAX]);
+    if (job.nm >= s.torque * MAX) { job = null; down = null; wrong('Far too tight. You would stretch or strip it. Back it off and try again.'); }
+  };
+  const release = () => {
+    const s = STEPS[n], x = job.nm / s.torque;
+    if (x >= TOL[0] && x <= TOL[1]) return complete();
+    job = null;
+    if (x > TOL[1]) return wrong('Too tight. Back it off and try again.');
+    if (x > .02) say('Not tight yet. Hold until the needle reaches the green.');
+    gauge(0, '', [TOL[0] / MAX, TOL[1] / MAX]);
+  };
   const onUp = (e) => {
     const d = down; down = null;
-    if (done || !d || d.id !== e.pointerId || Math.hypot(e.clientX - d.x, e.clientY - d.y) > 8 || performance.now() - d.t > 600) return;
+    if (e.pointerId === held) { held = null; controls.enabled = true; }
+    if (job && e.pointerId === job.pid) {
+      if (job.g === 'hold') release(); else job = null;
+      return;
+    }
+    if (done || e.type === 'pointercancel' || !d || d.id !== e.pointerId || Math.hypot(e.clientX - d.x, e.clientY - d.y) > 8 || e.timeStamp - d.t > 600) return;
     if (tweens.length) return;
     const id = at(e.clientX, e.clientY);
-    if (id) use(id);
+    if (!id) return;
+    if (gesture(STEPS[n]) !== 'tap' && left.includes(id)) return say(how.textContent);
+    use(id);
   };
-  canvas.addEventListener('pointerdown', onDown); canvas.addEventListener('pointerup', onUp);
+  canvas.addEventListener('pointerdown', onDown); canvas.addEventListener('pointermove', onMove);
+  canvas.addEventListener('pointerup', onUp); canvas.addEventListener('pointercancel', onUp);
   const onResize = () => frameShift();
   window.addEventListener('resize', onResize);
 
   quitB.onclick = () => {
-    canvas.removeEventListener('pointerdown', onDown); canvas.removeEventListener('pointerup', onUp); window.removeEventListener('resize', onResize);
+    canvas.removeEventListener('pointerdown', onDown); canvas.removeEventListener('pointermove', onMove);
+    canvas.removeEventListener('pointerup', onUp); canvas.removeEventListener('pointercancel', onUp); controls.enabled = true; window.removeEventListener('resize', onResize);
     hud.remove(); document.body.classList.remove('gaming');
     for (const x of owned) x.dispose();
     camera.clearViewOffset(); camera.fov = saved.fov; camera.position.copy(saved.pos); controls.target.copy(saved.target);
@@ -318,9 +452,9 @@ export function startBrakeGame(APP, onExit) {
   APP.game = {
     use, at, screen, targets,
     get step() { return { n, total: STEPS.length, done, mistakes, left, ...STEPS[Math.min(n, STEPS.length - 1)] }; },
-    setTool(t, v) { tool = t; if (v) torque = v; ui(); },
     pedal: () => pedalB.onclick(),
     frame(dt) {
+      if (job?.g === 'hold') hold();
       for (let i = tweens.length - 1; i >= 0; i--) {
         const w = tweens[i]; w.t = Math.min(1, w.t + dt / w.dur); w.fn(smooth(w.t));
         if (w.t === 1) { tweens.splice(i, 1); w.done?.(); }
@@ -337,7 +471,7 @@ export function startBrakeGame(APP, onExit) {
       const pts = hinting && !done ? (STEPS[n].ids || []).filter((id) => left.includes(id) && targets.has(id)).map((id) => targets.get(id).pts()[0]) : [];
       const pulse = .075 + Math.sin(performance.now() / 180) * .008;
       rings.forEach((r, i) => { r.visible = i < pts.length; if (r.visible) { r.position.copy(pts[i]); r.scale.setScalar(pulse); } });
-      renderer.render(scene, camera);
+      draw();
     },
   };
   open(); first = false;

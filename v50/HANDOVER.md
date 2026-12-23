@@ -1,11 +1,18 @@
 # Current V50 handover
 
+## Checkpoint, 23 December 2026: brake game gestures and x-ray
+
+- **No tool picking.** The owner found it dull. The step's tool is already in hand: circle to undo or run in bolts, press and hold for torque and let go in the green, rub to clean or grease, tap for the rest. The camera stays locked until the finger lifts.
+- **X-ray.** The rest of the car is merged into two meshes and drawn behind the job. It is drawn to a picture at 0.75 size and only redrawn when the camera moves. It is never tappable.
+- **Testing.** Software rendering is very slow here, so drive the game with `renderer.render` stubbed to update matrices only, then render the frames you want to look at.
+- **Checked** at 390 x 844: all 31 steps by real gestures with 0 mistakes, do-not-touch, star pattern, overtighten, finish screen and quit, no console errors. Not tried on a real phone.
+
 ## Checkpoint, 22 December 2026 (late): mechanic game trial
 
-- **js/game.js (new).** Jobs tab, Play: front brakes. 31 steps, pads and disc, front right, on a copy of the corner in its own scene (`APP.game` takes over the frame loop). Tools, wrong-tool, torque, star-pattern and do-not-touch mistakes, hints.
+- **js/game.js (new).** Jobs tab, Play: front brakes. 31 steps, pads and disc, front right, on a copy of the corner in its own scene (`APP.game` takes over the frame loop). Torque, torque, star-pattern and do-not-touch mistakes, hints.
 - **Fasteners.** Wheel nuts, guide pin caps, spring clip and carrier bolt heads in `chassis.js` are marked `fx_*` with `userData.keep` so they stay movable.
 - **Sources.** Volvo 2004 manual: front pads, front disc, front caliper, brake and wheel torque pages (10, 28, 120, 20 then 110 Nm). The pad page says 28 Nm for guide pins, the summary table says 30; the game uses 28. Spanner sizes are deliberately not stated.
-- **Checked** at 390 x 844 by tapping every step to the end. Not tried on a real phone.
+- **Checked** at 390 x 844 (tool picking has since been replaced, see above).
 - **Next if the owner likes it.** More jobs on the same engine (the step list is data), rear brakes, air filter, plugs.
 
 ## Checkpoint, 22 December 2026 (night): parts list and service log
