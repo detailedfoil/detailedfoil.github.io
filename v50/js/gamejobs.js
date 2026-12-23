@@ -1,6 +1,7 @@
 // The jobs. Order of work and torques follow Volvo's 2004 V50 manual for the B5244S4 engine; the parts are
 // reconstructions, and bolts the car model leaves out are drawn here. Positions are in the car's own frame, in metres.
 import { THREE, M } from './core.js';
+import { coilAt } from './engine.js';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z), PI = Math.PI, D = PI / 180;
 const up = [0, 1, 0], right = [0, 0, 1], left = [0, 0, -1];
@@ -246,7 +247,7 @@ const sparkPlugs = {
   focus: [1.42, .75, .12], fade: [.35, .8], end: 'top',
   views: { top: { at: [1.44, .78, .08], dir: [.35, 1.15, .7], d: .86 }, front: { at: [1.61, .73, .12], dir: [1, .45, .6], d: .72 }, neck: { at: [1.51, .82, -.19], dir: [.45, 1.1, .6], d: .56 }, close: { at: [1.40, .74, .12], dir: [.12, 1.2, .5], d: .62 }, back: { at: [1.27, .78, .12], dir: [-.55, 1.1, .6], d: .56 }, end: { at: [1.40, .78, .30], dir: [.3, 1.1, .8], d: .55 } },
   setup(k) {
-    k.hide('b_bonnet', 'eng_cover', 'eng_loom');
+    k.hide('b_bonnet', 'eng_loom');
     k.solid('eng_camcover', 'eng_head', 'int_lower', 'int_rail', 'eng_oilcap', 'eng_cvvtsol', 'eng_cvvt', 'eng_campulex');
     k.part('man', ['int_manifold', 'int_throttle', 'int_hose'], { label: 'Inlet manifold', off: [.02, .34, 0] });
     k.part('topcover', 'eng_tcovertop', { label: 'Upper timing belt cover', off: [0, .2, .1] });
@@ -256,10 +257,11 @@ const sparkPlugs = {
     MB.forEach((p, i) => k.bolt('mbolt' + i, 'Manifold bolt', 'man', p, IN, { reach: .0125, mats: [M.steel], out: .08, turns: 6, r: .0062, shank: [.003, .03] }));
     [.235, .005].forEach((z, i) => k.bolt('mbolt' + (6 + i), 'Manifold foot bolt', 'man', [1.2465, .7805, z], up, { reach: .0125, mats: [M.steel], out: .08, turns: 6, r: .0062, shank: [.003, .026] }));
     [[1.3, .8185], [1.442, .8285]].forEach(([x, y], i) => k.bolt('tscrew' + i, 'Cover screw', 'topcover', [x, y, .339], up, { reach: .0085, out: .06, turns: 5, r: .005 }));
-    const c = Math.cos(.42), s = Math.sin(.42);
+    const car = ([x, y, z]) => V(x + 1.4, y + .4, z + .12);
     CYL.forEach((z, i) => {
-      k.rig('lead' + i, 'Coil plug', k.carve('allcoils', (p) => p.distanceTo(V(1.4 + .0375 * c - .0008, .778, z + .0375 * s + .0018)) < .0115, [M.plasticGrey]), [c, .5, s], { out: .04, turns: 0 });
-      k.bolt('cscrew' + i, 'Coil screw', 'allcoils', [1.3745, .789, z - .0005], up, { reach: .009, out: .06, turns: 6, r: .005 });
+      const q = coilAt(i);
+      k.rig('lead' + i, 'Coil plug', k.carve('allcoils', (p) => p.distanceTo(car(q.at(.0375))) < .0115, [M.plasticGrey]), [q.dir[0], .5, q.dir[2]], { out: .04, turns: 0 });
+      k.bolt('cscrew' + i, 'Coil screw', 'allcoils', car(q.screw).toArray(), up, { reach: .0065, out: .06, turns: 6, r: .005 });
       k.add('coil' + i, k.carve('allcoils', (p) => Math.abs(p.z - z) < .0455), 'Ignition coil', { off: [0, .2, 0] });
       k.rig('spark' + i, 'Spark plug', k.carve('allplugs', (p) => Math.abs(p.z - z) < .03), up, { out: .16, turns: 5, pt: [1.4, .7625, z], r: .008 });
       k.wear('spark' + i, 0x4a3a2a, .75);
