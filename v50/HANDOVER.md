@@ -1,5 +1,12 @@
 # Current V50 handover
 
+## Checkpoint, 23 December 2026 (morning): true to the owner's car
+
+- The owner wants the model **accurate to his car**, not to the range. Check parts against the B5244S4 blocks of the manual, never the B5254 turbo ones.
+- **Removed `eng_cover`**, the coil cover plate. It is in Volvo's pictures for the B5254T turbo only. The car now has 335 parts.
+- **Coils** now sit as in the B5244S4 ignition coil page: numbers 1 and 3 point their plug at the front and gearbox, 2, 4 and 5 the opposite way, each with a fixing ear beside the plug. `coilAt(i)` in js/engine.js is the one source for the model, the wiring and the spark plug level. The coil branch of the loom weaves over and behind them as in the same page.
+- **Checked.** Loom clear of the manifold, coils and upper belt cover by ray test. Spark plug level played to the end, full interface test passed.
+
 ## Checkpoint, 23 December 2026 (night): seven levels
 
 - **js/game.js is now the engine, js/gamejobs.js the levels.** Battery, air filter, oil and filter, front brakes, rear brakes, spark plugs, timing belt with water pump. A level is data: `focus`, `fade`, `views`, `setup(kit)` and `steps`. A step has `ids`, `tool`, `text`, `do` (`off`, `on`, `slack`, `nip`, `take`, `fit` or a function) and options such as `torque`, `star`, `wrong`, `time`, `unit`, `during`, `before`, `after`, `toolAt`.
@@ -9,7 +16,6 @@
 - **Saved** in this browser under `v50.game.v1`: best result, half-finished step, sound on or off. A resumed level replays the earlier steps instantly.
 - **Sources.** Volvo 2004 manual, B5244S4 blocks: battery (6 and 10 Nm), rear pads and disc (pins 35, carrier 70; the 2004 bulletin says 30 for the pins), engine oil (cap 25, plug 38, about 5.8 litres), coils and plugs (10 and 25), timing belt (covers 10, pulley 35 plus 50 degrees, centre nut 300, rollers 24), coolant pump (10 for 2004 and 2005 cars), engine pad (90 and 133). Volvo gives no torque for the air box screws, so the game gives none. Read for reference, nothing copied.
 - **Drawn, not confirmed.** Strap bolts on the battery, rear guide pin heads, jack, holding bar, filter element. Clutter such as looms and coolant hoses is left out of the way.
-- **Possible error in the car model.** `eng_cover`, the coil cover plate with eight screws, appears in Volvo's pictures for the turbo engine and not for this one. It is hidden in the spark plug level and still on the car. Ask the owner before removing it, since it changes the 336 part count.
 - **Testing.** Drive levels with real pointer gestures, with `renderer.render` stubbed to update matrices, and call `APP.game.frame(dt, true)` for the frames you want to see. `APP.game.reach(id)` gives a tappable point. Not tried on a real phone.
 
 ## Checkpoint, 23 December 2026: brake game gestures and x-ray

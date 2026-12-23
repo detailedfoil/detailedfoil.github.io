@@ -207,7 +207,15 @@ const hex = (p, mat, r, len, dir, x, y, z) => addMesh(p, hexGeo(r, len), mat, x,
 // both sides of the engine: the same outline at +x and mirrored at -x
 const mirrored = (pts) => pts.map(([x, y]) => [-x, y]).reverse();
 
-// ---------------------------------------------------------------- cam cover, coil cover, coils, oil filler, loom
+// How the five coils sit, from Volvo's pictures of this engine: numbers 1 and 3 point their plug at the front and the
+// gearbox, 2, 4 and 5 the opposite way. Positions are in the engine frame.
+const COIL = { turn: 0.82, ear: [0.0179, -0.0276] };
+export const coilAt = (i) => {
+  const turn = COIL.turn + (i === 0 || i === 2 ? 0 : Math.PI), c = Math.cos(turn), s = Math.sin(turn), z = E.CYLZ[i], [ex, ez] = COIL.ear;
+  return { turn, dir: [c, 0, -s], at: (r, y = 0.378) => [c * r, y, z - s * r], screw: [ex * c + ez * s, 0.3738, z - ex * s + ez * c] };
+};
+
+// ---------------------------------------------------------------- cam cover, coils, oil filler, loom
 // Outer shape from the factory pictures, drawn in to the model's cam centres.
 function buildTopEnd(PT, notch) {
   const { CYLZ, MAINZ, BZ0, BZ1, CAMX, CAMY } = E, alu = M.aluCut, SB = M.steelDarkCut, L = BZ1 - BZ0;
@@ -280,27 +288,17 @@ function buildTopEnd(PT, notch) {
 
   // ===== ignition coils
   const coils = part('eng_coils', 'Ignition coils', 'electrical',
-    'Five individual coils, one pushed straight onto each spark plug and held by a single screw. The engine computer fires each one in turn to make the spark.', PT, { explode: V(0, 0.54, 0) });
-  for (const z of CYLZ) {
-    const c = grp(coils, 0, 0, z); c.rotation.y = -0.42;
-    cyl(c, M.plastic, 0.0105, 0.0105, 0.085, 'y', 0, 0.3275, 0, 14); cyl(c, M.rubber, 0.0150, 0.0165, 0.006, 'y', 0, 0.3660, 0, 18);
-    rbox(c, M.plastic, 0.050, 0.018, 0.033, 0.004, -0.004, 0.3780, 0); box(c, M.plasticGrey, 0.034, 0.002, 0.024, -0.003, 0.3878, 0);
-    rbox(c, M.plastic, 0.016, 0.012, 0.017, 0.0025, 0.0265, 0.3780, 0.002); rbox(c, M.plasticGrey, 0.010, 0.010, 0.013, 0.002, 0.0375, 0.3780, 0.002);
-    hex(c, M.steelDark, 0.0032, 0.0055, 'y', -0.0235, 0.3870, 0.010);
-  }
-  // ===== coil cover plate between the cams
-  const cover = part('eng_cover', 'Coil cover plate', 'engine',
-    'Narrow plastic plate over the ignition coils, hidden under the inlet manifold. Undo its screws to get at the coils and spark plugs.', PT, { explode: V(0, 0.68, 0) });
-  const hw = (z) => { const d = DR + 0.0025, q = d * d - (z - DZ) ** 2; return q > 0 ? Math.min(0.0465, DX - Math.sqrt(q)) : 0.0465; };
-  const cz = []; for (let z = 0.2275; z > -0.2701; z -= 0.0081) cz.push(z);
-  const edge = cz.map((z) => [hw(z), -z]);
-  extrude(cover, M.plastic, shape([...edge, ...edge.map(([x, y]) => [-x, y]).reverse()]), 0.0028, 'y', 0, 0.3938, 0);
-  for (const s of [1, -1]) for (const [a, b] of [[0.2275, 0.052], [-0.040, -0.2690]]) { box(cover, M.plastic, 0.0025, 0.010, a - b, s * 0.0453, 0.3895, (a + b) / 2); rbox(cover, M.plastic, 0.012, 0.0022, a - b - 0.012, 0.001, s * 0.0305, 0.3960, (a + b) / 2); }
-  for (const z of [0.2275, -0.2690]) box(cover, M.plastic, 0.093, 0.010, 0.0025, 0, 0.3895, z);
-  for (const s of [1, -1]) for (const z of [0.2000, 0.0950, -0.1080, -0.2090]) hex(cover, M.steelDark, 0.0034, 0.0045, 'y', s * 0.0405, 0.3952, z);
-  const tx = plane(cover, [0, 0.3950, -0.004], [0, 0, -1], [-1, 0, 0]);
-  extrude(tx, M.plastic, shape(roundPoly([[-0.118, -0.0125], [0.118, -0.0125], [0.118, 0.0125], [-0.118, 0.0125]], 3, 0.004), [roundPoly([[-0.1155, -0.0105], [0.1155, -0.0105], [0.1155, 0.0105], [-0.1155, 0.0105]], 3, 0.0032)]), 0.0014, 'z', 0, 0, 0.0008);
-  volvo(tx, M.plasticGrey, 0.098, 0.0010, 0, 0, 0.0001);
+    'Five individual coils, one pushed straight onto each spark plug and held by a single screw. They sit in the open valley under the inlet manifold, and numbers 1 and 3 face the other way from the rest. The engine computer fires each one in turn to make the spark.', PT, { explode: V(0, 0.54, 0) });
+  CYLZ.forEach((z, i) => {
+    const q = coilAt(i), c = grp(coils, 0, 0, z); c.rotation.y = q.turn;
+    cyl(c, M.plastic, 0.0105, 0.0105, 0.085, 'y', 0, 0.3275, 0, 14); cyl(c, M.rubber, 0.0185, 0.0195, 0.003, 'y', 0, 0.3647, 0, 24); cyl(c, M.plastic, 0.0200, 0.0205, 0.006, 'y', 0, 0.3690, 0, 28);
+    rbox(c, M.plastic, 0.046, 0.018, 0.033, 0.003, -0.002, 0.3790, 0); box(c, M.plasticGrey, 0.030, 0.002, 0.022, -0.003, 0.3885, 0);
+    rbox(c, M.plastic, 0.016, 0.012, 0.017, 0.0025, 0.0265, 0.3780, 0); rbox(c, M.plasticGrey, 0.010, 0.010, 0.013, 0.002, 0.0375, 0.3780, 0);
+    // fixing ear on the round base, beside the plug
+    extrude(c, M.plastic, shape(hullOfCircles([[0, 0, 0.0120], [COIL.ear[0], -COIL.ear[1], 0.0072]], 16)), 0.005, 'y', 0, 0.3690, 0);
+    hex(c, M.steelDark, 0.0036, 0.0055, 'y', COIL.ear[0], 0.3738, COIL.ear[1]);
+    cyl(cc, alu, 0.0052, 0.0060, 0.011, 'y', q.screw[0], 0.3608, q.screw[2], 14);
+  });
   return { OF };
 }
 

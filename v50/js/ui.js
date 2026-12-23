@@ -65,7 +65,7 @@ export function initUI(APP) {
   $('shot-label').onclick=()=>toggleTab('view');
   $('guide').onclick=()=>tour.start();
   $('home').onclick=()=>reset();
-  const coverIds=['eng_cover','eng_tcover','eng_tcovertop','eng_camcover','int_manifold'];
+  const coverIds=['eng_tcover','eng_tcovertop','eng_camcover','int_manifold'];
   const byId=id=>PARTS.get(id);
   function neutral(){
     clearTimeout(blipT);APP.setFlow(null);
@@ -223,7 +223,7 @@ export function initUI(APP) {
     })),rev.node);
     const ts=slider('Motion speed',0,1,.01,Math.log10(state.timeScale*100)/2,v=>Math.round(10**(v*2))+'%',v=>state.timeScale=10**(v*2)/100);
     b.append(ts.node,row(btn('Cutaway',()=>go(view.cutaway?'bay':'section')),btn('Timing belt',()=>go('timing')),btn('Engine bay',()=>go('bay')),
-      toggleBtn('Hide covers',()=>byId('eng_cover').userData.hidden,v=>{for(const id of coverIds)APP.setPartHidden(byId(id),v);go('engine');})));
+      toggleBtn('Hide covers',()=>byId('eng_tcover').userData.hidden,v=>{for(const id of coverIds)APP.setPartHidden(byId(id),v);go('engine');})));
     const cyl=row(),chips=[];
     for(let i=0;i<5;i++){const c=el('span',{class:'stroke'});chips.push(c);cyl.appendChild(c);}
     const vvt=el('p',{class:'note'});
@@ -361,7 +361,7 @@ export function initUI(APP) {
   // ------------------------------------------------------------ guided jobs (strip-down sequences)
   const jobs=[
     ['Timing belt','engine',['eng_mountR','eng_auxbelt','eng_damper','eng_tcovertop','eng_tcover','eng_tbelt','eng_wpump'],[.38,.61,1]],
-    ['Spark plugs and coils','engine',['int_manifold','eng_cover','eng_loom','eng_coils','eng_plugs'],[.46,1,.13]],
+    ['Spark plugs and coils','engine',['int_manifold','eng_loom','eng_coils','eng_plugs'],[.46,1,.13]],
     ['Oil and filter','under',['ch_undershield','eng_oilfilter','eng_sump'],[.25,-1,.15]],
     ['Air filter','bay',['int_hose','int_maf','int_airboxlid','int_filter','int_airbox'],[.3,1,-.39]],
     ['Battery','bay',['el_batcover','el_batcables','el_battery','el_battray'],[.36,1,-.27]],
