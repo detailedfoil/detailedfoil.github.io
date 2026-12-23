@@ -740,7 +740,7 @@ function buildOutside(PT) {
   // ===== thermostat housing: local y runs out along the hose stub
   const th = part('eng_thermo', 'Thermostat housing', 'cooling', 'The thermostat inside stays shut while the engine warms up, then opens at about 90 degrees C to let coolant out to the radiator. The big stub takes the top radiator hose.', PT, { explode: V(0.20, 0.03, -0.12) });
   const d = v3nrm([0.68, -0.18, -0.71]), tg = plane(th, [0.180, 0.200, -0.190], [d[2], 0, -d[0]], d), P = M.plastic;
-  lathe(tg, P, [[0.0150, 0], [0.0180, 0], [0.0190, -0.0020], [0.0190, -0.0050], [0.0175, -0.0070], [0.0175, -0.0240], [0.0230, -0.0300], [0.0300, -0.0360], [0.0300, -0.0480], [0.0275, -0.0500], [0.0250, -0.0700], [0.0150, -0.0820], [0, -0.0830]], 'y', 0, 0, 0, 26);
+  lathe(tg, P, [[0.0150, 0], [0.0180, 0], [0.0190, -0.0020], [0.0190, -0.0050], [0.0175, -0.0070], [0.0175, -0.0240], [0.0230, -0.0300], [0.0300, -0.0360], [0.0300, -0.0480], [0.0275, -0.0500], [0.0250, -0.0700], [0.0150, -0.0820], [0, -0.0830]].reverse(), 'y', 0, 0, 0, 26);
   lathe(tg, M.iron, [[0.0150, 0], [0.0150, -0.0200], [0, -0.0200]], 'y', 0, 0, 0, 18);
   cast(tg, P, shape(hullOfCircles([[0, 0, 0.0305], ...[90, 210, 330].map((a) => [Math.cos(a * D2R) * 0.0345, Math.sin(a * D2R) * 0.0345, 0.0070])], 20)), 0.0110, 'y', 0, -0.0415, 0);
   for (const a of [90, 210, 330]) hex(tg, M.steel, 0.0036, 0.0060, 'y', Math.cos(a * D2R) * 0.0345, -0.0360, -Math.sin(a * D2R) * 0.0345);
@@ -750,13 +750,28 @@ function buildOutside(PT) {
   // ===== starter motor on the front, by the gearbox
   const st = part('eng_starter', 'Starter motor', 'electrical', 'Electric motor on the front of the engine, bolted to the gearbox flange. When you turn the key its solenoid pushes a small gear into the ring on the flywheel and spins the engine until it fires.', PT, { explode: V(0.24, -0.03, 0) });
   const X = 0.160, Y = 0.070;
-  lathe(st, S, [[0, -0.128], [0.0300, -0.128], [0.0360, -0.131], [0.0375, -0.136], [0.0375, -0.2140], [0.0360, -0.2150]], 'z', X, Y, 0, 26);
-  lathe(st, M.alu, [[0.0395, -0.2150], [0.0395, -0.2380], [0.0320, -0.2520], [0.0260, -0.2620], [0, -0.2620]], 'z', X, Y, 0, 26);
-  cast(st, M.alu, shape(hullOfCircles([[X, Y, 0.0360], [X + 0.018, Y + 0.044, 0.0110], [X - 0.018, Y - 0.044, 0.0110]], 18)), 0.0100, 'z', 0, 0, -0.2580);
-  for (const s of [1, -1]) { hex(st, S, 0.0055, 0.0085, 'z', X + s * 0.018, Y + s * 0.044, -0.2530); cyl(st, S, 0.0024, 0.0024, 0.084, 'z', X + s * 0.030, Y - s * 0.024, -0.1740, 6); }
-  lathe(st, S, [[0, -0.140], [0.0190, -0.140], [0.0215, -0.144], [0.0215, -0.2100], [0.0190, -0.2120]], 'z', X + 0.004, Y - 0.056, 0, 20); rbox(st, M.alu, 0.034, 0.036, 0.034, 0.005, X + 0.003, Y - 0.044, -0.2280);
+  lathe(st, S, [[0, -0.128], [0.0300, -0.128], [0.0360, -0.131], [0.0375, -0.136], [0.0375, -0.2140], [0.0360, -0.2150]].reverse(), 'z', X, Y, 0, 26);
+  lathe(st, M.alu, [[0.0395, -0.2150], [0.0395, -0.2380], [0.0320, -0.2520], [0.0260, -0.2620], [0, -0.2620]].reverse(), 'z', X, Y, 0, 26);
+  cast(st, M.alu, shape(hullOfCircles([[X, Y, 0.0360], ...STARTER.map(([x, y]) => [x, y, 0.0110])], 18)), 0.0100, 'z', 0, 0, -0.2580);
+  // two bolts go in from the gearbox side; each has a stud on its head that carries the cable bracket
+  for (const [x, y] of STARTER) { cyl(st, M.alu, 0.0100, 0.0100, 0.0125, 'z', x, y, -0.2688, 14); cyl(st, S, 0.0082, 0.0082, 0.0072, 'z', x, y, -0.2900, 6); cyl(st, S, 0.0030, 0.0030, 0.0190, 'z', x, y, -0.3025, 10); }
+  lathe(st, M.alu, [[0.0265, -0.2620], [0.0265, -0.2660], [0.0240, -0.2690], [0, -0.2690]].reverse(), 'z', X - 0.002, Y, 0, 24); cyl(st, S, 0.0195, 0.0195, 0.0080, 'z', X - 0.002, Y, -0.2730, 11);
+  for (const s of [1, -1]) { cyl(st, S, 0.0024, 0.0024, 0.084, 'z', X + s * 0.030, Y - s * 0.024, -0.1740, 6); }
+  lathe(st, S, [[0, -0.140], [0.0190, -0.140], [0.0215, -0.144], [0.0215, -0.2100], [0.0190, -0.2120]].reverse(), 'z', X + 0.004, Y - 0.056, 0, 20); rbox(st, M.alu, 0.034, 0.036, 0.034, 0.005, X + 0.003, Y - 0.044, -0.2280);
   cyl(st, M.plastic, 0.0165, 0.0165, 0.008, 'z', X + 0.004, Y - 0.056, -0.1370, 16); for (const s of [1, -1]) cyl(st, M.copper, 0.0032, 0.0032, 0.014, 'z', X + 0.004 + s * 0.009, Y - 0.056, -0.1280, 8);
   tube(st, M.red, [[X + 0.013, Y - 0.056, -0.1230], [0.2020, 0.0400, -0.1180], [0.2080, 0.1000, -0.1500], [0.1700, 0.1620, -0.2250], [0.1150, 0.2030, -0.3100], [0.0300, 0.2100, -0.4000], [-0.0500, 0.1600, -0.5000]], 0.0050, 36, 7);
+
+  // bracket that hooks round the front of the starter's pocket and holds the cables and a hose clear of it
+  const sb = part('eng_starterbracket', 'Starter cable bracket', 'electrical', 'Pressed bracket on the studs of the two starter bolts. It keeps the heavy cables and a coolant hose clear of the starter, and it has to come off to reach the bolts.', PT, { explode: V(0.30, 0.04, -0.06), specs: { Fixings: 'Two M6 nuts, 10 Nm' } });
+  {
+    const cx = 0.158, cy = 0.070, a0 = Math.atan2(STARTER[0][1] - cy, STARTER[0][0] - cx), a1 = Math.atan2(STARTER[1][1] - cy, STARTER[1][0] - cx), out = [], inn = [], N = 26;
+    for (let i = 0; i <= N; i++) { const t = i / N, a = lerp(a0, a1, t), r = 0.0520 + 0.0100 * Math.sin(Math.PI * t); out.push([cx + Math.cos(a) * (r + 0.0090), cy + Math.sin(a) * (r + 0.0090)]); inn.push([cx + Math.cos(a) * (r - 0.0070), cy + Math.sin(a) * (r - 0.0070)]); }
+    extrude(sb, S, shape([...out, ...inn.slice().reverse()]), 0.0024, 'z', 0, 0, -0.2952);
+    const wall = (dz) => out.map(([x, y]) => [x, y, -0.2952 + dz]); skin(sb, S, [wall(-0.0012), wall(0.0130)], { closed: false, caps: 0 });
+    for (const [x, y] of STARTER) { cyl(sb, S, 0.0105, 0.0105, 0.0024, 'z', x, y, -0.2952, 20); cyl(sb, M.zinc, 0.0078, 0.0078, 0.0012, 'z', x, y, -0.2970, 18); cyl(sb, M.zinc, 0.0056, 0.0056, 0.0056, 'z', x, y, -0.3004, 6); }
+    // open hooks for the cable and the hose
+    for (const [t, r] of [[0.30, 0.0110], [0.74, 0.0140]]) { const a = lerp(a0, a1, t), R = 0.0520 + 0.0100 * Math.sin(Math.PI * t) + 0.0090 + r; torus(sb, M.plastic, r, 0.0022, 'z', cx + Math.cos(a) * R, cy + Math.sin(a) * R, -0.2900, 22, 7, Math.PI * 1.6); }
+  }
 
   // ===== coolant pipes along the back of the engine
   const cp = part('cool_enginepipes', 'Engine coolant pipes', 'cooling', 'Steel pipe along the back of the block that brings coolant to the water pump, with two hoses looping down to the oil cooler on the sump.', PT, { explode: V(-0.20, 0.02, 0) });
@@ -800,6 +815,8 @@ function buildOutside(PT) {
 const o2w = (o, end, ...c) => { const L = Math.hypot(...o.d), at = (k) => o.p.map((v, i) => v + (o.d[i] / L) * k); return { ...o, wire: [at(0.062), at(0.085), ...c, end] }; };
 const O2F = o2w({ p: [-0.2346, 0.0225, -0.1625], d: [0.05, 0.30, -1] }, [-0.1680, 0.3500, -0.2900], [-0.2350, 0.1100, -0.2620], [-0.2250, 0.2200, -0.2850], [-0.1950, 0.3150, -0.2950]);
 const O2R = o2w({ p: [-0.6510, -0.1452, -0.0765], d: [0, -0.10, 1] }, [-0.4220, -0.1000, 0.0900], [-0.6000, -0.1690, 0.0020], [-0.5300, -0.1660, 0.0140], [-0.4650, -0.1500, 0.0120], [-0.4320, -0.1180, 0.0450]);
+// Starter bolts, shared with the bellhousing (engine frame, x and y): upper, lower.
+export const STARTER = [[0.144, 0.120], [0.192, 0.032]];
 export const EXH = { p: [-0.222, 0.055, -0.130], d: [-0.35, -0.90, -0.25] };
 // ---------------------------------------------------------------- inlet side
 // The joint between the two manifold halves, the runner centres, the throttle mouth and the height limit
@@ -1053,7 +1070,7 @@ export function buildEngine(PT) {
     'Bolted to the back of the crank. Two masses joined by springs soak up the five-cylinder\'s pulses before they reach the gearbox, and the ring gear around the edge is what the starter turns.', PT,
     { explode: V(0, 0, -0.12) });
   const fw = dyn(grp(fwP));
-  lathe(fw, M.steel, [[0.03, -0.278], [0.142, -0.278], [0.142, -0.300], [0.118, -0.300], [0.118, -0.318], [0.06, -0.318], [0.06, -0.300], [0.03, -0.300]], 'z', 0, 0, 0, 48).rotation.x = 0;
+  lathe(fw, M.steel, [[0.03, -0.278], [0.142, -0.278], [0.142, -0.300], [0.118, -0.300], [0.118, -0.318], [0.06, -0.318], [0.06, -0.300], [0.03, -0.300]].reverse(), 'z', 0, 0, 0, 48).rotation.x = 0;
   addMesh(fw, gearGeo(0.150, 0.012, 110, 0.004), M.steelDark, 0, 0, -0.287);
   for (let i = 0; i < 8; i++) { const a = (i / 8) * Math.PI * 2; bolt(fw, M.steelDark, 0.004, 0.006, 'z', Math.cos(a) * 0.036, Math.sin(a) * 0.036, -0.320); }
   for (let i = 0; i < 6; i++) { const a = (i / 6) * Math.PI * 2 + 0.3; cyl(fw, M.steelDark, 0.008, 0.008, 0.004, 'z', Math.cos(a) * 0.09, Math.sin(a) * 0.09, -0.276, 12); }
@@ -1066,7 +1083,7 @@ export function buildEngine(PT) {
     pProf.push([E.LAND_R, c + g], [E.GROOVE_R, c + g], [E.GROOVE_R, c - g], [E.LAND_R, c - g]);
   }
   pProf.push([E.LAND_R, 0.0125], [E.SKIRT_R, 0.0115], [E.SKIRT_R, -0.034], [0.035, -0.034], [0.035, 0.019], [0, 0.019]);
-  const pistonGeo = new THREE.LatheGeometry(pProf.map(([a, b]) => new THREE.Vector2(a, b)), 40);
+  const pistonGeo = new THREE.LatheGeometry(pProf.reverse().map(([a, b]) => new THREE.Vector2(a, b)), 40);
   const rodBeam = shape([[-0.013, 0.03], [0.013, 0.03], [0.008, ROD - 0.016], [-0.008, ROD - 0.016]]);
   E.CYLZ.forEach((zc, k) => {
     const pp = part('eng_piston' + (k + 1), 'Piston ' + (k + 1), 'engine',

@@ -1,5 +1,15 @@
 # Current V50 handover
 
+## Checkpoint, 23 December 2026 (afternoon): the owner's trim, two more levels
+
+- **Confirmed by the owner:** 17-inch Sculptor wheels, dark **cloth** seats, roof rails, rear parking sensors, **no** headlamp washers, **no** bar between the strut towers. The dash trim was not commented on. The weave is a reconstruction.
+- **Cloth seats** in js/interior.js `seatTex`. Washer covers, second pump and jet valve removed.
+- **Rear parking sensors** (`el_parksens`): four, as in the factory pictures, on one harness that unplugs below the right-hand tail lamp. **Control box** (`el_pam`) behind the right-hand boot trim. Positions `PARK`, `PARK_Y`, `PAM` and `parkAt(z)` in js/body.js are estimates; the manual gives none. The bumper beam is shorter to clear them.
+- **Starter.** Two stud-headed bolts now go in from the gearbox side and carry a cable bracket (`eng_starterbracket`), as in the B5244S4 page. `STARTER` in js/engine.js holds the bolt positions for the starter, bellhousing and level.
+- **Two levels, nine in all:** Parking sensors (`park`, 23 steps, no torques given by Volvo) and Starter motor (`starter`, 41 steps; bolts 50 Nm, lead 11 Nm, bracket 10 Nm). The bellows clamp, scoop and battery earth reuse the older levels' positions.
+- **Inside-out parts fixed.** An audit by signed volume found 39 solids with their faces inwards (steering wheel rim, door armrests, pistons, starter, throttle, flywheel, air scoop, left horn and others). `lathe()` and the capped `sweep()` now turn closed solids the right way, and `bake()` corrects mirrored groups. What the audit still lists is meant: the bonnet liner and the five inlet ducts.
+- **Checked.** 338 parts, dimensions unchanged, interface and wiring tests with no errors, eight of the nine levels played to the end with no mistakes (rear brakes not replayed). Not tried on a real phone.
+
 ## Checkpoint, 23 December 2026 (midday): exhaust, pipes and battery as on the 2.4i
 
 All from the B5244S4 or all-engine pages of the manual; shapes and sizes are reconstructed.
@@ -82,12 +92,11 @@ The 2004 V50 factory manual (https://workshop-manuals.com/volvo/v50_2004_factory
 
 ### Checks
 
-`checkV50()` passes: 335 parts, 4513.8 x 1770.1 x 1452.1 mm, valve and piston checks unchanged. At 390 x 844 every part opened its info card and every view, tab, tour step and job ran with no console errors, in Chromium with software rendering. It has not been measured on a real phone.
+`checkV50()` passes: 338 parts, 4513.8 x 1770.1 x 1452.1 mm, valve and piston checks unchanged. At 390 x 844 every part opened its info card and every view, tab, tour step and job ran with no console errors, in Chromium with software rendering. It has not been measured on a real phone.
 
 ### Known limits
 
 - Cams sit 132 mm apart; the drawings suggest about 163 mm. Moving them affects the checked valve train.
-- Volvo shows a brace bar between the strut towers over the battery. It is not modelled; ask the owner whether his car has one.
 - Near full lock the front tyres clip the arch liner.
 - Badges are flat textures. Door bottoms are level; the real ones slope slightly.
 - Sizes without a manual figure, hidden routing, lamp internals and interior trim remain reconstructions.
@@ -108,7 +117,7 @@ View → Interior has Cabin, Driver's seat, Centre console, Front seat and Rear 
 
 ## Seats, belts and door cards
 
-Both rows now use stitched leather inserts with plain bolsters in a provisional charcoal finish. Each moving door carries an armrest, grab recess, switch pack, silver pull, pocket and perforated grille. The front belt tongues sit on the webbing. The rear webs follow the bench. Rays through the bright gaps beside the rear backrests hit the wheel liners. Carpet and side trim now close those gaps. A local vertex test against SHAPE.F found the right front and rear door cards, both front seats, rear belts and load trims inside the skin. checkV50() passed with 311 parts. See research/Interior.md for evidence limits.
+(Upholstery is cloth since 23 December 2026.) Both rows used stitched leather inserts with plain bolsters in a provisional charcoal finish. Each moving door carries an armrest, grab recess, switch pack, silver pull, pocket and perforated grille. The front belt tongues sit on the webbing. The rear webs follow the bench. Rays through the bright gaps beside the rear backrests hit the wheel liners. Carpet and side trim now close those gaps. A local vertex test against SHAPE.F found the right front and rear door cards, both front seats, rear belts and load trims inside the skin. checkV50() passed with 311 parts. See research/Interior.md for evidence limits.
 
 ## Centre stack and tunnel
 

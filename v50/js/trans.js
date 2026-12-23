@@ -5,6 +5,7 @@ import {THREE, V, D2R, part, grp, dyn, bake, box, cyl, ring, lathe, torus, tube,
   addMesh, gearGeo, extrude, shape, circlePts, M, PARTS, clamp, lerp} from './core.js';
 import {rod, hullCircles, rbx, nut, roundPoly, inset, loft, limb, pipe, hexAt, zprof, pressing} from './chassis.js';
 import {FINAL,GEARS} from './ratios.js';
+import {STARTER} from './engine.js';
 
 const TAU=Math.PI*2;
 // Outline of circles [x, y, r] seen from c, as n points at even angles. hull=true wraps them, otherwise it is their union.
@@ -94,8 +95,8 @@ export function buildTrans({root, PT, E}) {
   // ---- clutch housing: bolting face, bell, front half of the differential housing
   const bell=make('bell','Clutch bellhousing','The wide end fits around the flywheel and clutch and bolts to the engine. Dowels line the gearbox input shaft up with the crankshaft. The round pocket at the front takes the nose of the starter motor.',[.21,.13,-.21]);
   const ears=[114,75,58,-12,-39,-52,-115,-143,170,140].map(d=>[I[0]+.169*Math.cos(d*D2R),I[1]+.169*Math.sin(d*D2R)]),sm=[I[0]+.158,I[1]+.070];
-  const face=around(I,[[...I,.1650],[...sm,.0440],...ears.map(e=>[...e,.0125]),[sm[0]-.012,sm[1]+.046,.0115],[sm[0]+.045,sm[1]-.012,.0115]],160);
-  extrude(bell,al,shape(face,[circlePts(...I,.1560,44)]),.011,'z',0,0,-.1605);
+  const face=around(I,[[...I,.1650],[...sm,.0440],...ears.map(e=>[...e,.0125]),...STARTER.map(([x,y])=>[I[0]+x,I[1]+y,.0115])],160);
+  extrude(bell,al,shape(face,[around(I,[[...I,.1560],[...sm,.0300]],160).reverse()]),.011,'z',0,0,-.1605);
   const un=(ri,rs,rd)=>around(O,[[...I,ri],...(rs?[[...sm,rs]]:[]),...(rd?[[...D,rd]]:[])],N),neck=hullAt(.110,.0890,.0880,.1190);
   loft(bell,al,[at(un(.1625,.0410),-.1660),at(un(.1610,.0400),-.1950),at(un(.1590,.0360),-.2140),at(un(.1580,.0180),-.2200),at(un(.1540,0,.0920),-.2420),at(un(.1440,0,.1120),-.2620),at(neck,-.2850)]);
   band(bell,joint,-.2850,-.2970,.0065);

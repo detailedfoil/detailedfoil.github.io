@@ -13,7 +13,7 @@ export async function gallery(reason){
     ['interior','Cabin','The driver sits on the right, beside the thin centre console.'],
     ['driver','Driver\'s seat','The view from behind the wheel, with the two dials and the slim console.'],
     ['console','Centre console','The floating panel, five-speed lever and handbrake.'],
-    ['seats','Front seat','Leather seats with stitched bolsters.'],
+    ['seats','Front seat','Dark cloth seats with stitched bolsters.'],
     ['bench','Rear seats','The rear bench folds in two parts to extend the boot.'],
     ['boot','Boot','A compact spare sits under the load floor.'],
     ['under','Underneath','The exhaust follows the centre tunnel towards the rear silencer.'],

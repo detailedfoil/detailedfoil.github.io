@@ -220,6 +220,7 @@ function skin(p, mat, rings, o = {}) {
   // side walls, wound so that they face away from the axis
   let sgn = 0; const m0 = mid(rings[0]), m1 = mid(rings[1]), mm = [0, 1, 2].map((k) => (m0[k] + m1[k]) / 2);
   for (let j = 0; j < n; j++) { const a = rings[0][j], c = cross(a, rings[0][(j + 1) % n], rings[1][j]); sgn += c[0] * (a[0] - mm[0]) + c[1] * (a[1] - mm[1]) + c[2] * (a[2] - mm[2]); }
+  if (o.fold) sgn = -sgn;   // the first rings are the inside of a mouth
   for (let i = 1; i < rings.length; i++) for (let j = 0; j < n; j++) {
     const a = rings[i - 1][j], b = rings[i - 1][(j + 1) % n], c = rings[i][(j + 1) % n], d = rings[i][j];
     if (sgn > 0) { tri(a, b, c); tri(a, c, d); } else { tri(a, c, b); tri(a, d, c); }
@@ -233,7 +234,7 @@ function skin(p, mat, rings, o = {}) {
       if (c[0] * dir[0] + c[1] * dir[1] + c[2] * dir[2] >= 0) tri(R[i], R[j], R[k]); else tri(R[i], R[k], R[j]);
     }
   };
-  if (o.cap0 !== false) cap(rings[0], rings[1]);
+  if (o.cap0 !== false) cap(rings[0], o.fold ? rings[0].map((q, i) => q.map((v, k) => 2 * v - rings[1][i][k])) : rings[1]);
   if (o.cap1 !== false) cap(rings[rings.length - 1], rings[rings.length - 2]);
   return addMesh(p, shadeGeo(pos, o.crease), mat);
 }
@@ -882,7 +883,7 @@ export function buildBay(ctx) {
     // the roof stays just under the inner panel of the closed bonnet
     const st = [[[1.95, 0.748, SZ], [-1, 0.02, 0], 0.076, 0.011, 0.0035], [[1.93, 0.7495, SZ], [-1, 0.02, 0], 0.077, 0.0125, 0.006], [[1.905, 0.7505, SZ], [-1, 0.02, 0], 0.0755, 0.0135, 0.0105], [[1.872, 0.7525, SZ], [-1, 0, 0], 0.07, 0.0155, 0.0245],
       [[1.832, 0.7495, SZ - 0.001], [-1, -0.14, 0], 0.062, 0.022, 0.0395], [[1.795, 0.742, SZ - 0.003], [-1, -0.3, 0], 0.055, 0.0265, 0.0435], [[1.768, 0.733, SZ - 0.005], [-1, -0.42, 0], 0.052, 0.029, 0.042]];
-    skin(sn, M.plastic, [archRing([[1.92, 0.7495, SZ], st[0][1], 0.0735, 0.0095, 0.002]), archRing([[1.9505, 0.748, SZ], st[0][1], 0.0735, 0.0085, 0.002]), ...st.map((q) => archRing(q))], { crease: 40 });
+    skin(sn, M.plastic, [archRing([[1.92, 0.7495, SZ], st[0][1], 0.0735, 0.0095, 0.002]), archRing([[1.9505, 0.748, SZ], st[0][1], 0.0735, 0.0085, 0.002]), ...st.map((q) => archRing(q))], { crease: 40, fold: true });
     const lip = [archRing([[1.948, 0.748, SZ], st[0][1], 0.0785, 0.0115, 0.0044]), archRing([[1.942, 0.7485, SZ], st[0][1], 0.0785, 0.012, 0.0048])];
     skin(sn, M.plastic, [archRing([[1.948, 0.748, SZ], st[0][1], 0.075, 0.0105, 0.003]), ...lip, archRing([[1.942, 0.7485, SZ], st[0][1], 0.075, 0.0105, 0.003])], { cap0: false, cap1: false });
     // two clips along the front edge and a screwed tab each side
@@ -1129,7 +1130,7 @@ export function buildBay(ctx) {
 
   // =============================================================== WASHER RESERVOIR, front left corner behind the headlamp
   const wb = part('el_washer', 'Washer fluid reservoir', 'electrical',
-    'Holds the screen wash for the windscreen and headlamp washers. The bottle sits in the front left corner behind the headlamp and is filled through the neck with the blue cap; two electric pumps at the bottom send fluid up to the jets.', root,
+    'Holds the screen wash for the windscreen and the tailgate window. The bottle sits in the front left corner behind the headlamp and is filled through the neck with the blue cap; an electric pump at the bottom sends fluid up to the jets. This car has no headlamp washers, so there is no second pump.', root,
     { explode: V(0.26, 0.08, -0.36) });
   {
     // tall bottle, wider at the top, waisted on the inner side for the pumps
@@ -1141,12 +1142,10 @@ export function buildBay(ctx) {
     sweep(wb, M.plastic, nk, { r: 0.0215, rseg: 18, rFn: (t) => lerp(0.95, 1.12, t) }); ring(wb, M.rubber, 0.0205, 0.0265, 0.008, 'y', 1.79, 0.657, -0.634, 20); ring(wb, M.plastic, 0.021, 0.0262, 0.005, 'y', 1.764, 0.7425, -0.602, 22);
     slab(wb, L.blueCap, circlePts(1.764, -0.602, 0.0272, 28), 'y', 0.744, 0.7535, 0.0022, { crease: 36 }); slab(wb, L.blueCap, [[1.734, -0.61], [1.742, -0.61], [1.742, -0.594], [1.734, -0.594]], 'y', 0.7455, 0.751, 0.001);
     slab(wb, M.plastic, roundPoly([[1.755, -0.582], [1.755, -0.548], [1.773, -0.548], [1.773, -0.582]], 0.005, 2), 'y', 0.733, 0.737, 0.0006); bolt(wb, M.steelDark, 0.0035, 0.005, 'y', 1.764, 0.7395, -0.5565); cyl(wb, M.steelDark, 0.0045, 0.0045, 0.02, 'y', 1.764, 0.724, -0.5565, 8);
-    // two pumps with plugs and hoses
-    for (const x of [1.775, 1.835]) { cyl(wb, M.plastic, 0.0115, 0.0115, 0.052, 'y', x, 0.503, -0.5725, 16); cyl(wb, M.plastic, 0.0095, 0.0095, 0.008, 'y', x, 0.473, -0.5725, 14); rbox(wb, M.plasticGrey, 0.016, 0.018, 0.016, 0.002, x, 0.538, -0.5725); cyl(wb, M.plastic, 0.0032, 0.0032, 0.016, 'x', x + 0.016, 0.473, -0.5725, 8); }
+    // pump with its plug and hose
+    for (const x of [1.775]) { cyl(wb, M.plastic, 0.0115, 0.0115, 0.052, 'y', x, 0.503, -0.5725, 16); cyl(wb, M.plastic, 0.0095, 0.0095, 0.008, 'y', x, 0.473, -0.5725, 14); rbox(wb, M.plasticGrey, 0.016, 0.018, 0.016, 0.002, x, 0.538, -0.5725); cyl(wb, M.plastic, 0.0032, 0.0032, 0.016, 'x', x + 0.016, 0.473, -0.5725, 8); }
     hose(wb, M.plastic, [[1.796, 0.473, -0.5725], [1.806, 0.4735, -0.572], [1.812, 0.52, -0.5698], [1.812, 0.69, -0.5698], [1.811, 0.7205, -0.562], [1.805, 0.70, -0.542], [1.78, 0.60, -0.525], [1.74, 0.575, -0.49], ...CABIN.slice(2, 10).map(([x, y, z]) => [x + 0.006, y + 0.0155, z - 0.007]), [0.965, 0.763, -0.482]], 0.0033, { rseg: 6, step: 0.022 });
     cyl(wb, M.rubber, 0.0075, 0.006, 0.012, 'x', 0.9715, 0.7625, -0.482, 12);
-    hose(wb, M.plastic, [[1.856, 0.473, -0.5725], [1.87, 0.474, -0.572], [1.888, 0.485, -0.573], [1.899, 0.515, -0.576], [1.901, 0.538, -0.588]], 0.0033, { rseg: 6, step: 0.014 });
-    cyl(wb, M.plastic, 0.011, 0.011, 0.026, 'x', 1.904, 0.545, -0.602, 14); box(wb, M.steelDark, 0.004, 0.084, 0.016, 1.909, 0.496, -0.602);                               // headlamp jet valve
     hose(wb, M.wire, [[1.775, 0.547, -0.5725], [1.79, 0.565, -0.566], [1.858, 0.62, -0.567], [1.872, 0.67, -0.55], [1.862, 0.698, -0.495], [1.85, 0.70, -0.462]], 0.0032, { rseg: 5, step: 0.014 });
     // lugs: two on the shelf and one on the headlamp carrier
     for (const [x, z] of [[1.728, -0.625], [1.885, -0.64]]) { rbox(wb, L.tank, 0.022, 0.006, 0.02, 0.002, x, 0.4595, z); bolt(wb, M.steelDark, 0.0035, 0.005, 'y', x, 0.465, z); }

@@ -563,6 +563,11 @@ function sweep(parent, mat, path, prof, up = V(0, 1, 0), closed = true, caps = f
   const mm = closed ? m : m - 1;
   for (let i = 0; i < n - 1; i++) for (let j = 0; j < mm; j++) { const j2 = (j + 1) % m, a = i * m + j, b = i * m + j2, c = (i + 1) * m + j2, d = (i + 1) * m + j; ind.push(a, b, c, a, c, d); }
   if (caps && closed) for (const i of [0, n - 1]) { const base = i * m; for (let j = 1; j < m - 1; j++) i === 0 ? ind.push(base, base + j + 1, base + j) : ind.push(base, base + j, base + j + 1); }
+  if (caps && closed) { // a solid bar: make sure it is the right way out, whichever way the profile and path run
+    let vol = 0; const P = (i, k) => pos[ind[i] * 3 + k] - pos[k];
+    for (let i = 0; i < ind.length; i += 3) vol += P(i, 0) * (P(i + 1, 1) * P(i + 2, 2) - P(i + 1, 2) * P(i + 2, 1)) + P(i, 1) * (P(i + 1, 2) * P(i + 2, 0) - P(i + 1, 0) * P(i + 2, 2)) + P(i, 2) * (P(i + 1, 0) * P(i + 2, 1) - P(i + 1, 1) * P(i + 2, 0));
+    if (vol < 0) for (let i = 0; i < ind.length; i += 3) { const t = ind[i + 1]; ind[i + 1] = ind[i + 2]; ind[i + 2] = t; }
+  }
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(ind); g.computeVertexNormals();
   return addMesh(parent, g, mat);
@@ -766,6 +771,9 @@ function grilleHalf(d = 0) {
 const SLOT = { z: 0.627, y: 0.322, r: 0.0505 };      // round outer end of the lower openings
 const slotTop = (z) => (z <= SLOT.z ? lerp(0.3775, SLOT.y + SLOT.r, z / SLOT.z) : SLOT.y + Math.sqrt(Math.max(0, SLOT.r ** 2 - (z - SLOT.z) ** 2)));
 const slotLow = (z) => (z <= SLOT.z ? lerp(0.262, SLOT.y - SLOT.r, (z / SLOT.z) ** 2) : SLOT.y - Math.sqrt(Math.max(0, SLOT.r ** 2 - (z - SLOT.z) ** 2)));
+// Rear parking sensors: height, distance from the middle of the car, and where the control box sits. Shared with the game.
+export const PARK_Y = 0.418, PARK = [-0.610, -0.225, 0.225, 0.610], PAM = [-1.900, 0.735, 0.7690];
+export const parkAt = (z) => { const p = tailP(PARK_Y, z); return { p, out: nrm(p) }; };
 const SPLIT_Y = 0.3045;                              // paint above, bare black plastic below, from the opening to the wheel
 
 function frontPanels({ W, bon, pBumpF, HL, P, GM }) {
@@ -962,12 +970,6 @@ function frontDetails({ grille, pBumpF, HL, P, GM, bright, dark, lamps, beams })
     const edge = [...U.map((u) => strip(u, 0)), ...[0.33, 0.66].map((v) => strip(1, v)), ...[...U].reverse().map((u) => strip(u, 1)), ...[0.66, 0.33].map((v) => strip(0, v))];
     ribbon(pBumpF, GM, onSkinPath(edge, 1, true), [[-0.0016, 0.0004], [0.0016, 0.0004]], true);
     if (s > 0) for (const z of [0.4795, 0.5275]) { const a = frontHit(0.4505, z), b = frontHit(0.500, z), n = nrm(a.clone().lerp(b, 0.5)); slab(pBumpF, GM, a, b, 0.0016, 0, 0.0080, n); }
-    // headlamp washer cover on the shelf
-    const wc = [[0.645, 0.5345], [0.591, 0.5352], [0.598, 0.5655], [0.650, 0.565]], cen = [0.621, 0.550], wp = [];
-    for (let i = 0; i < 4; i++) { const A = wc[(i + 3) % 4], B = wc[i], C = wc[(i + 1) % 4], r = 0.18; for (const t of [0, 0.5, 1]) { const p0 = [lerp(B[0], A[0], r), lerp(B[1], A[1], r)], p2 = [lerp(B[0], C[0], r), lerp(B[1], C[1], r)], q = (k) => (1 - t) ** 2 * p0[k] + 2 * t * (1 - t) * B[k] + t * t * p2[k]; wp.push([q(0), q(1)]); } }
-    const ringW = (k) => [...wp, wp[0]].map(([z, y]) => frontHit(lerp(cen[1], y, k), lerp(cen[0], z, k) * s));
-    panelGrid(pBumpF, P, [ringW(0.02), ringW(0.55), ringW(0.95), ringW(1)], { off: (p, j) => [0.0016, 0.0016, 0.0015, 0.0001][j] });
-    ribbon(pBumpF, GM, onSkinPath(ringW(1).slice(0, -1), 1, true), [[-0.0014, 0.0004], [0.0014, 0.0004]], true);
   }
 }
 // ---- headlamp: clear cover on the body surface, dark satin housing behind it, and from the outer end inwards the amber side reflector,
@@ -1184,7 +1186,7 @@ export function buildBody(ctx) {
   const pBon = part('b_bonnet', 'Bonnet', 'body', 'Steel bonnet with an inner stiffening panel, hinged at the back next to the scuttle. The two raised creases on top line up with the sides of the grille.', root, { explode: V(0.3, 0.7, 0) });
   const bon = pivot(pBon, 0.958, 0.905, 0);
   const pBumpF = part('b_bumper_f', 'Front bumper', 'body', 'Painted plastic bumper cover over an impact beam and foam absorber. It carries the lower air intake, the fog lamps and the front number plate.', root, { explode: V(0.6, -0.05, 0) });
-  const pBumpR = part('b_bumper_r', 'Rear bumper', 'body', 'Painted plastic cover over the rear impact beam, with an unpainted black lower section that shrugs off stone chips and parking knocks. A grey rub strip protects the loading edge. Two parking sensors sit below it.', root, { explode: V(-0.6, -0.05, 0) });
+  const pBumpR = part('b_bumper_r', 'Rear bumper', 'body', 'Painted plastic cover over the rear impact beam, with an unpainted black lower section that shrugs off stone chips and parking knocks. A grey rub strip protects the loading edge. Four parking sensors look out through it below the strip.', root, { explode: V(-0.6, -0.05, 0) });
   const pRoof = part('b_roof', 'Roof panel', 'body', 'Steel roof panel welded to the body sides. The black channels along each edge hide the joints and carry the roof rail mountings.', root, { explode: V(0, 0.7, 0) });
   const pWs = part('b_windscreen', 'Windscreen', 'body', 'Laminated glass bonded into the body, so it also adds a lot of stiffness to the shell. The black band round the edge protects the adhesive from sunlight and hides it.', root, { explode: V(0.45, 0.5, 0), specs: [['Glass', 'Laminated']] });
   const pTg = part('b_tailgate', 'Tailgate', 'body', 'Steel tailgate hinged at the roof and lifted by two gas struts. It carries the rear window, the wiper, the number plate and the roof spoiler.', root, { explode: V(-0.7, 0.3, 0) });
@@ -1639,6 +1641,36 @@ export function buildBody(ctx) {
   const glassM=M.glass.clone();glassM.opacity=.37;
   const lamps={},signals={},doors={},mirrors=[];
   const grille=part('b_grille','Upper radiator grille','body','The early V50 has a satin surround, slim upright vanes and the diagonal Volvo badge bar. The intake duct draws its air just behind it.',root,{explode:V(.44,.07,0)});
+  // Rear parking aid: four sensors in the bumper on one harness, and the control box behind the right-hand boot trim.
+  // Count, shape, plug and places follow the factory pictures; no sensor coordinates are given, so those are estimates.
+  function parkingSensors(){
+    const ps=part('el_parksens','Rear parking sensors','electrical','Four ultrasonic sensors in the rear bumper. Each one clicks faintly, listens for its own echo and tells the control box how far away the nearest thing is. The faces are painted to match the bumper. They share one harness that unplugs below the right-hand tail lamp.',root,{explode:V(-.5,-.05,0),specs:{Sensors:'Four, held by two catches each',Speaker:'Beeps through the car audio'}});
+    const run=[];
+    for(const z of PARK){
+      const socket=tailP(PARK_Y,z),axis=nrm(socket),g=grp(ps,...socket.toArray());
+      g.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(axis,V(0,1,0).addScaledVector(axis,-axis.y).normalize(),axis.clone().cross(V(0,1,0).addScaledVector(axis,-axis.y).normalize())));
+      torus(g,M.trim,.0122,.0014,'x',.0012,0,0,32,8);cyl(g,P,.0112,.0112,.0026,'x',.0010,0,0,32);
+      cyl(g,M.plastic,.0135,.0135,.010,'x',-.0085,0,0,28);cyl(g,M.plastic,.0112,.0112,.026,'x',-.0215,0,0,28);
+      for(const e of [1,-1])rbox(g,M.plastic,.016,.006,.004,.001,-.016,0,e*.0142);
+      cyl(g,M.plastic,.0100,.0118,.007,'x',-.0375,0,0,24);
+      rbox(g,M.plastic,.013,.020,.013,.002,-.032,-.0175,0);
+      rbox(g,M.plasticGrey,.0165,.019,.0165,.002,-.032,-.0345,0);rbox(g,M.plasticGrey,.005,.010,.008,.001,-.0215,-.033,0);
+      g.updateMatrixWorld(true);const at=(x,y)=>ps.worldToLocal(g.localToWorld(V(x,y,0)));
+      run.push([at(-.032,-.044),at(-.034,-.054)]);
+    }
+    const wire=(a,r)=>sweep(ps,M.wire,sp3(a,.012),ellProf(r*2,r*2,7),q=>V(0,1,.001),true,true);
+    const inside=(z)=>{const q=tailP(PARK_Y-.066,z);return q.addScaledVector(nrm(q),-.036)};
+    const spine=[-.58,-.40,-.21,0,.21,.40,.58].map(inside),end=[V(-2.085,.400,.670),V(-2.050,.470,.712),V(-2.022,.545,.729)];
+    wire([...spine,...end],.0036);
+    for(const [i,z] of PARK.entries())wire([...run[i],inside(z+(z<0?.03:-.03)).lerp(inside(z),.4)],.0021);
+    rbox(ps,M.plasticGrey,.022,.030,.018,.003,-2.018,.560,.729);rbox(ps,M.plastic,.019,.022,.015,.002,-2.017,.584,.729);
+    const box=part('el_pam','Parking assistance module','electrical','Control box for the parking sensors, behind the trim on the right-hand side of the load area. It wakes up when you pick reverse and turns the echo times into beeps that get faster as you get closer.',root,{explode:V(0,.06,.30),specs:{Place:'Behind the right-hand load area trim'}});
+    const [bx,by,bz]=PAM;
+    rbox(box,M.plastic,.082,.112,.018,.003,bx,by,bz);rbox(box,M.plastic,.074,.104,.003,.001,bx,by,bz-.0100);
+    for(const [y,k] of [[by+.063,1],[by-.063,-1]]){rbox(box,M.plastic,.022,.018,.003,.001,bx+.012*k,y,bz+.005);cyl(box,M.steelDark,.0045,.0045,.004,'z',bx+.012*k,y+.001*k,bz+.0015,6);}
+    for(const y of [by+.020,by-.026]){rbox(box,M.plasticGrey,.020,.026,.015,.002,bx+.049,y,bz);sweep(box,M.wire,sp3([V(bx+.058,y,bz),V(bx+.069,y-.006,bz+.008),V(bx+.071,y-.05,bz+.010)],.01),ellProf(.006,.006,7),q=>V(0,0,1),true,true);}
+    sweep(box,M.wire,sp3([V(bx+.071,by-.076,bz+.010),V(bx+.055,by-.098,bz-.002),V(bx,by-.110,.748),V(-1.985,.622,.735),V(-2.017,.594,.729)],.012),ellProf(.0072,.0072,8),q=>V(0,0,1),true,true);
+  }
   // Raised body-colour rub strips terminate at the wheel arches.
   function moulding(parent,path,depth=.010){
     const points=resample(path,Math.max(10,Math.ceil(polyLen(path)/.014)));
@@ -1675,6 +1707,7 @@ export function buildBody(ctx) {
   const sideAmber=new THREE.MeshPhysicalMaterial({color:0x7d1f08,roughness:.36,metalness:.12,clearcoat:.6,emissive:0xff5208,emissiveIntensity:0,side:THREE.DoubleSide});
   const housing=new THREE.MeshStandardMaterial({color:0x26292c,roughness:.44,metalness:.12,side:THREE.DoubleSide});
   const beams={reflector,housing,fog,lens:clearCover,bright:brightBeam,dipped,inner:lightInner};
+  parkingSensors();
   frontDetails({grille,pBumpF,HL,P,GM,bright,dark,lamps,beams});
   for(const s of [-1,1]){
     const C=FC[s],A=HL[s],T=TL[s],k=sk(s);
@@ -1685,13 +1718,6 @@ export function buildBody(ctx) {
     headlamp(A,s,{dark,beams,amber:sideAmber,turn:indicator});
     const rs=rearSignals[s]=signal.clone();rs.opacity=.30;rs.roughness=.04;
     tailLamp(T,s,{inner:lampInner,red,stop,fog:rearFog,clear:upperClear,signal:rs,window:upperClear,reverse});
-    // Modelled locations only. No factory sensor coordinates are available.
-    const socket=tailP(.435,.30*s),axis=nrm(socket);
-    const sensor=grp(pBumpR,...socket.toArray());
-    sensor.quaternion.setFromUnitVectors(V(1,0,0),axis);
-    cyl(sensor,dark,.012,.012,.004,'x',0,0,0,32);
-    torus(sensor,M.trim,.0107,.0013,'x',.002,0,0,32,8);
-    cyl(sensor,P,.0086,.0086,.002,'x',.002,0,0,32);
     if(s>0){
       const e=[[.4455,.4090],[.4940,.4090],[.4980,.4130],[.4980,.4520],[.4940,.4560],[.4490,.4560],[.4450,.4520],[.4450,.4130],[.4455,.4090]].map(([z,y])=>{const q=tailP(y,z);return q.addScaledVector(nrm(q),-.0002)});
       sweep(pBumpR,dark,sp3(e,.006,true),ellProf(.0030,.0014,5),q=>nrm(q));

@@ -1593,7 +1593,7 @@ function buildStructure(root, A, tpl) {
     for (const x of [-1.86, -2.00]) rbx(rear, u, .030, .016, .180, .006, x, .4935, s * .620);
   }
   rbx(rear, u, .050, .075, 1.020, .012, -2.115, .462, 0); // rear crossmember
-  rbx(rear, M.aluDark, .08, .118, 1.367, .019, -2.186, .455, 0);
+  rbx(rear, M.aluDark, .08, .118, 1.060, .019, -2.186, .455, 0);
   keepInside(rear, .012); // the beam ends and boot corners follow the tapered rear corners
   const spare = part('wh_spare', 'Space-saver spare wheel', 'wheels', 'A narrow spare stored under the boot board. The hold-down fits through the middle of its steel rim.', root, { explode: V(-.47, .56, 0) });
   const spareWheel = tpl.spare; spareWheel.rotation.x = -PI / 2; spareWheel.position.set(wx, .475, 0); spare.add(spareWheel);
