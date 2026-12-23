@@ -845,7 +845,7 @@ function centreConsole(K) {
   const P = part('in_console', 'Centre console', 'interior',
     'Plastic moulding over the transmission tunnel between the front seats. It holds the gear lever, handbrake and cupholders, and joins the bottom of the centre stack.',
     root, { explode: V(0, 0.12, 0) });
-  const rows = CON.map(([x, w, h]) => [[-w, 0.27], [-w * 1.03, h - 0.08], [-w, h - 0.016], [-w + 0.014, h], [w - 0.014, h], [w, h - 0.016], [w * 1.03, h - 0.08], [w, 0.27]].map(([z, y]) => [x, y, z]));
+  const rows = CON.map(([x, w, h]) => [[-w, 0.27], [-w * 1.03, h - 0.08], [-w, h - 0.016], [-w + 0.014, h], [w - 0.014, h], [w, h - 0.016], [w * 1.03, h - 0.08], [w, 0.27], [w - 0.007, 0.283], [w - 0.022, 0.324], [0.022 - w, 0.324], [0.007 - w, 0.283]].map(([z, y]) => [x, y, z]));
   surf(P, M.dash, rows, { wrap: true, caps: true });
   // Continue the tangent of the floating stack across the tunnel. Keep a
   // separate aperture for the movable gaiter, with a narrow reveal.

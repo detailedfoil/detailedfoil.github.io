@@ -894,14 +894,13 @@ function buildFrontSubframe(root, A) {
     'Hollow pressed-steel cradle bolted to the body at four points. It carries both lower arms, the steering rack, the anti-roll bar and the lower torque rod that stops the engine rocking. Dropping it is part of a clutch or gearbox job on this car.', root,
     { explode: V(0, -0.3, 0) });
   const m = M.subframe, d = T.subDS;
-  // centre section, lofted front to back; the floor is arched where the exhaust passes through
-  const arch = (z) => sstep((z + 0.030) / 0.040) * (1 - sstep((z - 0.150) / 0.040));
+  // centre section, lofted front to back; the exhaust passes over it
   const zs = [-1, -0.94, -0.80, -0.55, -0.28, -0.11, -0.03, 0.03, 0.085, 0.14, 0.19, 0.34, 0.58, 0.82, 0.94, 1];
   const sect = (x, w, th) => {
     const c = 0.211, lo = [], hi = [];
     for (const u of zs) {
-      const z = Math.abs(u) > 0.25 ? u * w : u * 0.45 * (1 - 0) , e = Math.min(1, (1 - Math.abs(u)) / 0.12), a = arch(z), t = th * (0.35 + 0.65 * Math.sqrt(e));
-      lo.push([x, c - t + a * 0.050, z]); hi.push([x, c + t + a * 0.020, z]);
+      const z = Math.abs(u) > 0.25 ? u * w : u * 0.45 * (1 - 0) , e = Math.min(1, (1 - Math.abs(u)) / 0.12), t = th * (0.35 + 0.65 * Math.sqrt(e));
+      lo.push([x, c - t, z]); hi.push([x, c + t, z]);
     }
     return [...lo, ...hi.reverse()];
   };
@@ -1563,8 +1562,9 @@ function buildStructure(root, A, tpl) {
   }
   // ---- bulkhead
   const bulk = p('firewall', 'Bulkhead', 'The insulated bulkhead separates the engine bay from the occupants. Wiring, heater pipes and the steering column pass through it.', .18, .11, 0);
-  rbx(bulk, u, .046, .668, 1.399, .02, .925, .598, 0);
-  rbx(bulk, M.texturedBlack, .029, .559, 1.254, .012, .953, .597, 0);
+  // Its lower edge meets the top of the toe board, so the mouth of the tunnel below stays open for the exhaust.
+  rbx(bulk, u, .046, .420, 1.399, .006, .925, .722, 0);
+  rbx(bulk, M.texturedBlack, .029, .352, 1.254, .010, .953, .7005, 0);
   box(bulk, u, .129, .053, 1.474, .977, .91, 0);
   // ---- front panel, crash boxes and bumper beam
   const front = p('slam', 'Front panel and bumper beam', 'Upper tie bar with the bonnet catch, radiator supports and lower impact bar.', .36, .04, 0);
@@ -1605,7 +1605,7 @@ function buildStructure(root, A, tpl) {
 }
 // ---------------------------------------------------------------- fuel system
 // Lines run in a row of clips under the floor, just left of the tunnel: two rear brake pipes, fuel feed and vapour line.
-const LINE_Z = { bl: -0.172, br: -0.184, feed: -0.202, vent: -0.219 }, FLOORY = 0.2085;
+const LINE_Z = { bl: 0.219, br: 0.205, feed: 0.187, vent: 0.171 }, FLOORY = 0.2085;
 // from the bulkhead down the toe board to the front of the tank at sideways position z
 const underRun = (z) => [[0.948, 0.488, z], [0.900, 0.437, z], [0.820, 0.354, z], [0.735, 0.272, z], [0.655, 0.2165, z], [0.600, FLOORY, z], [-0.470, FLOORY, z]];
 function buildFuel(root) {
@@ -1635,9 +1635,9 @@ function buildFuel(root) {
   tube(neck, M.hose, path.map(([x, y, z]) => [x + .031, y + .009, z]), .008, 32, 6);
   for (const [x, y, z] of [[-1.155, .718, .5], [-.983, .395, .4615]]) { const g = frameGrp(neck, [x, y, z], x < -1.1 ? V(1, -.2, 0) : V(.12, -1, -.18)); ring(g, M.zinc, .0245, .0262, .012, 'y', 0, 0, 0, 18); }
   // supply line: over the tank, down the heel board, along the floor, up the bulkhead and round the throttle to the rail
-  const line = part('int_feed', 'Fuel supply line', 'intake', 'Plastic pipe that carries petrol at pressure from the pump in the tank, along the floor beside the tunnel and up to the injectors.', root, { explode: V(0, -.19, -.16) });
+  const line = part('int_feed', 'Fuel supply line', 'intake', 'Plastic pipe that carries petrol at pressure from the pump in the tank, along the floor beside the tunnel and up to the injectors.', root, { explode: V(0, -.19, .16) });
   const run = (z) => underRun(z).reverse();
-  pipe(line, T.line, [[-.795, .366, .262], [-.720, .372, .200], [-.660, .372, -.060], [-.622, .334, LINE_Z.feed], [-.540, .252, LINE_Z.feed], ...run(LINE_Z.feed), [.985, .540, -.212], [1.000, .640, -.255], [1.130, .668, -.318], [1.400, .664, -.318], [1.520, .676, -.235], [1.566, .712, -.185], [1.568, .762, -.160], [1.568, .764, -.126]], .0048, .030, 8);
+  pipe(line, T.line, [[-.795, .366, .262], [-.720, .372, .228], [-.660, .372, .192], [-.612, .326, LINE_Z.feed], [-.540, .252, LINE_Z.feed], ...run(LINE_Z.feed).slice(0, -1), [.972, .480, .180], [.996, .500, .140], [1.000, .520, .080], [1.004, .536, .020], [1.004, .600, -.020], [1.004, .632, -.075], [1.004, .640, -.200], [1.012, .643, -.265], [1.130, .668, -.318], [1.400, .664, -.318], [1.520, .676, -.235], [1.566, .712, -.185], [1.568, .762, -.160], [1.568, .764, -.126]], .0048, .030, 8);
   cyl(line, M.plasticGrey, .0085, .0085, .026, 'z', 1.568, .764, -.139, 12); cyl(line, M.plasticGrey, .0080, .0080, .024, 'x', -.785, .366, .262, 10);
   // charcoal canister above the rear axle, with its vent and purge lines
   const can = part('int_canister', 'Charcoal canister', 'intake', 'Plastic drum of activated charcoal that soaks up petrol vapour from the tank while the car is parked. When the engine is warm it draws the vapour out through a valve and burns it, so it never reaches the open air.', root, { explode: V(-.05, -.22, -.1) });
@@ -1646,7 +1646,7 @@ function buildFuel(root) {
   for (const z of [-.045, 0, .045]) ring(can, M.plastic, .049, .0508, .006, 'z', kx, ky, kz + z, 26);
   for (const dz of [-.055, .055]) { rbx(can, M.plastic, .030, .040, .016, .003, kx, ky + .060, kz + dz); hexAt(can, M.steelDark, [kx - .022, ky + .070, kz + dz], V(0, -1, 0), .0062, .006); rbx(can, M.plastic, .066, .006, .018, .002, kx, ky + .078, kz + dz); }
   for (const [dx, dy] of [[-.020, .016], [.020, .016], [0, -.022]]) cyl(can, M.plastic, .0075, .0085, .026, 'z', kx + dx, ky + dy, kz + .123, 10);
-  pipe(can, T.line, [[kx + .020, ky + .016, kz + .134], [kx + .030, ky + .010, -.012], [-1.150, .415, -.006], [-1.100, .380, -.020], [-.980, .374, -.080], [-.660, .372, -.150], [-.622, .334, LINE_Z.vent], [-.540, .252, LINE_Z.vent], ...run(LINE_Z.vent), [.982, .545, -.236], [.990, .680, -.270], [1.090, .720, -.290]], .0040, .030, 7);
+  pipe(can, T.line, [[kx + .020, ky + .016, kz + .134], [kx + .030, ky + .010, -.012], [-1.150, .415, -.006], [-1.100, .380, .020], [-.980, .374, .080], [-.660, .372, .160], [-.612, .326, LINE_Z.vent], [-.540, .252, LINE_Z.vent], ...run(LINE_Z.vent).slice(0, -1), [.972, .492, .160], [.996, .522, .120], [1.000, .550, .090], [1.000, .620, .074], [1.000, .660, .045], [1.000, .666, -.020], [1.000, .666, -.190], [1.000, .684, -.270], [1.090, .720, -.290]], .0040, .030, 7);
   pipe(can, M.hose, [[kx - .020, ky + .016, kz + .134], [kx - .024, ky + .012, -.006], [kx - .010, ky - .020, .110], [-1.180, .388, .170], [-1.060, .378, .190], [-.905, .362, .238]], .0065, .035, 7);
 }
 
@@ -1689,14 +1689,14 @@ function buildBrakeSystem(root, A) {
   for (const [i, x] of [[0, .092], [1, .140]]) pipe(lines, m, [[sx + x + .004, sy - .002, sz + .034], [sx + x + .004, sy - .002, sz + .056], [sx + x - .006, sy - .050, sz + .074], [port(i)[0], port(i)[1] + .040, port(i)[2] - .004], port(i)], r, .016, 5);
   // front wheels
   pipe(lines, m, [...out(5, .036), [1.110, .634, .500], [1.170, .640, .476], [1.425, .650, .470], [1.440, .672, .500], [1.418, .686, .574], [1.404, .684, .574], [1.404, .668, .574]], r, .018, 5);
-  pipe(lines, m, [...out(4, .022), [.998, .608, .460], [.984, .560, .390], [.984, .512, .330], [.984, .512, -.380], [1.000, .530, -.430], [1.080, .600, -.470], [1.180, .640, -.474], [1.425, .650, -.470], [1.440, .672, -.500], [1.418, .686, -.574], [1.404, .684, -.574], [1.404, .668, -.574]], r, .022, 5);
+  pipe(lines, m, [...out(4, .022), [.998, .608, .460], [1.010, .578, .362], [.996, .535, .300], [.984, .512, .262], [.984, .512, -.380], [1.000, .530, -.430], [1.080, .600, -.470], [1.180, .640, -.474], [1.425, .650, -.470], [1.440, .672, -.500], [1.418, .686, -.574], [1.404, .684, -.574], [1.404, .668, -.574]], r, .022, 5);
   // rear wheels: across the bulkhead, down beside the tunnel, then apart in front of the tank
   const end = (s) => [[-.640, .322, s * .588], [-.760, .334, s * .604], [-.930, .342, s * .608], [-.985, .372, s * .6075], [-1.014, .386, s * .592]];
-  pipe(lines, m, [...out(2, .016), [.990, .598, .440], [.979, .550, .372], [.979, .500, .320], [.979, .500, -.120], [.972, .496, LINE_Z.bl], ...underRun(LINE_Z.bl).slice(1), [-.508, .226, -.205], [-.530, .246, -.300], [-.560, .270, -.520], ...end(-1)], r, .024, 5);
-  pipe(lines, m, [...out(3, .010), [1.034, .605, .412], [.990, .540, .350], [.974, .488, .305], [.974, .488, -.130], [.968, .484, LINE_Z.br], ...underRun(LINE_Z.br).slice(1), [-.502, .222, -.150], [-.522, .262, -.112], [-.528, .290, -.040], [-.528, .290, .040], [-.522, .262, .112], [-.530, .246, .280], [-.560, .270, .520], ...end(1)], r, .024, 5);
+  pipe(lines, m, [...out(2, .016), [1.008, .592, .440], [1.018, .570, .362], [1.000, .528, .300], [.979, .500, .262], [.972, .496, LINE_Z.bl], ...underRun(LINE_Z.bl).slice(1), [-.495, .2075, .196], [-.520, .231, .138], [-.526, .262, .106], [-.528, .290, .040], [-.528, .290, -.040], [-.522, .262, -.112], [-.530, .246, -.280], [-.560, .270, -.520], ...end(-1)], r, .024, 5);
+  pipe(lines, m, [...out(3, .010), [1.034, .605, .412], [1.026, .562, .362], [1.004, .518, .300], [.974, .488, .256], [.968, .484, LINE_Z.br], ...underRun(LINE_Z.br).slice(1), [-.508, .226, .205], [-.530, .246, .300], [-.560, .270, .520], ...end(1)], r, .024, 5);
   for (const s of [1, -1]) nut(lines, M.zinc, .0066, .014, 'x', -1.008, .386, s * .592);
   // clips: plastic combs that hold the brake pipes, the fuel line and the vapour line together
-  for (const x of [.520, .240, -.040, -.300, -.440]) { rbx(lines, M.plastic, .020, .010, .066, .002, x, FLOORY + .0035, -.1955); for (const z of [-.166, -.178, -.193, -.2105, -.226]) box(lines, M.plastic, .018, .009, .0032, x, FLOORY - .0045, z); cyl(lines, M.zinc, .0055, .0055, .003, 'y', x, FLOORY - .0035, -.2345, 8); rbx(lines, M.plastic, .014, .004, .014, .001, x, FLOORY - .0005, -.2345); }
+  for (const x of [.520, .240, -.040, -.300, -.440]) { rbx(lines, M.plastic, .020, .010, .066, .002, x, FLOORY + .0035, .1955); for (const z of [.1635, .1790, .1970, .2120, .2255]) box(lines, M.plastic, .018, .009, .0032, x, FLOORY - .0045, z); cyl(lines, M.zinc, .0055, .0055, .003, 'y', x, FLOORY - .0035, .2345, 8); rbx(lines, M.plastic, .014, .004, .014, .001, x, FLOORY - .0005, .2345); }
   for (const z of [.20, 0, -.28]) rbx(lines, M.plastic, .010, .042, .012, .002, .976, .500, z);
 
   // ---- handbrake cables
@@ -1710,7 +1710,7 @@ function buildBrakeSystem(root, A) {
     rod(hb, M.steel, [ex + .014, ey, Z(.021)], [ex - .052, ey, Z(.021)], .0016, 6); cyl(hb, M.steelDark, .0045, .0045, .010, 'x', ex + .006, ey, Z(.021), 8);
     cyl(hb, M.plastic, .0088, .0088, .040, 'x', ex - .072, ey, Z(.021), 12);
     const L = C.lever, B = C.abut;
-    pipe(hb, cm, [[ex - .090, ey, Z(.021)], [-.480, .262, Z(.050)], [-.540, .256, Z(.110)], [-.560, .236, Z(.300)], [-.585, .230, Z(.540)], [-.640, .232, Z(.606)], [-.760, .262, Z(.606)], [-.900, .312, Z(.606)], [-1.000, .324, zi(-1.0, .020)], [-1.130, .322, zi(-1.13, .021)], [-1.200, .352, zi(-1.2, .040)], [-1.262, .420, Z(.672)], [-1.300, B.y + .004, B.z - s * .010], [B.x + .034, B.y, B.z], [B.x + .006, B.y, B.z]], .0062, .055, 7);
+    pipe(hb, cm, [[ex - .090, ey, Z(.021)], [-.480, .262, Z(.050)], [-.540, .240, Z(.120)], [-.560, .230, Z(.300)], [-.585, .230, Z(.540)], [-.640, .232, Z(.606)], [-.760, .262, Z(.606)], [-.900, .312, Z(.606)], [-1.000, .324, zi(-1.0, .020)], [-1.130, .322, zi(-1.13, .021)], [-1.200, .352, zi(-1.2, .040)], [-1.262, .420, Z(.672)], [-1.300, B.y + .004, B.z - s * .010], [B.x + .034, B.y, B.z], [B.x + .006, B.y, B.z]], .0062, .055, 7);
     cyl(hb, M.plastic, .0088, .0088, .036, 'x', B.x + .022, B.y, B.z, 12);
     rod(hb, M.steel, [B.x, B.y, B.z], [L.x - .010, L.y, L.z], .0016, 6); cyl(hb, M.steelDark, .0046, .0046, .012, 'x', L.x - .012, L.y, L.z, 8);
     // clips on the trailing arm and the heel board

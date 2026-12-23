@@ -767,25 +767,40 @@ function buildOutside(PT) {
   tube(cp, M.hose, [[-0.1330, -0.0680, 0.0900], [-0.1480, -0.0440, 0.0960], [-0.1400, 0.0040, 0.1500], [-0.1300, 0.0700, 0.1900], [-0.1220, 0.1150, 0.2120]], 0.0095, 24, 9);
   for (const [x, y, z] of [[-0.1355, -0.0680, 0.1720], [-0.1355, -0.0680, 0.0900]]) torus(cp, M.steel, 0.0100, 0.0016, 'x', x, y, z, 14, 5);
 
-  // ===== exhaust manifold and its shield
-  const em = part('exh_manifold', 'Exhaust manifold', 'exhaust', 'Five short pipes collect hot gas from the head and merge into one outlet over the catalytic converter. Keeping it short means the catalyst warms up quickly after a cold start.', PT, { explode: V(-0.30, 0, 0), specs: { Fixings: 'Twelve nuts in the factory picture' } });
+  // ===== exhaust manifold and its shield: five pipes swept towards the gearbox end into a collector with a four-bolt flange
+  const em = part('exh_manifold', 'Exhaust manifold', 'exhaust', 'Five pipes carry hot gas from the head and sweep down towards the gearbox end, where they join in one collector. Its four-bolt flange is where the catalytic converter and its pipe come off.', PT, { explode: V(-0.30, 0, 0), specs: { 'To the head': 'Twelve nuts, 24 Nm', 'To the catalyst pipe': 'Four nuts, 27 Nm' } });
   const xs = []; for (let z = -0.2300; z < 0.2301; z += 0.0115) xs.push(z);
   const nearest = (z) => Math.min(...E.CYLZ.map((c) => Math.abs(c - z)));
   const topE = xs.map((z) => [-z, 0.2850 + 0.0180 + 0.0070 * ease(0.040, 0.022, nearest(z))]), botE = xs.map((z) => [-z, 0.2850 - 0.0140 - 0.0120 * ease(0.040, 0.022, nearest(z))]);
   extrude(em, M.ironCut, shape([...topE, ...botE.reverse()].reverse()), 0.0100, 'x', -0.1310, 0, 0);
-  E.CYLZ.forEach((zc) => tube(em, M.exhaustHotCut, [[-0.1340, 0.2850, zc], [-0.1720, 0.2800, zc * 0.95], [-0.2050, 0.2200, zc * 0.62], [-0.2220, 0.1500, zc * 0.28], [-0.2250, 0.1100, 0]], 0.0165, 18, 11));
-  cyl(em, M.exhaustHotCut, 0.0420, 0.0420, 0.050, 'y', -0.2250, 0.095, 0, 24);
+  const fP = V(...EXH.p), fD = V(...EXH.d).normalize(), col = grp(em, fP.x, fP.y, fP.z); col.quaternion.setFromUnitVectors(V(0, -1, 0), fD);
+  col.updateMatrix(); const cAt = (x, y, z) => V(x, y, z).applyMatrix4(col.matrix);
+  // collector: pressed skirt round the five pipes, cone, flange
+  lathe(col, M.exhaustHotCut, [[0.0440, 0.1010], [0.0560, 0.1010], [0.0575, 0.0985], [0.0540, 0.0950], [0.0500, 0.0920], [0.0290, 0.0100], [0.0290, 0.0000]], 'y', 0, 0, 0, 32);
+  cyl(col, M.exhaustHotCut, 0.0480, 0.0480, 0.0030, 'y', 0, 0.0975, 0, 28);
+  const sq = []; for (let i = 0; i < 48; i++) { const a = (i / 48) * Math.PI * 2; sq.push([Math.cos(a) * (0.0380 + 0.0170 * Math.abs(Math.sin(2 * a)) ** 3), Math.sin(a) * (0.0380 + 0.0170 * Math.abs(Math.sin(2 * a)) ** 3)]); }
+  extrude(col, M.exhaustHotCut, shape(sq), 0.0100, 'y', 0, 0.0055, 0);
+  for (let i = 0; i < 4; i++) { const a = (i + 0.5) * Math.PI / 2; cyl(col, S, 0.0040, 0.0040, 0.0400, 'y', Math.cos(a) * 0.0440, -0.0060, Math.sin(a) * 0.0440, 10); }
+  // runners, front cylinder (belt end) first
+  const slot = [[0.0005, 0.0300], [-0.0290, 0.0100], [0.0290, 0.0100], [-0.0180, -0.0250], [0.0180, -0.0250]];
+  const via = [[[-0.1660, 0.2740, 0.172], [-0.1940, 0.2430, 0.118], [-0.2100, 0.2160, 0.030]], [[-0.1700, 0.2760, 0.086], [-0.2280, 0.2540, 0.060], [-0.2440, 0.2140, -0.010]], [[-0.1650, 0.2740, -0.003], [-0.1840, 0.2420, -0.022], [-0.1880, 0.2060, -0.052]], [[-0.1700, 0.2780, -0.091], [-0.2180, 0.2620, -0.092], [-0.2360, 0.2200, -0.096]], [[-0.1660, 0.2760, -0.180], [-0.1900, 0.2440, -0.172], [-0.1960, 0.2060, -0.146]]];
+  E.CYLZ.forEach((zc, i) => { const [u, w] = slot[i], a = cAt(-u * 1.0, 0.135, w), b = cAt(-u, 0.090, w); tube(em, M.exhaustHotCut, [[-0.1340, 0.2850, zc], [-0.1500, 0.2835, zc], ...via[i], a.toArray(), b.toArray()], 0.0162, 34, 12); });
   for (const [i, z] of [0.2235, 0.1365, 0.0455, -0.0455, -0.1365, -0.2235].entries()) for (const dy of i % 5 ? [0.0130, -0.0090] : [0.0110, -0.0110]) hex(em, S, 0.0042, 0.0080, '-x', -0.1360, 0.2850 + dy, z);
-  const hs = part('exh_heatshield', 'Exhaust manifold heat shield', 'exhaust', 'Pressed metal shield that wraps the exhaust manifold and funnels down to its outlet. It keeps the heat away from the bulkhead, hoses and wiring.', PT, { explode: V(-0.46, 0.06, 0), specs: { Fixings: 'Five bolts in the factory picture' } });
-  const row = [[0.3200, 0.2280, 0.1340, 0.0000], [0.3165, 0.2275, 0.1345, 0.0140], [0.3080, 0.2240, 0.1380, 0.0420], [0.2900, 0.2160, 0.1420, 0.0760], [0.2650, 0.2030, 0.1470, 0.1000], [0.2350, 0.1810, 0.1530, 0.1130], [0.2020, 0.1500, 0.1590, 0.1180], [0.1680, 0.1160, 0.1650, 0.1180], [0.1360, 0.0880, 0.1710, 0.1150], [0.1080, 0.0720, 0.1770, 0.1110], [0.0850, 0.0660, 0.1800, 0.1090], [0.0720, 0.0690, 0.1780, 0.1140]];
-  const N = 34, sheet = row.map(([y, w, b, dp], i) => Array.from({ length: N + 1 }, (_, k) => {
-    const u = (k / N) * 2 - 1, press = i > 1 && i < 10 ? 0.0038 * Math.cos(u * Math.PI * 2) * Math.sin(((i - 1) / 9) * Math.PI) * (1 - u * u) : 0;
-    return [-(b + dp * (1 - Math.abs(u) ** 4) + press), y, w * u];
-  }));
+  const hs = part('exh_heatshield', 'Exhaust manifold heat shield', 'exhaust', 'Pressed metal shield that wraps the exhaust manifold and funnels down towards the gearbox end, where the outlet flange sticks out. It keeps the heat away from the bulkhead, hoses and wiring.', PT, { explode: V(-0.46, 0.06, 0), specs: { Fixings: 'Five bolts, 24 Nm' } });
+  // height, left edge, right edge, distance from the engine at the edges, extra depth in the middle
+  const row = [[0.3200, -0.228, 0.228, 0.1340, 0.0000], [0.3165, -0.2275, 0.2275, 0.1345, 0.0140], [0.3080, -0.226, 0.2265, 0.1380, 0.0520], [0.2900, -0.223, 0.223, 0.1420, 0.0900], [0.2650, -0.219, 0.212, 0.1470, 0.1160], [0.2350, -0.214, 0.186, 0.1530, 0.1260], [0.2020, -0.209, 0.142, 0.1590, 0.1240], [0.1680, -0.204, 0.082, 0.1620, 0.1220], [0.1360, -0.200, 0.026, 0.1630, 0.1200], [0.1080, -0.199, -0.020, 0.1650, 0.1180], [0.0900, -0.199, -0.040, 0.1680, 0.1140], [0.0800, -0.203, -0.036, 0.1660, 0.1200]];
+  const N = 34, onSh = ([y, l, r, b, dp], u, i = 0) => { const press = i > 1 && i < 10 ? 0.0038 * Math.cos(u * Math.PI * 2) * Math.sin(((i - 1) / 9) * Math.PI) * (1 - u * u) : 0; return [-(b + dp * (1 - Math.abs(u) ** 4) + press), y, (l + r) / 2 + ((r - l) / 2) * u]; };
+  const sheet = row.map((q, i) => Array.from({ length: N + 1 }, (_, k) => onSh(q, (k / N) * 2 - 1, i)));
   skin(hs, M.heatShieldCut, sheet, { closed: false, caps: 0 });
-  for (const z of [0.1820, 0, -0.1820]) hex(hs, S, 0.0040, 0.0060, 'y', -0.1405, 0.3170, z); for (const z of [0.0400, -0.0400]) hex(hs, S, 0.0040, 0.0060, '-x', -0.2900, 0.1000, z);
+  for (const z of [0.1820, 0, -0.1820]) hex(hs, S, 0.0040, 0.0060, 'y', -0.1405, 0.3170, z);
+  for (const [i, u] of [[7, -0.62], [8, 0.10]]) { const q = onSh(row[i], u, i); hex(hs, S, 0.0040, 0.0060, '-x', q[0], q[1], q[2]); cyl(hs, S, 0.0085, 0.0085, 0.0020, 'x', q[0] + 0.0005, q[1], q[2], 14); }
 }
 
+// Centre of the manifold's outlet flange and the way it points, shared with the exhaust in bay.js (engine frame).
+const o2w = (o, end, ...c) => { const L = Math.hypot(...o.d), at = (k) => o.p.map((v, i) => v + (o.d[i] / L) * k); return { ...o, wire: [at(0.062), at(0.085), ...c, end] }; };
+const O2F = o2w({ p: [-0.2346, 0.0225, -0.1625], d: [0.05, 0.30, -1] }, [-0.1680, 0.3500, -0.2900], [-0.2350, 0.1100, -0.2620], [-0.2250, 0.2200, -0.2850], [-0.1950, 0.3150, -0.2950]);
+const O2R = o2w({ p: [-0.6510, -0.1452, -0.0765], d: [0, -0.10, 1] }, [-0.4220, -0.1000, 0.0900], [-0.6000, -0.1690, 0.0020], [-0.5300, -0.1660, 0.0140], [-0.4650, -0.1500, 0.0120], [-0.4320, -0.1180, 0.0450]);
+export const EXH = { p: [-0.222, 0.055, -0.130], d: [-0.35, -0.90, -0.25] };
 // ---------------------------------------------------------------- inlet side
 // The joint between the two manifold halves, the runner centres, the throttle mouth and the height limit
 // are fixed points shared with bay.js. Shapes follow the factory illustrations; sections are reconstructed.
@@ -1240,13 +1255,16 @@ export function buildEngine(PT) {
   // ===== inlet manifold, throttle and fuel rail
   const tbFlap = buildInlet(PT);
 
-  // ===== catalyst
-  const exm = M.exhaustHotCut;
-  const cat = part('exh_cat', 'Catalytic converter', 'exhaust', 'Ceramic honeycomb coated with precious metals that turns carbon monoxide, unburnt fuel and nitrogen oxides into carbon dioxide, water and nitrogen. It is mounted close to the engine so it lights off quickly.', PT, { explode: V(-0.3, -0.2, 0) });
-  lathe(cat, exm, [[0.03, 0.08], [0.045, 0.07], [0.06, 0.045], [0.06, -0.08], [0.045, -0.105], [0.03, -0.115]], 'y', -0.225, 0, 0, 32);
-  ring(cat, exm, 0.024, 0.032, 0.012, 'y', -0.225, -0.118, 0, 24);
-  const o2 = part('exh_o2', 'Oxygen sensors', 'exhaust', 'The front sensor measures oxygen in the exhaust so the engine computer can keep the mixture right; the one after the catalyst checks the catalyst is working.', PT, { explode: V(-0.12, 0.05, 0.1) });
-  for (const [y, z] of [[0.1, 0.045], [-0.09, 0.06]]) { cyl(o2, M.steel, 0.009, 0.009, 0.05, 'z', -0.225, y, z + 0.02, 6); }
+  // ===== oxygen sensors: one in the pipe just under the manifold flange, one in the middle of the catalyst.
+  // The pipe and the catalyst themselves hang under the car and are built in bay.js.
+  const o2 = part('exh_o2', 'Oxygen sensors', 'exhaust', 'The front sensor screws into the pipe just below the manifold flange and measures oxygen so the engine computer can keep the mixture right. The rear one sits in the middle of the catalyst and checks it is working.', PT, { explode: V(-0.12, -0.05, 0), specs: { Tightening: '45 Nm' } });
+  const sensor = (p, d) => {
+    const g = grp(o2, p[0], p[1], p[2]); g.quaternion.setFromUnitVectors(V(0, 1, 0), V(...d).normalize());
+    cyl(g, M.steel, 0.0105, 0.0105, 0.0080, 'y', 0, 0.0040, 0, 18); cyl(g, M.steel, 0.0125, 0.0125, 0.0090, 'y', 0, 0.0130, 0, 6);
+    lathe(g, M.steel, [[0.0095, 0.0170], [0.0095, 0.0300], [0.0082, 0.0330], [0.0082, 0.0520], [0.0070, 0.0540]], 'y', 0, 0, 0, 18); cyl(g, M.rubber, 0.0062, 0.0050, 0.0160, 'y', 0, 0.0610, 0, 12);
+  };
+  sensor(O2F.p, O2F.d); sensor(O2R.p, O2R.d);
+  tube(o2, M.rubber, O2F.wire, 0.0036, 60, 7); tube(o2, M.rubber, O2R.wire, 0.0036, 60, 7);
 
   // ===== oil pump (crank-driven, behind the timing belt)
   const op = part('eng_oilpump', 'Oil pump', 'engine',
