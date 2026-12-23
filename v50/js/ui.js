@@ -1,7 +1,7 @@
 // User interface: tabs and panels, part info card, picking, engine sound, adaptive quality.
 import { THREE, M, SYS, SYSTEM_LIST, PARTS, clamp, lerp } from './core.js';
 import * as LOG from './log.js';
-import { startBrakeGame } from './game.js';
+import { startGame, gameJobs, forgetJob, starsFor, clockText } from './game.js';
 
 const $ = (id) => document.getElementById(id);
 const el = (tag, attrs = {}, kids = []) => {
@@ -386,8 +386,15 @@ export function initUI(APP) {
   }
   function finishJob(){job=null;closeInfo();neutral();go('front34');sheetB.innerHTML='';PANELS.jobs(sheetB);}
   PANELS.jobs=b=>{
-    const play=btn('Play: front brakes',()=>{reset();startBrakeGame(APP,()=>reset());},'job pri');
-    play.append(el('small',{text:'mechanic game'}));b.append(play);
+    b.append(lbl('Mechanic game'));
+    const play=(id,fresh)=>{if(fresh)forgetJob(id);reset();startGame(APP,id,()=>{reset();if(openTab!=='jobs')toggleTab('jobs');});};
+    for(const j of gameJobs()){
+      const x=btn(j.name,()=>play(j.id),'job'+(j.at?' pri':''));
+      x.append(el('small',{text:j.at?'step '+(j.at+1)+' of '+j.steps:j.best?'★'.repeat(starsFor(j.best.mistakes))+'  '+clockText(j.best.ms):j.level+', '+j.steps+' steps'}));
+      if(!j.at){b.append(x);continue;}
+      const again=btn('Restart',()=>play(j.id,true));again.setAttribute('aria-label','Start '+j.name+' again');b.append(row(x,again));
+    }
+    b.append(lbl('Take it apart'));
     b.append(el('p',{class:'note',text:'Explore one assembly at a time. Each step highlights a part in blue. Back refits the last one. These sequences show how the model fits together.'}));
     jobs.forEach(([name,initial,ids],n)=>{
       const x=btn(name,()=>{neutral();job={n,i:0};displayJob();},'job');

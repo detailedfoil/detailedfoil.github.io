@@ -1,5 +1,17 @@
 # Current V50 handover
 
+## Checkpoint, 23 December 2026 (night): seven levels
+
+- **js/game.js is now the engine, js/gamejobs.js the levels.** Battery, air filter, oil and filter, front brakes, rear brakes, spark plugs, timing belt with water pump. A level is data: `focus`, `fade`, `views`, `setup(kit)` and `steps`. A step has `ids`, `tool`, `text`, `do` (`off`, `on`, `slack`, `nip`, `take`, `fit` or a function) and options such as `torque`, `star`, `wrong`, `time`, `unit`, `during`, `before`, `after`, `toolAt`.
+- **Moulded-in bolts.** Nothing needed changing in the car. `kit.carve(part, test, materials)` cuts the triangles inside a region out of a copied part, and `kit.bolt()` finds a bolt by position, gives it a thread and makes it movable. Bolts the car lacks come from `kit.make()`. Engine positions are engine frame plus (1.40, 0.40, 0.12).
+- **Controls.** Hold on a bolt, then slide to the next. The tool shows on the bolt. Refits show a pulsing blue outline to tap. After 12 seconds stuck, yellow rings appear. Worn parts look worn and new ones clean.
+- **X-ray.** The car itself is drawn with an override material from its own scene, using layers, so nothing is copied and a level starts at once. The car goes back on quit. Picking uses boxes round every 128 triangles.
+- **Saved** in this browser under `v50.game.v1`: best result, half-finished step, sound on or off. A resumed level replays the earlier steps instantly.
+- **Sources.** Volvo 2004 manual, B5244S4 blocks: battery (6 and 10 Nm), rear pads and disc (pins 35, carrier 70; the 2004 bulletin says 30 for the pins), engine oil (cap 25, plug 38, about 5.8 litres), coils and plugs (10 and 25), timing belt (covers 10, pulley 35 plus 50 degrees, centre nut 300, rollers 24), coolant pump (10 for 2004 and 2005 cars), engine pad (90 and 133). Volvo gives no torque for the air box screws, so the game gives none. Read for reference, nothing copied.
+- **Drawn, not confirmed.** Strap bolts on the battery, rear guide pin heads, jack, holding bar, filter element. Clutter such as looms and coolant hoses is left out of the way.
+- **Possible error in the car model.** `eng_cover`, the coil cover plate with eight screws, appears in Volvo's pictures for the turbo engine and not for this one. It is hidden in the spark plug level and still on the car. Ask the owner before removing it, since it changes the 336 part count.
+- **Testing.** Drive levels with real pointer gestures, with `renderer.render` stubbed to update matrices, and call `APP.game.frame(dt, true)` for the frames you want to see. `APP.game.reach(id)` gives a tappable point. Not tried on a real phone.
+
 ## Checkpoint, 23 December 2026: brake game gestures and x-ray
 
 - **No tool picking.** The owner found it dull. The step's tool is already in hand: press and hold to undo, run in or torque a bolt (it finishes by itself, the owner wanted no mini game on screws), rub to clean or grease, tap for the rest. The camera stays locked until the finger lifts.
