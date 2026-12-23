@@ -142,15 +142,18 @@ input[type=range]{min-width:0}
 
 /* mechanic game */
 body.gaming #top,body.gaming #actions,body.gaming #views,body.gaming #dock,body.gaming #info,body.gaming #tip{display:none!important}
+#game{user-select:none;-webkit-user-select:none}body.gaming #c{touch-action:none;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
 #game{position:fixed;inset:0;z-index:9;pointer-events:none;display:flex;flex-direction:column;justify-content:space-between;padding:max(8px,env(safe-area-inset-top)) 8px max(8px,env(safe-area-inset-bottom));color:var(--tx)}
 #game .card{pointer-events:auto;align-self:center;width:min(560px,100%);background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:10px 12px;box-sizing:border-box}
 #game .gh{display:flex;justify-content:space-between;font-size:11px;color:var(--tx3)}
 #game .gt{font-size:14px;line-height:1.45;margin-top:4px}
 #game .gm{font-size:13px;line-height:1.4;margin-top:6px;color:var(--acc)}
 #game .gm.bad{color:#ff9d92}
-#game .tools{display:grid;grid-template-columns:repeat(4,1fr);gap:5px}
-#game .tools .btn{padding:8px 2px;font-size:12px}
-#game .torque{display:flex;gap:5px;margin-top:6px}
-#game .torque .btn{flex:1;padding:7px 0;font-size:12px}
+#game .hand{font-size:13px;font-weight:600}
+#game .how{font-size:12px;color:var(--tx2);margin-top:3px;line-height:1.4}
+#game .meter{position:relative;height:14px;margin-top:8px;border-radius:7px;background:#0006;overflow:hidden}
+#game .meter i{position:absolute;top:0;bottom:0;background:#3ecf7a88}
+#game .meter b{position:absolute;top:0;bottom:0;left:0;width:0;background:var(--acc);opacity:.85}
+#game .read{display:block;text-align:right;font-size:12px;min-height:16px;color:var(--tx2);font-variant-numeric:tabular-nums}
 #game .foot{display:flex;gap:6px;margin-top:6px}
 #game .foot .btn{flex:1;padding:7px 0;font-size:12px}
