@@ -1,7 +1,8 @@
 // The jobs. Order of work and torques follow Volvo's 2004 V50 manual for the B5244S4 engine; the parts are
 // reconstructions, and bolts the car model leaves out are drawn here. Positions are in the car's own frame, in metres.
 import { THREE, M } from './core.js';
-import { coilAt } from './engine.js';
+import { coilAt, STARTER } from './engine.js';
+import { PARK, parkAt } from './body.js';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z), PI = Math.PI, D = PI / 180;
 const up = [0, 1, 0], right = [0, 0, 1], left = [0, 0, -1];
@@ -466,4 +467,145 @@ const timingBelt = {
 };
 { const set = timingBelt.setup; timingBelt.setup = (k) => { k.turnPointer = (f, slacken) => pointer(k, slacken ? 1 - f : f); set(k); }; }
 
-export const JOBS = [battery, airFilter, oilService, frontBrakes, rearBrakes, sparkPlugs, timingBelt];
+// ================================================================ parking sensors
+const SENS = PARK.map((_, i) => i), sensor = SENS.map((i) => 'sens' + i), splug = SENS.map((i) => 'splug' + i), RIGHT2 = [2, 3], LEFT2 = [1, 0];
+const ARCH = [[-1.667, .312], [-1.675, .368], [-1.675, .425], [-1.660, .480], [-1.634, .530]];
+const parkingSensors = {
+  id: 'park', name: 'Parking sensors', level: 'Easy', result: 'Rear parking sensors changed', real: 'Volvo gives no torques for these screws: they go into plastic, so stop when they are snug.',
+  focus: [-2.15, .45, 0], fade: [.55, 1.2], end: 'back',
+  views: { back: { at: [-2.12, .46, .02], dir: [-.75, .42, .85], d: 1.7 }, boot: { at: [-2.16, .56, 0], dir: [-.30, .75, .95], d: 1.45 }, under: { at: [-2.08, .27, 0], dir: [-.45, -1, .1], d: 1.05 }, archR: { at: [-1.67, .42, .80], dir: [.75, .12, .75], d: .58 }, archL: { at: [-1.67, .42, -.80], dir: [.75, .12, -.75], d: .58 },
+    corner: { at: [-2.03, .57, .70], dir: [.65, .75, -.5], d: .5 }, inR: { at: [-2.62, .40, .41], dir: [.95, .55, -.22], d: .74 }, inL: { at: [-2.62, .40, -.41], dir: [.95, .55, .22], d: .74 } },
+  follow(k, name) {
+    if (name !== 'bumper') return;
+    const c = k.obj.bumper.g.position, d = c.clone().sub(k.last), m = new THREE.Matrix4().makeTranslation(d.x, d.y, d.z); k.last = c.clone();
+    k.obj.harness.g.position.copy(c); k.obj.harness.g.visible = true;
+    for (const id of [...sensor, ...splug]) { const r = k.rigs[id]; r.m0.premultiply(m); r.at.add(d); r.pt?.add(d); k.pose(r, r.k); if (r.k === 0) r.o.visible = true; }
+  },
+  setup(k) {
+    k.last = V(0, 0, 0);
+    k.hide('b_tailgate', 'b_tg_glass', 'b_spoiler', 'b_rear_wiper', 'b_strut_rl', 'b_strut_rr');
+    k.part('bumper', 'b_bumper_r', { label: 'Rear bumper', off: [-.42, -.02, 0], stay: true }); k.hollow('bumper');
+    k.part('harness', 'el_parksens', { label: 'Sensor harness' });
+    PARK.forEach((z, i) => {
+      const { p, out } = parkAt(z), inside = out.clone().negate(), plug = p.clone().addScaledVector(out, -.032).add(V(0, -.0345, 0));
+      k.rig('splug' + i, 'Sensor plug', k.carve('harness', (q) => q.distanceTo(plug) < .021, [M.plasticGrey]), [0, -1, 0], { out: .045, turns: 0, r: .009 });
+      const o = k.carve('harness', (q) => { const v = q.clone().sub(p), t = v.dot(out); return t > -.05 && t < .008 && v.addScaledVector(out, -t).length() < .034 && q.y > p.y - .031; });
+      k.rig('sens' + i, 'Parking sensor', o, inside, { out: .09, turns: 0, r: .012, pt: p.clone().addScaledVector(out, -.036) });
+      k.wear('sens' + i, 0x6a5f52, .6);
+    });
+    k.rig('main', 'Harness plug', k.carve('harness', (q) => q.y > .5705 && Math.hypot(q.x + 2.017, q.z - .729) < .022, [M.plastic]), up, { out: .045, turns: 0, stay: true, r: .01 });
+    [1, -1].forEach((s, i) => {
+      k.make('top' + i, 'Bumper screw', [-2.181, .5805, s * .505], up, { head: .0072, len: .022, hex: false, out: .07, turns: 5, r: .0065 });
+      k.make('low' + i, 'Bumper screw', [-2.095, .2475, s * .21], [0, -1, 0], { head: .0072, len: .02, hex: false, out: .07, turns: 5, r: .0065 });
+      ARCH.forEach(([x, y], j) => k.make((s > 0 ? 'ar' : 'al') + j, 'Wheel arch screw', [x, y, s * .802], [1, 0, s * .25], { head: .0068, len: .018, hex: false, out: .06, turns: 5, r: .006 }));
+    });
+  },
+  steps: [
+    press('Listen to them', 'Ignition on, reverse in, handbrake up. Put your ear to each sensor: a good one ticks. The silent one is dead, and the rest are the same age.', { view: 'back' }),
+    each(['top0', 'top1'], 'Torx', 'Everything off again, tailgate open. One screw each side at the bottom of the opening.', 'off', { view: 'boot' }),
+    each(['low0', 'low1'], 'Torx', 'Two more underneath.', 'off', { view: 'under' }),
+    each(ids('ar', 5), 'Torx', 'Five along the edge of the right-hand wheel arch.', 'off', { view: 'archR' }),
+    each(ids('al', 5), 'Torx', 'And five on the left.', 'off', { view: 'archL' }),
+    each(['main'], 'Hand', 'The harness plugs in below the right-hand tail lamp. Unplug it before you pull anything.', 'off', { view: 'corner', wrong: { bumper: 'Not yet. The sensors are still wired to the car.' } }),
+    each(['bumper'], 'Hand', 'Ease both ends out past the arches, then pull it straight back. Have someone hold the other end.', 'take', { view: 'back' }),
+    each(RIGHT2.map((i) => 'splug' + i), 'Hand', 'Round the inside now. Unplug the two sensors on the right.', 'off', { view: 'inR' }),
+    each(LEFT2.map((i) => 'splug' + i), 'Hand', 'And the two on the left.', 'off', { view: 'inL' }),
+    each(LEFT2.map((i) => 'sens' + i), 'Hand', 'Spread the two catches on each sensor and draw it back out of its holder.', 'off', { view: 'inL' }),
+    each(RIGHT2.map((i) => 'sens' + i), 'Hand', 'Same on the right.', 'off', { view: 'inR' }),
+    press('Paint them', 'New sensors come unpainted. Thin coats, and only on the part that shows. Thick paint makes them deaf.', { view: 'inR', do: (k) => sensor.forEach((s) => k.grime(s, 0)) }),
+    each(RIGHT2.map((i) => 'sens' + i), 'Hand', 'Push the new ones in until both catches click.', 'on', { view: 'inR' }),
+    each(LEFT2.map((i) => 'sens' + i), 'Hand', 'Left pair in.', 'on', { view: 'inL' }),
+    each(LEFT2.map((i) => 'splug' + i), 'Hand', 'Plug them in.', 'on', { view: 'inL' }),
+    each(RIGHT2.map((i) => 'splug' + i), 'Hand', 'And the right pair.', 'on', { view: 'inR' }),
+    each(['bumper'], 'Hand', 'Bumper back on. Straight in, then clip the ends over the arches.', 'fit', { view: 'back', before: (k) => { k.obj.harness.g.visible = false; for (const s of [...sensor, ...splug]) k.rigs[s].o.visible = false; } }),
+    each(['main'], 'Hand', 'Plug the harness in before you forget it.', 'on', { view: 'corner' }),
+    each(ids('ar', 5), 'Torx', 'Right-hand arch screws.', 'on', { view: 'archR' }),
+    each(ids('al', 5), 'Torx', 'Left-hand arch screws.', 'on', { view: 'archL' }),
+    each(['low0', 'low1'], 'Torx', 'The two underneath.', 'on', { view: 'under' }),
+    each(['top0', 'top1'], 'Torx', 'And the two in the tailgate opening.', 'on', { view: 'boot' }),
+    press('Try reverse', 'Ignition on, reverse in, and get someone to walk up behind the car.', { view: 'back', good: 'Beep. Beep. Beepbeepbeep.' }),
+  ],
+};
+
+// ================================================================ starter motor
+const sbolts = ids('stbolt', 2), snuts = ids('bnut', 2), ecmS = ids('ecms', 4);
+const starterMotor = {
+  id: 'starter', name: 'Starter motor', level: 'Medium', result: 'Starter motor changed', real: 'If it only clicks, test the battery and its clamps first. Plenty of good starters get changed for a flat battery.',
+  focus: [1.60, .56, -.10], fade: [.35, .85], end: 'top',
+  views: { bat: { at: [1.17, .80, -.385], dir: [.75, 1.1, .35], d: .60 }, top: { at: [1.70, .70, -.06], dir: [.35, 1.2, .3], d: .8 }, scoop: { at: [1.80, .73, .16], dir: [.55, 1.15, .25], d: .5 }, ecm: { at: [1.785, .63, -.27], dir: [1, .5, -.35], d: .44 }, hose: { at: [1.64, .76, -.21], dir: [.55, 1.1, .5], d: .42 },
+    start: { at: [1.57, .47, -.08], dir: [1, .75, .1], d: .52 }, bolts: { at: [1.57, .475, -.17], dir: [.8, .5, -.75], d: .36 }, term: { at: [1.57, .43, -.02], dir: [.85, .25, .75], d: .38 } },
+  setup(k) {
+    k.hide('b_bonnet', 'eng_loom', 'cool_upperhose', 'cool_topcover');
+    k.solid('eng_block', 'eng_bedplate', 'eng_thermo', 'int_throttle', 'int_hose', 'el_battray', 'el_battery', 'tr_case');
+    // battery earth
+    k.part('cables', 'el_batcables', { label: 'Battery cables' }); k.part('cover', 'el_batcover', { label: 'Battery cover', off: [.04, .3, .02] });
+    k.bolt('negnut', 'Negative clamp nut', 'cables', [1.0425, .814, -.3445], [-1, 0, 0], { reach: .012, out: .012, turns: 2, stay: true, shank: null, r: .006 });
+    { const g = k.add('neg', k.carve('cables', (p) => p.x > 1.02 && p.x < 1.26 && p.y > .795 && p.y < .87), 'Negative lead', { off: [-.03, .06, -.02], stay: true }); g.attach(k.rigs.negnut.o); }
+    // scoop, computer and air box
+    k.part('scoop', 'int_snorkel', { label: 'Air scoop', off: [.1, .2, .06] });
+    [.121, .289].forEach((z, i) => k.bolt('sscrew' + i, 'Scoop screw', 'scoop', [1.877, .7515, z], up, { reach: .0085, out: .06, turns: 5, r: .0055 }));
+    k.part('ecmcover', 'el_ecmcover', { label: 'Computer cover', off: [.06, .24, 0] }); k.part('ecm', 'el_ecm', { label: 'Engine computer', off: [.18, .06, -.04] });
+    [[.6585, 0], [.599, 1]].forEach(([y, i]) => k.rig('eplug' + i, 'Computer plug', k.carve('ecm', (p) => p.z < -.3415 && Math.abs(p.y - y) < .0295), left, { out: .06, turns: 0, r: .014 }));
+    [[1, -.31], [1, -.194], [-1, -.31], [-1, -.194]].forEach(([s, z], i) => k.bolt('ecms' + i, 'Computer screw', 'ecm', [1.773, .628 + s * .066, z], [1, 0, 0], { reach: .0088, out: .05, turns: 5, r: .0048, shank: [.0022, .014] }));
+    k.part('air', ['int_airbox', 'int_airboxlid', 'int_maf', 'int_filter', 'int_resonator'], { label: 'Air box', off: [.12, .42, 0] });
+    k.rig('plug', 'Air flow meter plug', k.carve('air', (p) => p.x > 1.6755 && p.z > -.1645 && p.z < -.147 && p.y > .765 && p.y < .785, [M.plastic]), [.5, .2, 1], { out: .05, turns: 0 });
+    bandClamp(k, 'int_hose');
+    // the starter and what holds it
+    k.part('bell', 'tr_bell', { label: 'Bell housing' }); k.part('starter', 'eng_starter', { label: 'Starter motor', off: [.17, .07, .11] }); k.part('bracket', 'eng_starterbracket', { label: 'Cable bracket', off: [.13, .07, -.05] });
+    STARTER.forEach(([x, y], i) => {
+      const cx = 1.4 + x, cy = .4 + y, near = (r) => (p) => Math.hypot(p.x - cx, p.y - cy) < r;
+      const o = k.carve('starter', (p) => p.z < -.1655 && near(.0095)(p)), s = k.mesh(k.zCyl(.0048, .034, 12), k.zinc); s.position.set(cx, cy, -.150); o.attach(s);
+      k.rig('stbolt' + i, 'Starter bolt', o, left, { out: .085, turns: 5, r: .0085, pt: [cx, cy, -.172] });
+      k.rig('bnut' + i, 'Bracket nut', k.carve('bracket', (p) => p.z < -.1776 && near(.0065)(p), [M.zinc]), left, { out: .05, turns: 5, r: .006 });
+    });
+    k.add('lead', k.carve('starter', () => true, [M.red]), 'Battery lead', { off: [.03, .045, .06], stay: true });
+    k.make('snut', 'Main terminal nut', [1.573, .414, .0005], right, { head: .0068, len: .010, out: .045, turns: 5, r: .0068 });
+    { const g = new THREE.Group(); k.mesh(new THREE.BoxGeometry(.012, .012, .018), k.black, g); const w = k.mesh(new THREE.CylinderGeometry(.0018, .0018, .05, 8), k.black, g, .006, .006, .031); w.rotation.set(1.2, 0, -.2); g.position.set(1.556, .429, -.003); k.scene.add(g); k.rig('sig', 'Trigger wire', g, right, { out: .05, turns: 0, pt: [1.556, .429, .007], r: .007 }); }
+    k.wear('starter', 0x54463a, .55); k.wear('bell', 0x8a7f70, .45);
+  },
+  steps: [
+    press('Key out', 'The thick cable on the starter is live even with the key out, so the battery comes first.', { view: 'bat' }),
+    each(['cover'], 'Hand', 'Lift the battery cover off.', 'take', { view: 'bat' }),
+    each(['negnut'], 'Socket', 'Slacken the negative clamp.', 'slack', { view: 'bat' }),
+    each(['neg'], 'Hand', 'Lift the negative lead off and tuck it away.', 'take', { view: 'bat' }),
+    each(['sscrew0', 'sscrew1'], 'Torx', 'The air box sits on top of the starter. Its scoop first: two screws.', 'off', { view: 'scoop' }),
+    each(['scoop'], 'Hand', 'Unclip the scoop and lift it away.', 'take', { view: 'scoop' }),
+    each(['ecmcover'], 'Hand', 'Slide the cover up off the engine computer.', 'take', { view: 'ecm' }),
+    each(['eplug0', 'eplug1'], 'Hand', 'Touch bare metal to lose any static, then pull its two plugs.', 'off', { view: 'ecm' }),
+    each(ecmS, 'Torx', 'Four screws hold the computer.', 'off', { view: 'ecm' }),
+    each(['ecm'], 'Hand', 'Lift the computer out and put it somewhere dry.', 'take', { view: 'ecm' }),
+    each(['plug'], 'Hand', 'Unplug the air flow meter.', 'off', { view: 'hose' }),
+    each(['clamp'], 'Hand', 'Release the clamp on the intake bellows.', 'off', { view: 'hose' }),
+    each(['air'], 'Hand', 'Pull the whole air box up off its rubber feet.', 'take', { view: 'top' }),
+    each(snuts, 'Socket', 'There it is. Two small nuts hold the cable bracket.', 'off', { view: 'bolts', wrong: { stbolt0: 'The bracket sits on the end of that bolt. Bracket first.', stbolt1: 'The bracket sits on the end of that bolt. Bracket first.' } }),
+    each(['bracket'], 'Hand', 'Take the bracket off.', 'take', { view: 'bolts' }),
+    each(['sig'], 'Hand', 'Pull the thin trigger wire off.', 'off', { view: 'term' }),
+    each(['snut'], 'Socket', 'Then the nut on the thick battery lead.', 'off', { view: 'term' }),
+    each(['lead'], 'Hand', 'Move the lead aside.', 'take', { view: 'term' }),
+    each(sbolts, 'Socket', 'Two bolts, in from the gearbox side.', 'off', { view: 'bolts', time: 1.3 }),
+    each(['starter'], 'Hand', 'Draw it out towards the belt end, then up. It is heavier than it looks.', 'take', { view: 'start' }),
+    each(['bell'], 'Wire brush', 'Clean the face it sits on. The starter gets its earth through that metal.', null, { view: 'bolts', rub: (k, f) => k.grime('bell', .45 * (1 - f)) }),
+    each(['starter'], 'Hand', 'Same number of teeth on the new one? Good. In it goes.', 'fit', { view: 'start', before: (k) => k.grime('starter', 0) }),
+    each(sbolts, 'Torque wrench', 'Both bolts in by hand, then torque them.', 'on', { view: 'bolts', torque: 50 }),
+    each(['lead'], 'Hand', 'Battery lead back on its stud.', 'fit', { view: 'term' }),
+    each(['snut'], 'Torque wrench', 'Its nut. Copper stud, so go easy.', 'on', { view: 'term', torque: 11 }),
+    each(['sig'], 'Hand', 'Trigger wire on.', 'on', { view: 'term' }),
+    each(['bracket'], 'Hand', 'Bracket back over the two studs.', 'fit', { view: 'bolts' }),
+    each(snuts, 'Torque wrench', 'And its nuts.', 'on', { view: 'bolts', torque: 10 }),
+    each(['air'], 'Hand', 'Air box back down onto its feet, spigot into the bellows.', 'fit', { view: 'top' }),
+    each(['clamp'], 'Hand', 'Clamp on.', 'on', { view: 'hose' }),
+    each(['plug'], 'Hand', 'Air flow meter plugged in.', 'on', { view: 'hose' }),
+    each(['ecm'], 'Hand', 'Engine computer back.', 'fit', { view: 'ecm' }),
+    each(ecmS, 'Torx', 'Its four screws.', 'on', { view: 'ecm' }),
+    each(['eplug0', 'eplug1'], 'Hand', 'Both plugs, pushed right home.', 'on', { view: 'ecm' }),
+    each(['ecmcover'], 'Hand', 'Cover back over it.', 'fit', { view: 'ecm' }),
+    each(['scoop'], 'Hand', 'Scoop in.', 'fit', { view: 'scoop' }),
+    each(['sscrew0', 'sscrew1'], 'Torque wrench', 'Two screws.', 'on', { view: 'scoop', torque: 10 }),
+    each(['neg'], 'Hand', 'Battery last. Negative lead on.', 'fit', { view: 'bat' }),
+    each(['negnut'], 'Torque wrench', 'Tighten the clamp.', 'nip', { view: 'bat', torque: 6 }),
+    each(['cover'], 'Hand', 'Cover on.', 'fit', { view: 'bat' }),
+    press('Turn the key', 'Set the clock, then see what you have done.', { view: 'top', good: 'Spins like it means it.' }),
+  ],
+};
+
+export const JOBS = [battery, airFilter, oilService, parkingSensors, frontBrakes, rearBrakes, sparkPlugs, starterMotor, timingBelt];

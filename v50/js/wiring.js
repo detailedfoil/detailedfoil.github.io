@@ -46,8 +46,8 @@ const rotZ = (x, y, z, a) => V(x * Math.cos(a) - y * Math.sin(a), x * Math.sin(a
   dev('o2r', 'Rear oxygen sensor', [0.978, 0.300, 0.245], [0, 0, 1], 4, { w: 0.019, h: 0.017, len: 0.046 });
   dev('alt', 'Alternator control', pt(E.ALT ? E.ALT.x + 0.010 : 0.210, E.ALT ? E.ALT.y + 0.040 : 0.259, 0.134), [0, 0, -1], 2, { w: 0.016, h: 0.014 });
   dev('altB', 'Alternator output terminal', pt(E.ALT ? E.ALT.x - 0.026 : 0.174, E.ALT ? E.ALT.y + 0.028 : 0.247, 0.128), [0, 0.2, -1], 1, { lug: 1 });
-  dev('startB', 'Starter motor main terminal', pt(0.155, 0.014, -0.119), [0.2, 0.2, 1], 1, { lug: 1 });
-  dev('startS', 'Starter motor trigger', pt(0.150, 0.034, -0.134), [0.3, 0.5, 1], 1, { w: 0.010, h: 0.010 });
+  dev('startB', 'Starter motor main terminal', pt(0.173, 0.014, -0.119), [0.2, 0.2, 1], 1, { lug: 1 });
+  dev('startS', 'Starter motor trigger', pt(0.156, 0.029, -0.131), [0.3, 0.5, 1], 1, { w: 0.010, h: 0.010 });
   dev('x90e', '41-way engine loom connector', [1.468, 0.690, -0.440], [1, 0, 0], 41, { fixed: 1 });
   dev('x90b', '41-way engine loom connector', [1.404, 0.690, -0.440], [-1, 0, 0], 41, { fixed: 1 });
   dev('g52', 'Body earth on the strut tower', [1.345, 0.8255, -0.492], [0.5, 0.35, 0.8], 1, { lug: 1, up: 1 });

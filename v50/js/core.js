@@ -263,7 +263,14 @@ export function torus(p, mat, R, r, axis, x, y, z, seg = 32, rseg = 10, arc = Ma
   return addMesh(p, g, mat, x, y, z, rx, ry, rz);
 }
 // lathe: profile is [[radius, height], ...] revolved around `axis`
+// A profile that encloses a solid (starts and ends on the axis, or closes on itself) is always turned the right way out;
+// an open one must run upwards along an outer face and downwards along an inner one.
 export function lathe(p, mat, prof, axis, x, y, z, seg = 32, rx, ry, rz) {
+  const a = prof[0], b = prof[prof.length - 1];
+  if ((a[0] < 1e-3 && b[0] < 1e-3) || (Math.abs(a[0] - b[0]) < 1e-6 && Math.abs(a[1] - b[1]) < 1e-6)) {
+    let vol = 0; for (let i = 1; i < prof.length; i++) { const [r0, h0] = prof[i - 1], [r1, h1] = prof[i]; vol += (h1 - h0) * (r0 * r0 + r0 * r1 + r1 * r1); }
+    if (vol < 0) prof = prof.slice().reverse();
+  }
   const g = new THREE.LatheGeometry(prof.map(([r, h]) => new THREE.Vector2(Math.max(r, 1e-4), h)), seg);
   return addMesh(p, orient(g, axis), mat, x, y, z, rx, ry, rz);
 }
@@ -369,6 +376,8 @@ export function bake(root, { shadows = true } = {}) {
         if (!g.attributes.uv) g.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array(g.attributes.position.count * 2), 2));
         const mtx = new THREE.Matrix4().multiplyMatrices(inv, c.matrixWorld);
         g.applyMatrix4(mtx);
+        // a mirrored group turns its triangles inside out, so put them back
+        if (mtx.determinant() < 0) for (const at of Object.values(g.attributes)) for (let i = 0; i < at.count; i += 3) for (let k = 0; k < at.itemSize; k++) { const u = (i + 1) * at.itemSize + k, w = u + at.itemSize, t = at.array[u]; at.array[u] = at.array[w]; at.array[w] = t; }
         g.morphAttributes = {};
         const key = c.material.uuid;
         if (!buckets.has(key)) buckets.set(key, { mat: c.material, geos: [] });

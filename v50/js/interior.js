@@ -288,7 +288,7 @@ function dialCap(name) {
   })});
 }
 // The front squabs and backrests share a panel width, with different
-// cross seams. See research/Interior.md for the trim assumptions.
+// cross seams. The owner's car has dark cloth; the weave itself is a reconstruction.
 const SEAMS={cushion:[.24,.74],back:[.35,.75],head:[]};
 function seatTex(kind) {
   return canvasTex(512,512,(g,w,h)=>{
@@ -316,12 +316,15 @@ function seatTex(kind) {
       line(edge,y,w-edge,y,'#141416',3);
       line(edge,y+3,w-edge,y+3,'#545254',1.5);
     }
-    // Low-contrast leather grain with its own deterministic sequence.
+    // Woven cloth: a ribbed weave on the inserts, a finer plain knit on the bolsters, and uneven yarn.
     const pixels=g.getImageData(0,0,w,h),d=pixels.data;
     let seed=219;
     for(let i=0;i<d.length;i+=4){
+      const x=(i/4)%w,y=(i/4/w)|0,insert=x>edge&&x<w-edge;
       seed=(Math.imul(seed,1664525)+1013904223)>>>0;
-      const n=(seed/4294967296-.5)*11;
+      const yarn=(seed/4294967296-.5)*13;
+      const weave=insert?((x+(y>>1))%6<3?5:-6)+(y%4<2?3:-4):((x+y)&2?3:-3)+((x-y)&2?2:-2);
+      const n=yarn+weave;
       d[i]+=n; d[i+1]+=n; d[i+2]+=n;
     }
     g.putImageData(pixels,0,0);
@@ -329,7 +332,7 @@ function seatTex(kind) {
 }
 function upholstery(kind) {
   const map=seatTex(kind);
-  return new THREE.MeshStandardMaterial({map,roughness:.54,bumpMap:map,bumpScale:.0016});
+  return new THREE.MeshStandardMaterial({map,roughness:.96,envMapIntensity:.55,bumpMap:map,bumpScale:.0022});
 }
 function crease(kind,lateral,t) {
   const groove=x=>Math.exp(-((x/.024)**2));
@@ -709,7 +712,7 @@ function steering(K) {
     rimRows.push(row);
     seam.push(row[8]);
   }
-  surf(spin, M.leather, rimRows, {wrap:true,flip:true});
+  surf(spin, M.leather, rimRows, {wrap:true});
   tube(spin,mm.trimDark,seam,.00095,112,5,true);
   for (const side of [-1,1]) {
     for (const a of [-.93,.77]) {
@@ -959,7 +962,7 @@ function frontSeat(K, side) {
   const id = side > 0 ? 'drv' : 'pas', who = side > 0 ? "Driver's" : "Front passenger's";
   const O = V(FS.x, 0, side * FS.z), c = FS.cush, b = FS.back, out = side;
   const P = part('in_seat_' + id, who + ' seat', 'interior',
-    side > 0 ? 'Front seat with a reclining backrest and side bolsters. The model uses the leather upholstery listed for SE trim. A side airbag is built into the outer edge of the backrest.'
+    side > 0 ? 'Front seat with a reclining backrest and side bolsters. Dark cloth: a ribbed weave down the middle and a plainer one on the bolsters. A side airbag is built into the outer edge of the backrest.'
       : 'Front passenger seat with the same frame as the driver\'s, a side airbag in the outer bolster and a sensor that tells the airbag system whether the seat is occupied.',
     root, { pos: O, explode: V(0, 0.12, side * 0.5) });
   const cg = grp(P, c.x, c.y, 0); cg.rotation.z = c.tilt;
