@@ -2,10 +2,10 @@
 
 ## Checkpoint, 23 December 2026: brake game gestures and x-ray
 
-- **No tool picking.** The owner found it dull. The step's tool is already in hand: circle to undo or run in bolts, press and hold for torque and let go in the green, rub to clean or grease, tap for the rest. The camera stays locked until the finger lifts.
+- **No tool picking.** The owner found it dull. The step's tool is already in hand: press and hold to undo, run in or torque a bolt (it finishes by itself, the owner wanted no mini game on screws), rub to clean or grease, tap for the rest. The camera stays locked until the finger lifts.
 - **X-ray.** The rest of the car is merged into two meshes and drawn behind the job. It is drawn to a picture at 0.75 size and only redrawn when the camera moves. It is never tappable.
 - **Testing.** Software rendering is very slow here, so drive the game with `renderer.render` stubbed to update matrices only, then render the frames you want to look at.
-- **Checked** at 390 x 844: all 31 steps by real gestures with 0 mistakes, do-not-touch, star pattern, overtighten, finish screen and quit, no console errors. Not tried on a real phone.
+- **Checked** at 390 x 844: all 31 steps by real gestures with 0 mistakes, do-not-touch, star pattern, finish screen and quit, no console errors. Not tried on a real phone.
 
 ## Checkpoint, 22 December 2026 (late): mechanic game trial
 
