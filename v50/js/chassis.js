@@ -1622,7 +1622,7 @@ function buildFuel(root) {
     }
   }
   rbx(tank, T.tank, .330, .070, .236, .024, -.824, .303, 0);
-  const pump = part('int_pump', 'In-tank fuel pump', 'intake', 'The electric pump delivers petrol to the fuel rail. A float on the sender provides a level signal for the dashboard.', root, { explode: V(0, .39, .02) });
+  const pump = part('int_pump', 'In-tank fuel pump', 'intake', 'The electric pump delivers petrol to the fuel rail. The fuel filter is part of this unit and is the only one on this car, so it is changed with the pump, and the tank has to come out to reach it. A float on the sender provides a level signal for the dashboard.', root, { explode: V(0, .39, .02) });
   cyl(pump, M.plasticLight, .056, .060, .150, 'y', -.831, .270, .268, 20);
   ring(pump, M.plastic, .046, .077, .014, 'y', -.831, .350, .268, 28);
   for (let i = 0; i < 12; i++) { const a = i / 12 * PI * 2, g = grp(pump, -.831 + Math.cos(a) * .0775, .350, .268 + Math.sin(a) * .0775); g.rotation.y = -a; box(g, M.plastic, .006, .013, .012, 0, 0, 0); }
